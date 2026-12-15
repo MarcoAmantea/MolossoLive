@@ -1,0 +1,14 @@
+project_id = "molossolive"
+
+[db]
+major_version = 17
+
+[auth]
+enable_anonymous_sign_ins = true
+
+# Cron authenticates with a dedicated Vault secret checked by both handlers.
+[functions.sync-match-and-notify]
+verify_jwt = false
+
+[functions.sync-media]
+verify_jwt = false

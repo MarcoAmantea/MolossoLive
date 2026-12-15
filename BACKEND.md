@@ -1,0 +1,221 @@
+# MolossoLive · Stato del backend
+
+## Radiocronache
+
+La migrazione `20261215175036_radio_stations.sql` e la versione 5 di `sync-match-and-notify` sono attive. Il ciclo sportivo esistente aggiorna le emittenti separatamente ogni due minuti. La RPC `sync_stream` mantiene gli argomenti precedenti per NocerinaLive. Per ForzaNocerina riceve il campo station con valore forza e il campo video, nullo a fine diretta. Le app possono leggere i dati ma solo il servizio può scrivere.
+
+Il canale di [ForzaNocerina e Nocerina Channel](https://www.forzanocerina.it/2026/09/nocerina-ischia-la-radiocronaca-sui-nostri-canali-5-61615/) usa YouTube. La funzione legge gli indicatori pubblici della [scheda Live](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA/streams) nella finestra della gara. Se la pagina non è leggibile prova la pagina del player del canale. Cambiamenti al formato o restrizioni di YouTube possono impedire il rilevamento. Controllare `forza_radio` in warnings e provare `deno run --allow-net=www.youtube.com,consent.youtube.com check_radio.ts` in supabase/functions. Le prove automatiche verificano i due formati e il rifiuto delle repliche.
+
+## Arena Rossonera
+
+La migrazione `20261215172742_arena_rossonera.sql` è già applicata al progetto MolossoLive. Per un database nuovo è inclusa anche nello schema iniziale. La funzione `public.arena` usa il ruolo authenticated con sessione anonima e l’identità del Bar. Il nome pubblico è quello dell’ultimo messaggio visibile o un alias automatico. Se si perdono i dati della sessione anonima, una nuova installazione può creare una nuova identità.
+
+Il server usa Europe/Rome per tiri, inviti e bustine. La settimana parte il lunedì e la stagione il 1° luglio. I punteggi dei pronostici sono ricavati da `matches` senza processi pianificati aggiuntivi. Un trigger assegna ai nuovi messaggi del Bar il distintivo attivo. Gli inviti sono visibili nell’Arena e non inviano messaggi in chat.
+
+La schermata aggiorna i dati all’apertura, al rientro e ogni 45 secondi quando è attiva. Le prove in `supabase/tests/database.mjs` verificano anche richieste simultanee, profili distinti, limiti giornalieri e scambi.
+
+## Approvare i cori dei tifosi
+
+1. Apri [Table Editor](https://supabase.com/dashboard/project/omchlnwbwvebshcdepqa/editor), scegli la tabella **cori** e filtra **stato** su **in_attesa**. Copia il valore della colonna **file**.
+2. In [Storage](https://supabase.com/dashboard/project/omchlnwbwvebshcdepqa/storage/buckets) apri il bucket privato **cori**, cerca quel nome e ascolta il file o scaricalo. Verifica contenuto e titolo. Una proposta senza file può corrispondere a un caricamento ancora in corso o interrotto.
+3. Torna nella riga e imposta **stato** su **approvato** o **rifiutato**. Il pubblico vede i brani approvati alla riapertura del Canzoniere. Per ritirare un brano già approvato passa a **rifiutato**. Un link già firmato può durare ancora 30 minuti. Le copie già scaricate restano sui dispositivi.
+4. Per liberare spazio elimina gli audio rifiutati da **Storage**. La modifica dello stato non cancella i file. Il limite è 12 MB per file, 3 richieste per identità e fino a 40 proposte in attesa nelle ultime 24 ore. Anche i tentativi interrotti occupano una prenotazione.
+
+## Notifiche selettive e cori · 15 dicembre 2026
+
+Migrazioni `20261215164737_notification_preferences` e `20261215164741_moderated_chants`. La versione 4 di `sync-match-and-notify` mantiene l’autenticazione di Vault. A ogni messaggio con almeno un destinatario il trigger richiede l’invio dopo il commit con pg_net e l’intestazione x-molosso-job impostata su alerts. Il servizio non consulta i risultati durante questa chiamata. Il ciclo sportivo funge da recupero per gli eventi pendenti. La coda privata non duplica il testo della chat. Le preferenze risiedono sul dispositivo registrato in push_tokens. Gli utenti che avevano già abilitato i gol conservano questa scelta.
+
+## Cronaca e conferma del calcio d’inizio · 15 dicembre 2026
+
+Applicata la migrazione `20261215102439_match_commentary` prima della versione 3 di `sync-match-and-notify`. Negli altri ambienti rispettare questo ordine. La funzione usa lo stesso cron sportivo ogni due minuti. Per le gare confermate in corso o concluse, da 15 minuti prima dell’orario previsto fino a cinque ore dopo, cerca gli articoli del giorno italiano su NocerinaLive e CalcioWebPuglia. La presenza dei dati dipende dalla copertura della singola partita. L’elaborazione del testo è automatica e le fonti potrebbero discordare. In caso di errore di raccolta, controllare `warnings` per la voce `commentary`.
+
+La colonna `live_since` memorizza la prima conferma della diretta. La RPC `sync_commentary` consente solo al servizio di scrivere `matches.commentary` a parità di gara, orario, stato e punteggio. Il campo `checked` data l’ultima variazione del contenuto. Non si aggiornano risultato o coda push con questa procedura. Le app ricevono gli eventi con la pubblicazione Realtime già attiva per `matches`.
+
+## Gol di entrambe le squadre · 15 dicembre 2026
+
+Distribuita la versione 2 di `sync-match-and-notify`, seguita dalla migrazione `20261215100401_goals_both_teams`. La coda privata distingue il gol numero n della Nocerina (+n) da quello avversario (−n). Il payload inviato ai telefoni usa un numero positivo e specifica `side` e `matchId`. La preferenza della campanella vale per entrambe le squadre. Per aggiornare in altri ambienti, distribuire prima la funzione e solo dopo applicare la migrazione. Non rieseguire lo schema intero.
+
+Gli avvisi visibili hanno priorità alta, suono predefinito e durata di 15 minuti. Il sistema operativo può ritardare la consegna. Per verificare la ricezione su un telefono, abilitare il canale gol e osservare un evento reale a schermo spento senza forzare l’arresto dell’app. Non modificare partite vere per generare avvisi di prova.
+
+## Backend online · 15 dicembre 2026
+
+Il progetto [MolossoLive](https://supabase.com/dashboard/project/omchlnwbwvebshcdepqa) è attivo nella regione eu-west-1. Gli accessi anonimi sono abilitati. La configurazione mobile locale in `.env.local` usa solo le due variabili pubbliche richieste. Nessuna compilazione o pubblicazione dell’APK.
+
+### Distribuzione
+
+- Prima delle migrazioni il database non conteneva oggetti applicativi, utenti, file, segreti Vault o migrazioni. Ho salvato lo stato logico iniziale dello schema applicativo vuoto, con privilegi e catalogo, e un archivio separato dei sorgenti. Non è stato eseguito un dump completo dei componenti gestiti da Supabase. Per le modifiche future, ora che esistono dati reali, effettuare un backup completo e verificarne il ripristino.
+- Le quattro migrazioni sono state applicate attraverso il connettore Supabase. I file locali sono stati allineati alle versioni registrate da Supabase. Lo schema cumulativo rimane invariato. Non eseguire nuovamente schema.sql.
+  - `20261214235441_molossolive.sql`
+  - `20261214235448_matchday.sql`
+  - `20261214235452_pagelle.sql`
+  - `20261214235455_bar_del_molosso.sql`
+- Le 9 tabelle pubbliche hanno RLS attiva. Le 7 tabelle pubblicate su Realtime sono matches, standings, players, news_videos, rating_totals, chat_messages e chat_hidden.
+- Le Edge Functions sync-match-and-notify e sync-media sono attive. I job molosso-match e molosso-media sono pianificati rispettivamente ogni due minuti e al minuto zero di ogni ora. Le fonti esterne possono introdurre ritardi.
+- Vault contiene molosso_url e molosso_cron. La chiave casuale di 256 bit è stata generata nel database. Per questo progetto il codice delle funzioni verifica l’impronta SHA-256 della chiave dedicata senza includerne il valore. Le richieste senza il segreto ricevono HTTP 401. Non serve impostare CRON_SECRET ora. Se presente, questa variabile Edge ha precedenza e deve coincidere con il valore nel Vault. Per ruotare il segreto, aggiornare anche il verificatore e distribuire nuovamente le funzioni. Limitare gli accessi SQL diretti alla coda interna di pg_net, che contiene le intestazioni durante l’invio.
+- Il collegamento è avvenuto tramite il connettore con accesso al progetto. La CLI sul PC non è autenticata. Docker e Podman risultano assenti. Il login CLI e il motore per i dump sono da predisporre se si usa scripts/deploy-backend.ps1 per interventi futuri.
+
+### Verifiche
+
+Le due funzioni hanno restituito HTTP 200 al primo invio e al ciclo automatico delle 01:00 italiane del 15 dicembre 2026, senza avvisi. Sono stati letti tramite Data API 35 incontri, 18 squadre, 27 giocatori attivi e 23 contenuti multimediali. L’anteprima in Chrome ha caricato Live, Media e Pagelle da Supabase. Due client di test sullo stesso canale separato hanno verificato l’ingresso e l’uscita via Presence. Nessun messaggio di prova è stato scritto nella chat.
+
+I controlli su ruoli e permessi hanno confermato il blocco delle letture senza sessione di push_tokens, fan_ratings e chat_messages. Anche con sessione il client non può leggere i token né importare risultati. Supabase segnala le policy compatibili con gli utenti anonimi, incluse quelle di chat e voti e quelle delle tabelle di sistema cron. L’app usa volutamente sessioni anonime. Prima della distribuzione pubblica verificare i limiti antiabuso e che private, net, vault e cron restino esclusi dalla Data API.
+
+Passati TypeScript senza emissione, 27 test mobile, 11 test Deno, il controllo dei due entrypoint e i test su PostgreSQL temporaneo con tutte le migrazioni. Le verifiche di concorrenza per invio, segnalazioni e voti sono state svolte sul database temporaneo.
+
+### Android, Firebase ed Expo
+
+- [Firebase MolossoLive](https://console.firebase.google.com/project/molossolive/settings/general) ha un’app Android con identificativo `it.molossolive.app`. Il file client `google-services.json` deve rimanere nella cartella dell’app. L’identificativo è registrato su Firebase. La disponibilità su Google Play non è stata verificata.
+- [Expo MolossoLive](https://expo.dev/accounts/subzillamark/projects/molossolive) usa il progetto EAS `68587d84-38d5-42f7-be2d-3c52bace93d6`. Il profilo `preview` prepara un APK interno. Il profilo `production` prepara un Android App Bundle per lo store. In entrambi gli ambienti ho verificato la corrispondenza delle due variabili pubbliche con il [progetto Supabase](https://supabase.com/dashboard/project/omchlnwbwvebshcdepqa) usato sul PC.
+- L’account Google `expo-fcm` usa il ruolo dedicato `MolossoExpoPush`, che concede solo `cloudmessaging.messages.create` su questo progetto. La chiave privata è stata creata in memoria e caricata nelle credenziali Android FCM v1 di Expo. Non servono chiavi private nei file dell’app.
+
+### Verifiche Android
+
+Firebase ha restituito HTTP 200 nella [modalità di convalida senza consegna](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages/send). Ho verificato su Expo la corrispondenza della credenziale e controllato il canale Android `gol` usato anche dalla funzione Supabase. Sono passati il controllo TypeScript, 27 test dell’app e 18 controlli Expo Doctor.
+
+### Prima prova sul telefono
+
+1. Quando autorizzi la compilazione, usa il profilo Android `preview`. Al primo avvio della compilazione EAS servirà una chiave di firma Android. Per una prima installazione si può farla generare a Expo. Conservala per gli aggiornamenti della stessa app.
+2. Installa l’APK su un telefono Android fisico, apri MolossoLive e consenti le notifiche. Nella scheda Live verifica che la campanella sia attiva.
+3. Controlla la registrazione su Supabase senza esporre il token. Prova un avviso destinato solo al telefono di test, con l’app aperta, in background e chiusa. Toccando l’avviso si deve aprire la partita corretta. Disattiva gli avvisi dalla campanella e verifica la preferenza.
+4. Prova anche pagelle, chat tra due telefoni, fotocamera e condivisione. Prima della distribuzione pubblica ricontrolla le protezioni antiabuso e i permessi dell’app.
+
+La consegna tramite Expo fino al dispositivo resta da verificare. L’anteprima web e Expo Go sono esclusi dalla registrazione push nel codice dell’app.
+
+---
+
+# Archivio dei rapporti precedenti
+
+Le note che seguono descrivono lo stato prima del collegamento e includono i nomi originari delle migrazioni. Per lo stato attuale consultare la sezione Backend online.
+
+## Aggiornamento del 15 dicembre 2026
+
+La quarta migrazione, `20261214233613_bar_del_molosso.sql`, aggiunge la chat. Le RPC autenticate `chat_identity`, `chat_send` e `chat_report` gestiscono pseudonimi, invio e segnalazioni. Le due tabelle aggiunte a Realtime sono `chat_messages` e `chat_hidden`. Abilitare l’accesso anonimo, verificare la pubblicazione e consentire Presence sul canale pubblico `bar-del-molosso`. I dettagli operativi sono nel README.
+
+Lo schema completo ha superato i test su PostgreSQL temporaneo, inclusi invii e segnalazioni simultanee. Gli advisor locali non hanno segnalato avvisi di livello warn o superiore. Restano da eseguire la distribuzione sul progetto dedicato e il collaudo con più dispositivi. Nessun APK generato.
+
+## Aggiornamento Pagelle
+
+**Stato al 14 dicembre 2026**. Codice integrato nel progetto esistente e verifiche locali concluse. Nessuna compilazione dell’app. Manca il collegamento al progetto Supabase dedicato. Il database remoto, le Edge Functions, i segreti, le notifiche e i cron non sono stati modificati. I test su telefono di vibrazione, acquisizione PNG e menu di condivisione restano da eseguire.
+
+La scheda apre l’ultima gara conclusa e carica la rosa attiva della stagione. La fonte non certifica le presenze dei singoli. I giocatori non valutati rimangono senza voto. Ogni sessione anonima persistente può modificare il proprio voto per giocatore e partita. Il dispositivo usa la rosa locale di 27 giocatori per l’anteprima personale se i dati remoti non sono disponibili.
+
+La media complessiva è la somma di tutti i voti divisa per il numero dei voti. Per il Molosso del Match conta la media individuale non arrotondata, poi il numero di voti ricevuti e infine l’ordine alfabetico. La grafica dorata 9∶16 mostra il podio, la media, il risultato e la data. Il menu nativo consente di scegliere fra le app che accettano l’immagine. Sul web è disponibile l’anteprima.
+
+### File e dipendenze
+
+- Aggiornati `app/(tabs)/pagelle.tsx`, `app/partita.tsx`, `components/Stadium.tsx` e `services/club.ts`. La tab e il dettaglio condividono la stessa interfaccia di voto.
+- Creati `components/RatingBoard.tsx`, `components/RatingStory.tsx`, `lib/ratings.ts` e `lib/useRatings.ts`. Aggiornati `lib/matchday.ts`, `README.md` e `BACKEND.md`.
+- Aggiunto `@react-native-community/slider@5.0.1` in `package.json` e `package-lock.json`. Riutilizzati expo-haptics, react-native-view-shot ed expo-sharing.
+- Creata `supabase/migrations/20261214222112_pagelle.sql`. Aggiornati `supabase/schema.sql`, `supabase/tests/database.mjs` e `scripts/test-mobile.mjs`. Salvato il backup locale prima delle modifiche.
+
+### Dati e verifica
+
+La migrazione conserva i voti storici. Accetta per le nuove scritture valori da 4 a 10 a intervalli di mezzo punto. La RPC `submit_ratings` registra una pagella in una transazione e applica le policy RLS di `fan_ratings`. Un trigger tiene aggiornati i totali per calciatore e partita, anche in caso di rettifica o eliminazione dell’utente. Il client legge solo i propri voti e gli aggregati pubblici. La pubblicazione `supabase_realtime` deve includere `players` e `rating_totals`. La migrazione aggiunge entrambe se la pubblicazione esiste. Il client ricontrolla le medie ogni 30 secondi con la schermata attiva.
+
+Controlli locali superati con TypeScript senza emissione, 18 test mobile con servizi simulati, 10 test Deno, controllo delle dipendenze Expo e 18 controlli Expo Doctor. PostgreSQL 17 temporaneo ha verificato le tre migrazioni, anche con un voto storico da 3, due sessioni simultanee, rettifiche, invii ripetuti, voti fuori scala, rifiuto di pagelle parzialmente invalide, conteggi, isolamento e pubblicazione Realtime. Il test delle pianificazioni usa sostituti locali di Vault, cron e net. Il servizio Realtime ospitato resta da provare con due dispositivi.
+
+## Aggiornamento Matchday
+
+Alla prima migrazione segue `20261214220530_matchday.sql`. Entrambe sono state provate su PostgreSQL temporaneo. Lo schema completo corrisponde alla concatenazione delle migrazioni. Non eseguire anche schema.sql quando si usa db push. Nessuna modifica remota è stata eseguita per questa schermata.
+
+Per attivare la home sul server dedicato seguire la procedura di collegamento e distribuzione più avanti. Controllare che la pubblicazione `supabase_realtime` esista e includa matches, standings e news_videos. La nuova migrazione aggiunge i campi won, drawn e lost, il ciclo di vita delle dirette, la preferenza privata muted e la RPC goal_alerts. Il consenso del sistema operativo resta necessario. Il codice server conserva la preferenza anche al cambio di token.
+
+Ridistribuire entrambe le funzioni dopo la migrazione. Il job sportivo controlla anche la diretta ogni due minuti. Verificare che sync_stream non compaia negli avvisi. Quando il canale conferma una diretta viene aggiornato live_checked_at. La fine della trasmissione imposta is_live a false e conserva il contenuto. Nessuna diretta viene simulata nell’app offline. Le verifiche locali non coprono l’apertura effettiva del player, i permessi su dispositivo o il collegamento al servizio Realtime ospitato.
+
+## Rapporto precedente
+
+Aggiornamento successivo al rapporto iniziale. La navigazione ora usa `app/(tabs)/_layout.tsx`. La schermata iniziale è `app/(tabs)/index.tsx` e la condivisione dello stemma è in Curva. Il codice in precedenza in `services/notifications.ts` si trova in `lib/notifications.ts`. Vedi [README](README.md) per i controlli aggiuntivi e le dipendenze operative.
+
+**Stato** — Integrazione locale completata e verificata a livello di codice e dati. Nessuna distribuzione remota. L’esportazione Expo già avviata è stata interrotta su richiesta, con directory di destinazione vuota. Nessun APK, IPA o bundle consegnato. L’interfaccia e le notifiche su dispositivo restano da provare.
+
+## Progetto e conservazione
+
+Cartella originale `C:\Users\marco\OneDrive\Desktop\2026-12-14\new-chat\MolossoLive`. Nessuna reinizializzazione Expo, nessun repository Git rilevato. Lo ZIP precedente conteneva il frontend. Non è stato trovato un pacchetto backend nelle cartelle controllate. Conservati grafica, tema Dark Stadium, condivisione e avvio Windows. Il backup TAR prima degli interventi include tutti i sorgenti, la configurazione e gli asset, esclusa la cartella rigenerabile node_modules.
+
+SHA-256 del backup `DC22F97D9AD90CF707CCDAA717FD56858C3E6B0177A49C531625865B412D417B`.
+
+## Cosa è disponibile
+
+| Area | Verifica locale | Stato remoto |
+| --- | --- | --- |
+| App | TypeScript senza emissione, dipendenze ed Expo Doctor superati | Nessuna build |
+| Database | Migrazione `20261214183755_molossolive.sql` eseguita su PostgreSQL 17.12 temporaneo | Nessuna migrazione applicata |
+| Funzioni | Entrambi i gestori eseguiti con feed reali e trasporto Supabase simulato | Nessuna funzione distribuita |
+| Cron | SQL verificato con sostituti locali di Vault, cron e net | Inattivi. Previsti ogni 2 minuti e allo scoccare di ogni ora |
+| Push | Registrazione SQL e coda testate, risposte HTTP Expo simulate | Nessun dispositivo registrato o messaggio inviato da questa sessione |
+
+La CLI Supabase 3.6.0 è stata installata nell’area di lavoro. Manca il login CLI. Il connettore Supabase vede soltanto un progetto inattivo di nome diverso, che non è stato modificato. Nessun backup remoto eseguito. Docker non risulta disponibile sul PATH. Il database di prova è temporaneo e non alimenta l’app.
+
+## File
+
+- Modificati `app/index.tsx`, `app/_layout.tsx`, `app.json`, `tsconfig.json`, `package.json`, `README.md`. Il tema e gli asset originali sono invariati.
+- Creati `package-lock.json`, `.env.example`, `lib/supabase.ts`, `services/club.ts`, `services/notifications.ts`, `components/Stadium.tsx`, `app/partita.tsx`, `constants/offline.json`.
+- Creati `supabase/schema.sql`, `supabase/migrations/20261214183755_molossolive.sql`, `supabase/config.toml`, `supabase/cron.sql`, `supabase/.gitignore`, `scripts/deploy-backend.ps1` e `BACKEND.md`. Schema e migrazione hanno lo stesso contenuto. Applicare solo la migrazione.
+- In `supabase/functions/` sono nuovi `sync-match-and-notify/index.ts`, `sync-media/index.ts`, `_shared/jobs.ts`, `_shared/parsers.ts`, `deno.json`, `deno.lock`, `jobs_test.ts` e `check_sources.ts`. Test SQL in `supabase/tests/database.mjs`.
+
+### Dipendenze e verifiche
+
+Ripristinate le dipendenze mancanti, tra cui lucide-react-native 0.562.0 e @supabase/supabase-js 2.120.0. Aggiunti @react-native-async-storage/async-storage 2.2.0 e react-native-url-polyfill 3.0.0. Aggiornati expo 54.0.38, expo-asset 12.0.14, expo-constants 18.0.14. Integrati expo-device 8.0.10 ed expo-notifications 0.32.17, già previsti. Cheerio 1.2.0 è riservato a Deno. Strumenti locali separati dall’app includono Deno 2.9.9, embedded-postgres 17.12.0-beta.19 e pg 8.23.1.
+
+- `npm run typecheck` con `tsc --noEmit` riuscito. `npm ls --depth=0` e `expo install --check` riusciti. Expo Doctor 18/18.
+- Audit npm iniziale con 44 segnalazioni, di cui 3 critiche. Dopo correzioni compatibili, lockfile rigenerato e vincoli PostCSS 8.5.23 e tar 8.0.2, restano **27 segnalazioni, 4 alte e 23 moderate**. Le alte coinvolgono image-size, decode-uri-component, query-string ed expo-router. Nessuna critica. Non è stato forzato l’aggiornamento principale del router. Rivedere le segnalazioni prima della pubblicazione e verificare Metro con una build autorizzata.
+- Deno check e lint riusciti. **9 test su 9** per HTML, JSON, RSS, Atom YouTube, filtro data e URL, autenticazione, errori, fallback, concorrenza e risposte Expo. Il caso di errore del database produce deliberatamente un messaggio di errore nel log dei test.
+- I due gestori hanno interrogato le fonti pubbliche senza avvisi il 14 dicembre. Importati due volte nel PostgreSQL temporaneo 35 incontri, 18 squadre, 27 giocatori e 23 contenuti, senza crescita dei conteggi. Il campione reale comprendeva partite programmate e concluse. Lo stato live e gli incrementi sono stati simulati.
+- PostgreSQL reale con ruoli, utenti di prova e funzione auth.uid() locale. Verificati lettura pubblica, isolamento dei voti, token non leggibili, registrazione ripetuta e token malformato. Due connessioni hanno scritto lo stesso gol e richiesto contemporaneamente la coda. Risultato di una consegna per quel token. Verificati anche gol avversario, più gol, correzione, nuovo tentativo e stato finale. Il test cron ha eseguito due volte le pianificazioni e controllato destinazioni e intestazioni con estensioni simulate. Nessun test del gateway remoto, di un vero scheduler o della consegna FCM/APNs.
+
+### Fonti verificate con HTTP 200
+
+- [Calendario JSON](https://www.nocerinalive.it/wp-json/nli-native/v1/campionato) con 34 giornate e una partita di coppa. [Calendario HTML](https://www.nocerinalive.it/risultati-serie-d/) con le 34 partite di campionato, senza coppa.
+- [Classifica JSON](https://www.nocerinalive.it/wp-json/nli-automation/v1/classifica) e [classifica HTML](https://www.nocerinalive.it/classifica-nocerina/) con 18 squadre. [Rosa](https://www.nocerinalive.it/rosa-nocerina/) con 27 giocatori.
+- [RSS NocerinaLive](https://www.nocerinalive.it/feed/) e [RSS ForzaNocerina](https://www.forzanocerina.it/feed/) con 18 elementi selezionati. [Canale Nocerina Live](https://www.youtube.com/channel/UCnQGBCOWu-Zk9QLcgrElTlA) e relativo [feed Atom](https://www.youtube.com/feeds/videos.xml?channel_id=UCnQGBCOWu-Zk9QLcgrElTlA) con 5 video selezionati. Il filtro considera 30 giorni. L’archivio conserva gli URL per prevenire duplicati. Le fonti possono cambiare formato, disponibilità e frequenza di aggiornamento.
+
+## Scelte operative
+
+La home conserva lo stemma e la condivisione. Sotto sono disponibili partite, classifica, rosa, notizie e video. La copia offline datata del 14 dicembre consente la consultazione senza credenziali e non si aggiorna da sola. I voti da 4 a 10 a intervalli di mezzo punto sono disponibili a partita conclusa per i giocatori della rosa della stagione. La fonte non certifica le presenze dei singoli nella partita. L’identità è una sessione anonima persistente. Il vincolo garantisce un voto modificabile per sessione, giocatore e partita, non l’identificazione della persona su più dispositivi.
+
+Le policy pubbliche coprono partite, classifica, rosa e media. I voti sono personali. I token si registrano tramite RPC autenticata e non sono leggibili dal client. Solo le funzioni server usano una chiave privilegiata. La coda privata usa un vincolo univoco per gara, gol e dispositivo e un blocco SKIP LOCKED. Il primo import non notifica risultati storici. Le letture di rete hanno tre tentativi. I rifiuti espliciti per limiti Expo hanno fino a quattro tentativi entro la finestra utile. Se manca la risposta dopo l’invio, la consegna resta incerta e non viene reinviata automaticamente. Questo riduce i duplicati ma può perdere notifiche. Un ticket accettato non certifica la consegna al telefono. Non è implementato il controllo differito delle ricevute Expo.
+
+## Collegamento e distribuzione del solo backend
+
+1. Aprire PowerShell. Autenticarsi nel browser e individuare il riferimento del progetto MolossoLive. Se il progetto dedicato non compare, fermarsi prima del collegamento e verificare l’account o l’organizzazione. Non è stato creato alcun progetto.
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\marco\OneDrive\Desktop\2026-12-14\new-chat\MolossoLive'
+npx.cmd --yes supabase@3.6.0 login
+npx.cmd --yes supabase@3.6.0 projects list
+$ref = Read-Host 'Project ref di MolossoLive'
+npx.cmd --yes supabase@3.6.0 link --project-ref $ref
+```
+
+2. Nel solo progetto corretto attivare gli accessi anonimi in Authentication. Verificare che la Data API esponga public e mantenga private escluso. Configurare limiti sugli accessi anonimi prima dell’apertura al pubblico. Impostare nel Vault del database `molosso_url` uguale a `https://<ref>.supabase.co` senza slash finale. Generare con un gestore di password un valore casuale di almeno 32 byte e salvarlo sia in Vault come `molosso_cron` sia nei segreti Edge come `CRON_SECRET`. La verifica avviene nell’handler tramite l’intestazione x-cron-secret. Se Expo Push Security è abilitato, aggiungere `EXPO_ACCESS_TOKEN` solo ai segreti Edge. Non inserire segreti nella chat, nell’app o nel repository.
+3. Verificare la disponibilità di Docker per i dump CLI e di un backup ripristinabile della piattaforma se il database contiene già dati. I dump logici della CLI non includono tutti gli oggetti gestiti da Supabase o i file di Storage. Dalla stessa finestra eseguire il comando seguente solo dopo avere verificato il progetto.
+
+```powershell
+.\scripts\deploy-backend.ps1 -ProjectRef $ref
+```
+
+Lo script è stato controllato sintatticamente, mai eseguito contro un remoto. Richiede un progetto attivo di nome MolossoLive. Mostra tabelle e migrazioni, salva schema, dati e ruoli in `%LOCALAPPDATA%\MolossoLive\backup`, verifica la presenza dei file e le voci Vault, mostra il dry run e richiede il normale consenso CLI. Interrompere se compare una migrazione inattesa o se esistono tabelle in conflitto. Esegue push, advisors, deploy, cron e controllo pianificazioni. Non esegue reset. Proteggere le copie del database. Verificare gli esiti delle chiamate HTTP e i log delle due funzioni dopo il primo ciclo. Controllare che molosso-match e molosso-media siano attivi. Il SQL usa [Vault, pg_cron e pg_net](https://supabase.com/docs/guides/functions/schedule-functions).
+4. Nell’app copiare `.env.example` in `.env.local` se assente e compilare soltanto `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` con URL e chiave pubblicabile o anon del progetto corretto. Per le notifiche mancano il projectId EAS, gli identificatori definitivi Android e iOS e le credenziali FCM/APNs. Nessun identificativo è stato inventato. Alla futura autorizzazione della build, seguire la [configurazione Expo](https://docs.expo.dev/push-notifications/push-notifications-setup/) e verificare consenso, primo piano, background, avvio da chiuso e apertura della partita.
+
+## Ripetere i controlli senza generare l’app
+
+```powershell
+npm.cmd run typecheck
+npx.cmd expo install --check
+npx.cmd --yes expo-doctor
+npm.cmd audit
+Push-Location supabase\functions
+npx.cmd --yes deno@2.9.9 check sync-match-and-notify/index.ts sync-media/index.ts
+npx.cmd --yes deno@2.9.9 lint
+npx.cmd --yes deno@2.9.9 test jobs_test.ts
+npx.cmd --yes deno@2.9.9 run --allow-net=www.nocerinalive.it,www.forzanocerina.it,www.youtube.com --allow-env=NODE_DEBUG,NODE_ENV check_sources.ts
+Pop-Location
+$test = (Resolve-Path supabase\tests\database.mjs).Path
+$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+Push-Location $dir.FullName
+npm.cmd install --prefix . embedded-postgres@17.12.0-beta.19 pg@8.23.1
+node $test
+Pop-Location
+```
+
+Il test database crea un’istanza temporanea su loopback con password casuale e la arresta al termine. Senza argomento aggiuntivo esegue i casi sintetici. Il controllo delle fonti è di sola lettura e simula le RPC.

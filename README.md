@@ -1,0 +1,154 @@
+# MolossoLive
+
+Il backend è stato attivato il 15 dicembre 2026. Le due sincronizzazioni automatiche sono verificate sul progetto Supabase dedicato. Per le installazioni da un nuovo PC o tramite EAS servono le due variabili pubbliche del progetto. Vedi [stato e controlli](BACKEND.md).
+
+Per risultati, classifica, rosa, notizie, pagelle e notifiche consulta [integrazione Supabase e stato dei test](BACKEND.md). Senza configurazione la home mostra dati offline datati. I controlli senza build sono riportati alla fine del documento.
+
+App React Native con TypeScript in modalità strict, Expo Router e tema Dark Stadium. La barra flottante apre cinque sezioni.
+
+| Scheda | Contenuti |
+| --- | --- |
+| Live | Match Center, calendario e classifica |
+| Media | Notizie, interviste, conferenze e highlights |
+| Pagelle | Voti a mezzi punti, medie dei tifosi, Molosso del Match e grafica da condividere |
+| Curva | Foto Matchday con quattro cornici, canzoniere, sette suoni e condivisione del logo |
+| Arena | Rigori, pronostici, figurine, quiz di 30 domande e Museo dal 1910 |
+
+## Versione web su Netlify
+
+Per lo sviluppo usa `npm run web` e apri l'indirizzo locale stampato da Expo. Per pubblicare, esegui `npm run build` dalla cartella MolossoLive. Expo genera `dist` con `index.html`, le risorse e la regola di navigazione di `public/_redirects`. Carica soltanto `dist` su [Netlify Drop](https://app.netlify.com/drop). Per gli aggiornamenti ripeti la build e trascina `dist` nella pagina Deploys dello stesso sito per mantenere l'indirizzo.
+
+La build locale legge `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` da `.env.local`. Se colleghi un repository, `netlify.toml` imposta il comando e la cartella di pubblicazione. Configura entrambe le variabili pubbliche nell'ambiente di build Netlify. Lascia fuori dal sito il file di ambiente e le chiavi private.
+
+## Curva
+
+**Foto Matchday** permette di scattare con la fotocamera anteriore o posteriore e di scegliere un’immagine dalla galleria. Per usare la fotocamera si tocca il pulsante dedicato. L’app interrompe l’anteprima quando si lascia la scheda. Le quattro cornici si possono provare prima e dopo lo scatto.
+
+- Tramonto usa un panorama illustrato. San Francesco Live privilegia la partita in corso, poi quella di oggi in ora italiana e quindi l’ultima conclusa. Prima del calcio d’inizio compare l’orario. La copia offline è segnalata nella schermata.
+- Gazzetta inserisce la foto sotto la testata sportiva con il titolo e il risultato.
+- Oro 1910 trasforma lo scatto in una figurina da collezione con bordi dorati.
+- Curva Sud usa la foto reale del San Francesco in una cornice ispirata a un biglietto da stadio.
+
+Su Android e iOS “Salva e Condividi nelle Storie” prepara un JPEG verticale 1080 × 1920, salva la composizione nella galleria e apre il menu di condivisione. Se il salvataggio fallisce si può comunque condividere. Le destinazioni dipendono dalle app installate. Nessuna foto viene inviata a Supabase. Sul web è disponibile l’anteprima.
+
+**Canzoniere** mostra i quattro audio inclusi anche offline. Ogni lettore riporta titolo, contesto, durata quando disponibile e comandi di ascolto e download. La ricerca considera titolo e contesto. Con **Proponi** si sceglie un file MP3, M4A, AAC, WAV o OGG fino a 12 MB e si invia il titolo con un eventuale contesto. Le registrazioni dei tifosi richiedono internet e compaiono solo dopo l’approvazione. Vedi [Guida alla moderazione](BACKEND.md).
+
+Fonti storiche dei cori inclusi
+
+- [Giocatore che scendi in campo](https://www.footballa45giri.it/coro-stadio-nocerina-giocatore-che-scendi-in-campo/) e la variante [Tu sei un Rossonero](https://www.fanchants.com/football-songs/sg-nocerina-chants/molosso-che-scendi-in-campo/)
+- [Ovunque ti seguirem](https://www.footballa45giri.it/tifosi-nocerini-musica-gam-gam/)
+- [Amore mio](https://www.youtube.com/watch?v=N_cKXfHkdYw)
+
+In **Curva → Foto Matchday → Condividi il logo MolossoLive** si può condividere il PNG oppure salvarlo nelle foto. L'app usa lo scudo con il molosso, distinto dallo stemma sportivo della Nocerina nelle gare.
+
+**Soundboard Stadio** combina sette suoni stereo. “Scalda la curva” avvia insieme tamburi, battimani e pubblico. I tre accompagnamenti si possono attivare anche singolarmente. Il boato abbassa temporaneamente il volume delle basi. Trombe, sirena e triplice fischio completano il mix. Stop interrompe tutto, come l’uscita dalla scheda. Vedi [fonti audio e rigenerazione dei WAV](assets/audio/SOURCES.md).
+
+## Apertura
+
+All'avvio a freddo lo stemma nativo prosegue nella schermata di benvenuto con la fotografia serale dello stadio San Francesco. Si può toccare per entrare subito. L'invito alle notifiche attende la chiusura dell'introduzione.
+
+## Arena Rossonera
+
+La quinta scheda mantiene la rotta `/museo`. I giochi online usano la sessione anonima di Supabase del Bar. Senza connessione restano disponibili allenamento ai rigori, quiz e cronologia locale. I collegamenti alle fonti richiedono internet.
+
+- Trascina il pallone verso la porta o tocca il bersaglio. La prima serie vale per la classifica settimanale e per tutti i duelli della giornata. Le sfide partono dalla classifica o dai messaggi del Bar e si accettano in **Rigori → Sfide**.
+- Il pronostico sulla prossima partita in programma è modificabile prima del calcio d’inizio. Il risultato esatto vale 5 punti, il solo esito 2. La classifica stagionale segue i risultati finali, incluse le rettifiche.
+- La bustina gratuita contiene due figurine base diverse e una rara o leggendaria. Le 24 figurine usano maglie e illustrazioni evocative. Si propone un solo scambio per volta. Si possono cedere soltanto doppioni in cambio di carte mancanti.
+
+## Museo
+
+Il Quiz del Molosso assegna un punto alla prima risposta corretta per ciascuna delle 30 domande. A ogni partita cambia l’ordine delle domande e delle quattro opzioni. Dopo ogni risposta si può leggere un approfondimento e aprire la fonte. Il grado finale va da Promessa della Sud a Leggenda della Curva con 30 su 30. Il pulsante “Gioca ancora” azzera il punteggio.
+
+La linea del tempo comprende 17 tappe dal 1910 al 2026. Tocca una scheda per leggere il racconto e aprire la relativa fonte. La cronologia segue la [storia ufficiale della Nocerina](https://www.nocerina.it/storia/) e la [storia dello stadio](https://www.nocerina.it/stadio/). Per i titoli e il derby di Portici sono stati consultati anche il [palmarès di Archivio Nocerina](https://www.archivionocerina.it/palmares/) e la [ricostruzione di NocerinaLive](https://www.nocerinalive.it/derby-quando-la-nocerina-ne-fece-tre-alla-paganese/). Quiz e racconti funzionano offline.
+
+## Home Live
+
+Gli stemmi delle 17 avversarie del girone sono inclusi in `assets/opponents` con le [fonti delle immagini](assets/opponents/SOURCES.md). La scheda partita, il calendario e la classifica usano lo stesso componente `TeamBadge`. Per eventuali squadre fuori dal girone senza stemma rimane lo scudo con le iniziali.
+
+La scheda Live legge gli incontri, la classifica e i contenuti da Supabase. Il client ascolta le modifiche a `matches`, `standings` e `news_videos` tramite [Realtime](https://supabase.com/docs/guides/realtime/postgres-changes). In primo piano ricontrolla i dati ogni minuto e consente l’aggiornamento trascinando la pagina verso il basso. La sincronizzazione della fonte sportiva è prevista ogni due minuti. In assenza di collegamento o risultati si usa la copia locale datata per la singola sezione.
+
+La card privilegia la gara in diretta. Allo zero mantiene per un massimo di quattro ore la gara in attesa di conferma. Se non ci sono incontri in corso o in attesa mostra la prossima gara, altrimenti l’ultimo risultato disponibile. Per la Nocerina in casa mostra il [San Francesco](https://www.nocerina.it/stadio/). In trasferta evita di attribuire uno stadio non verificato. I tempi sono calcolati dagli orari assoluti e visualizzati in ora italiana. La classifica del [girone H](https://www.nocerinalive.it/classifica-nocerina/) evidenzia i posti dal 2° al 5° per i playoff e dal 13° al 16° per i playout su 18 squadre.
+
+Tocca **Cronaca** nella scheda della gara per leggere gli eventi in ordine dal più recente. «Ultimo agg.» indica il minuto dell’ultima azione riportata dalla diretta testuale. Il simbolo ≈ indica una stima basata sull'orario della gara, sull'eventuale conferma tardiva e su un intervallo ipotetico di 15 minuti. Il trattino indica un evento senza minuto pubblicato. Il dettaglio della singola partita conserva la cronaca anche a gara conclusa, se disponibile.
+
+In **Live**, la riga **Radiocronaca** mostra solo “Offline” senza collegamenti quando nessuna delle due emittenti è in diretta. Puoi scegliere tra [NocerinaLive](https://www.nocerinalive.it/diretta-nocerina/) e [ForzaNocerina](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA/streams) quando entrambe sono in onda. Se è disponibile una sola fonte, tocca il nome per ascoltarla. Passando all'altra emittente si chiude il lettore precedente. La conferma deve essere recente, entro sei minuti, nella giornata italiana della gara, da 90 minuti prima a quattro ore dopo l'orario previsto e comunque prima dello stato finale. Il player YouTube resta visibile sopra le schede durante lo scorrimento. Si chiude con la X, al cambio scheda, quando l’app passa in background o quando scade la conferma. Se il canale impedisce l’incorporamento si può aprire YouTube. Cronaca, classifica e calendario si espandono uno alla volta.
+
+Per il solo audio serve un flusso HTTPS separato fornito dall’emittente. Se disponibile, configura `EXPO_PUBLIC_NOCERINALIVE_AUDIO_URL` o `EXPO_PUBLIC_FORZANOCERINA_AUDIO_URL` con l’URL pubblico del flusso, senza credenziali, prima della build. L’app lo propone durante le radiocronache confermate e permette di passare a YouTube. Lascia vuota la variabile se la fonte trasmette solo su YouTube. Il lettore rispetta le [regole di riproduzione di YouTube](https://developers.google.com/youtube/terms/developer-policies) e i [requisiti per i player incorporati](https://developers.google.com/youtube/terms/required-minimum-functionality).
+
+## Bar del Molosso
+
+La chat si apre dall’intestazione Live. Al primo ingresso scegli nickname e settore. La matita permette di cambiarli in seguito. AsyncStorage conserva il profilo sul dispositivo. I messaggi già pubblicati mantengono il nickname e il settore utilizzati all’invio. Il settore è una preferenza dichiarata dal tifoso.
+
+Il pallino verde indica il numero di identità distinte con il Bar aperto in primo piano. Chi osserva il contatore da Live non viene conteggiato. Il conteggio usa [Supabase Presence](https://supabase.com/docs/guides/realtime/presence). Un’identità corrisponde a una sessione anonima persistente. La stessa persona può avere più identità se usa dispositivi diversi o elimina i dati dell’app.
+
+La chat carica gli ultimi 100 messaggi visibili e ascolta gli inserimenti con [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes). Il client aggiorna anche la cronologia al ritorno in primo piano e ogni 30 secondi. I messaggi possono contenere fino a 500 caratteri. Il filtro dei termini vietati è locale e modificabile in `lib/chat.ts`. Un client modificato può aggirarlo.
+
+Il database controlla l’intervallo di tre secondi per identità e accetta una sola segnalazione per messaggio da ciascun altro utente. Alla terza segnalazione distinta nasconde il messaggio anche all’autore. La tabella pubblica `chat_hidden` comunica solo l’ID che deve scomparire dai dispositivi. Le regole RLS escludono il testo dalle successive letture della chat. Le segnalazioni e il collegamento tra account e pseudonimo restano nello schema privato. Non è prevista la cancellazione automatica dei messaggi.
+
+Senza configurazione Supabase il Bar mostra un’anteprima locale dichiarata. Il nickname resta sul dispositivo. I messaggi di prova e le segnalazioni non raggiungono altri utenti e si azzerano quando si chiude la chat. Il pallino grigio segnala l’assenza di un conteggio reale.
+
+## Media
+
+La scheda usa `news_videos` con pagine da 24 elementi ordinate per data e URL. “Tutti” mette in evidenza il video più recente della prima pagina. “Video & Highlights” e “Ultime News” applicano il filtro al database, così un articolo sugli highlights rimane tra le notizie. Lo scorrimento carica il resto dell’archivio. Il trascinamento verso il basso o il pulsante in alto rilegge subito il database. La raccolta esterna dei feed conserva la frequenza oraria configurata sul server.
+
+Su Android e iOS il player YouTube usa un modal con WebView. Le notizie si leggono nel browser integrato di expo-web-browser. Sul web si usano il player incorporato e una finestra del browser per gli articoli. La scheda può mostrare i 23 contenuti locali con data e orario italiani anche senza Supabase. Il contenuto completo degli articoli e la riproduzione dei video richiedono rete. Expo Image prova la copertina HD, poi i formati ridotti e infine la grafica locale dello stadio.
+
+## Pagelle
+
+La scheda apre l’ultima partita conclusa. Tocca un titolare sul campo o una maglia tra i subentrati. Scegli un voto da 4 a 10 a intervalli di mezzo punto e confermalo. Puoi riaprire il voto e annullare una modifica prima dell’invio. I giocatori lasciati senza voto sono esclusi.
+
+I tabellini delle prime 16 giornate 2026/27 e della Coppa contro la Turris sono in `constants/lineups.json`, con il collegamento alla fonte per ciascuna gara. I reparti sono indicativi quando la fonte pubblica i nomi senza uno schema tattico. Per le gare successive `lib/useLineup.ts` cerca i resoconti pubblici su NocerinaLive e CalcioWebPuglia e salva sul dispositivo i dati riconosciuti. `lib/lineups.ts` controlla avversaria, data, undici nomi distinti e cambi. Quando il resoconto non è leggibile, si può aggiornare o votare dalla rosa separata. Il filtro dei partecipanti riguarda il client. La RPC esistente accetta la rosa attiva della stagione.
+
+“Invia pagelle” registra insieme i voti confermati. La media complessiva pesa ogni singolo voto allo stesso modo. Il Molosso del Match ha la media più alta prima dell’arrotondamento. A parità prevalgono il numero di voti ricevuti e poi l’ordine alfabetico.
+
+L’anteprima dorata mostra il punteggio, il podio e la media al momento della creazione. Puoi riaprirla dalla corona per aggiornare i risultati. Su iOS e Android il pulsante Condividi apre il menu di sistema. Le destinazioni disponibili dipendono dalle app installate. Sul web è disponibile l’anteprima. Senza Supabase puoi provare la rosa locale e condividere solo le tue valutazioni personali. Questi voti non vengono sincronizzati.
+
+## Configurazione e controlli senza build
+
+- In `.env.local` impostare solo `EXPO_PUBLIC_SUPABASE_URL` con l’origine HTTPS del progetto e `EXPO_PUBLIC_SUPABASE_ANON_KEY` con la chiave pubblicabile o il JWT anon. Senza questi dati sono disponibili i contenuti offline datati. L’invio dei voti e la registrazione push restano disattivati.
+- Su Android sono già configurati Firebase, il progetto EAS e la credenziale FCM v1. Il profilo `preview` è predisposto per l’APK interno. La prova degli avvisi richiede un telefono Android fisico con l’app installata. All’apertura, se mancano il permesso o le categorie attive, la schermata Live propone un promemoria. “Non ora” lo chiude fino al prossimo avvio o alla successiva riapertura dal background. Su Android 13 e successivi “Attiva notifiche” apre la richiesta di sistema quando consentito. Se il sistema blocca la richiesta, “Apri impostazioni” consente di ripristinare il permesso. Se tutte le categorie sono spente, si possono attivare i gol senza riaprire la richiesta Android. Con il permesso e almeno una categoria già attiva la registrazione è silenziosa. L’app salva silenziosamente il token tramite la funzione protetta, senza accesso diretto alla tabella. In caso di errore ritenta al ritorno in primo piano. Il tocco su una notifica apre la partita.
+- `npm run typecheck` controlla i tipi senza emissione di file. `npm run test:mobile` esegue su Node 24 i test della home, delle notifiche e delle schede con servizi nativi e Supabase simulati. I test usano le API sperimentali VM di Node.
+
+## Primo avvio
+
+Usa Node.js 24 LTS con npm e una connessione al registro npm. Su Windows estrai tutto lo ZIP e apri **Avvia-MolossoLive.cmd**. Premi **w** nel terminale per aprire il web.
+
+Da terminale, nella cartella del progetto, esegui
+
+```sh
+npm run setup
+npm start
+```
+
+Il primo comando installa le dipendenze, crea il lockfile, rigenera i PNG e verifica TypeScript e le versioni Expo. Per gli avvii successivi basta `npm start`.
+
+## Compatibilità
+
+Il progetto usa Expo SDK 54, React Native 0.81.5, React 19.1 ed Expo Router 6 per includere `expo-av`. Per i test nativi usa una build di sviluppo o una versione di Expo Go compatibile con SDK 54. Per migrare a SDK successivi, sostituisci prima `expo-av` con `expo-audio` e `expo-video`. Consulta le [note di Expo SDK 54](https://expo.dev/changelog/sdk-54).
+
+La campanella di Live e del Bar apre sei scelte indipendenti. Gol di entrambe le squadre, inizio, fine, ammonizioni, espulsioni e chat. Gli avvisi aggiuntivi richiedono una scelta esplicita. Per la chat, il server esclude il mittente e l’app silenzia le notifiche mentre il Bar è aperto in primo piano. Toccando un avviso si apre la chat o la partita corrispondente. La funzione sul server invia il risultato con priorità alta sul canale Android `gol`. Gli avvisi possono arrivare a schermo spento o dopo la chiusura normale. Un arresto forzato dalle impostazioni Android richiede la riapertura dell’app. L’utente controlla la visibilità sulla schermata di blocco tramite le impostazioni del telefono.
+
+Le notifiche remote richiedono un telefono fisico, una build nativa con credenziali push e il consenso dell’utente. Il progetto non contiene chiavi Supabase e non richiede un account per mostrare la home.
+
+## Struttura
+
+- `app/_layout.tsx` configura lo stack e la barra di stato.
+- `app/(tabs)/_layout.tsx` configura la barra e `app/(tabs)/index.tsx` è la home Live. Il dettaglio `app/partita.tsx` è nello stack principale.
+- `components/Stadium.tsx` condivide i dati tra le schede. `components/CrestCard.tsx` conserva la condivisione dello stemma.
+- `lib/supabase.ts` configura il client e `lib/notifications.ts` gestisce le notifiche all’avvio.
+- `constants/theme.ts` esporta colori, gradienti, tipografia, spaziature, raggi, stili di card e pulsanti.
+- `scripts/generate-assets.js` contiene il disegno SVG e genera i PNG con Sharp senza scaricare file esterni.
+- `app.json` collega le icone, lo splash screen e i plugin nativi.
+
+## Grafica
+
+Il marchio di MolossoLive è in `assets/brand/molosso.png`. Lo stemma della squadra in `assets/brand/nocerina.png` mantiene l’originale fornito. Il componente `ClubBadge` ritaglia solo lo sfondo durante la visualizzazione. Esegui `npm run assets` dopo ogni modifica al marchio. I file vengono scritti in `assets/images/`.
+
+| File | Formato | Uso |
+| --- | --- | --- |
+| icon.png | 1024 × 1024 RGB | Icona principale con alone rosso |
+| adaptive-icon.png | 1024 × 1024 RGBA | Livello frontale Android con margine per le maschere |
+| crest.png | 1024 × 1024 RGBA | Marchio MolossoLive per intestazioni, condivisione e avvio |
+| favicon.png | 64 × 64 RGB | Browser |
+
+Per aggiornare le icone native occorre ricompilare l'app. Il riavvio di Metro aggiorna le immagini mostrate dentro la home.

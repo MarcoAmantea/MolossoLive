@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "MolossoLive",
+    "slug": "molossolive",
+    "scheme": "molossolive",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "icon": "./assets/images/icon.png",
+    "ios": { "supportsTablet": true },
+    "android": {
+      "package": "it.molossolive.app",
+      "softwareKeyboardLayoutMode": "resize",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#0A0A0A"
+      }
+    },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/images/favicon.png" },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", {
+        "backgroundColor": "#0A0A0A",
+        "image": "./assets/images/crest.png",
+        "imageWidth": 180
+      }],
+      ["expo-notifications", { "color": "#D32F2F", "defaultChannel": "gol" }],
+      ["expo-image-picker", {
+        "photosPermission": "Scegli una foto da usare per la tua giornata allo stadio.",
+        "cameraPermission": "Usa la fotocamera per scattare la tua Foto Matchday.",
+        "microphonePermission": false
+      }],
+      ["expo-camera", {
+        "cameraPermission": "Usa la fotocamera per scattare la tua Foto Matchday.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false
+      }],
+      ["expo-av", { "microphonePermission": false }],
+      ["expo-media-library", {
+        "photosPermission": "Scegli una foto da usare per la tua giornata allo stadio.",
+        "savePhotosPermission": "Salva nella galleria la Foto Matchday con la cornice scelta.",
+        "granularPermissions": []
+      }]
+    ],
+    "experiments": { "typedRoutes": true },
+    "owner": "subzillamark",
+    "extra": { "eas": { "projectId": "68587d84-38d5-42f7-be2d-3c52bace93d6" } }
+  }
+}

@@ -1,0 +1,176 @@
+import { applicationId } from 'expo-application';
+import { useEffect } from 'react';
+import { AppState, Linking, Platform } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import * as Device from 'expo-device';
+import { router } from 'expo-router';
+import { supabase } from '@/lib/supabase';
+import { goalAlerts, registerToken, notificationTopics } from '@/services/club';
+
+type Invitation = 'permission' | 'settings' | 'goals' | null;
+let invitation: Invitation = null;
+let visitingSettings = false;
+export const getInvitation = () => invitation;
+type AlertState = 'invite' | 'later' | 'unavailable' | 'busy' | 'denied' | 'on' | 'off' | 'error';
+let status: AlertState = 'unavailable';
+const observers = new Set<() => void>();
+function publish(value: AlertState, prompt: Invitation = null) {
+  invitation = prompt;
+  status = value;
+  for (const listener of observers) listener();
+}
+export const getAlertStatus = () => status;
+export function watchAlertStatus(listener: () => void) {
+  observers.add(listener);
+  return () => { observers.delete(listener); };
+}
+let retry: ((ask?:boolean) => Promise<void>) | undefined;
+export function declineForNow() {
+  if (invitation) publish(status === 'invite' ? 'later' : status);
+}
+export async function openNotificationSettings() {
+  // Returning from Settings should refresh permission without another prompt.
+  visitingSettings = true;
+  try {
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 26 && applicationId) {
+      try {
+        await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+          {key:'android.provider.extra.APP_PACKAGE',value:applicationId},
+        ]);
+        return;
+      } catch { /* Some Android variants only support the app settings screen. */ }
+    }
+    await Linking.openSettings();
+  } catch (error) {
+    visitingSettings = false;
+    throw error;
+  }
+}
+export async function changeAlerts() {
+  if (status === 'invite' || status === 'later') return retry?.(true);
+  if (status === 'error') return retry?.();
+  if (status !== 'on' && status !== 'off') return;
+  const enable = status === 'off';
+  publish('busy');
+  try { publish(await goalAlerts(enable) ? 'on' : 'off'); }
+  catch { publish('error'); }
+}
+
+export const topics=['goal','yellow','red','start','end','chat'] as const;
+export type Topic=typeof topics[number];
+let chatFocused=false;
+export function setChatFocused(value:boolean){chatFocused=value}
+export async function saveTopics(selected:Topic[]){
+  const result=await notificationTopics(selected);
+  publish(result.length?'on':'off');
+  return result;
+}
+let last: string | undefined;
+export function useGoalAlerts() {
+  useEffect(() => {
+    if (!supabase || Platform.OS === 'web' || !Device.isDevice ||
+      Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return;
+    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+    if (typeof projectId !== 'string' || !projectId.trim()) return;
+    const N = require('expo-notifications') as typeof import('expo-notifications');
+    N.setNotificationHandler({ handleNotification: async note => {
+      const notify=!(chatFocused && AppState.currentState==='active' && note.request.content.data?.kind==='chat');
+      return {shouldShowBanner:notify,shouldShowList:notify,shouldPlaySound:notify,shouldSetBadge:false};
+    } });
+    let disposed = false, running = false, remind = true;
+    visitingSettings = false;
+    function settle(next: 'later' | 'denied' | 'on' | 'off') {
+      if (disposed) return;
+      const show = remind || invitation !== null;
+      remind = false;
+      if (!show || next === 'on') return publish(next);
+      if (next === 'later') return publish('invite','permission');
+      publish(next, next === 'denied' ? 'settings' : 'goals');
+    }
+    function canPrompt(p: import('expo-notifications').NotificationPermissionsStatus) {
+      return p.canAskAgain && (Platform.OS !== 'android' || Number(Platform.Version) >= 33);
+    }
+    let saved: string | undefined;
+    let pending: import('expo-notifications').DevicePushToken | undefined;
+    async function register(ask = false, devicePushToken?: import('expo-notifications').DevicePushToken) {
+      if (disposed) return;
+      if (running) {
+        if (devicePushToken) pending = devicePushToken;
+        return;
+      }
+      running = true;
+      if (ask) remind = false;
+      if (ask || (!saved && !invitation && status !== 'later' && status !== 'denied')) publish('busy');
+      try {
+        if (Platform.OS === 'android' && !saved) {
+          await N.setNotificationChannelAsync('gol', {
+            name:'Gol della partita',importance:N.AndroidImportance.HIGH,sound:'default',
+            lightColor:'#D32F2F',vibrationPattern:[0,250,150,250],
+          });
+          await N.setNotificationChannelAsync('partita',{name:'Partita e cartellini',importance:N.AndroidImportance.HIGH,sound:'default'});
+          await N.setNotificationChannelAsync('bar',{name:'Bar del Molosso',importance:N.AndroidImportance.HIGH,sound:'default'});
+        }
+        let permissions = await N.getPermissionsAsync();
+        if (disposed) return;
+        if (!permissions.granted || permissions.status === 'denied') {
+          saved = undefined;
+          if (!canPrompt(permissions)) return settle('denied');
+          if (!ask) return settle('later');
+          permissions = await N.requestPermissionsAsync();
+          if (disposed) return;
+          if (!permissions.granted || permissions.status === 'denied') {
+            return settle(canPrompt(permissions) ? 'later' : 'denied');
+          }
+        }
+        if (saved && !devicePushToken && !ask && (status === 'on' || status === 'off')) {
+          return settle(status);
+        }
+        const { data } = await N.getExpoPushTokenAsync({ projectId, devicePushToken });
+        if (disposed) return;
+        if (!data) throw Error('Token assente');
+        if (data !== saved) await registerToken(data, Platform.OS);
+        saved = data;
+        // A permission request must preserve previously chosen categories.
+        let enabled = (await notificationTopics()).length>0;
+        if (ask && !enabled) enabled = await goalAlerts(true);
+        settle(enabled ? 'on' : 'off');
+      } catch {
+        // Silent retry on the next foreground transition. Never log a device token.
+        saved = undefined;
+        if (!disposed) publish('error');
+      } finally {
+        running = false;
+        if (pending && !disposed) {
+          const next = pending;
+          pending = undefined;
+          void register(false, next);
+        }
+      }
+    }
+    function open(response: import('expo-notifications').NotificationResponse | null) {
+      const request = response?.notification.request;
+      const id = request?.content.data?.matchId;
+      if (!request || disposed || request.identifier === last) return;
+      if(request.content.data?.kind==='chat'){
+        if(!chatFocused)router.push('/chat');
+      }else if(typeof id==='string' && /^[a-z0-9-]{3,80}$/.test(id)){
+        router.push({pathname:'/partita',params:{id}});
+      }else return;
+      last = request.identifier;
+      void N.clearLastNotificationResponseAsync().catch(() => undefined);
+    }
+    const tap = N.addNotificationResponseReceivedListener(open);
+    const refresh = N.addPushTokenListener(token => void register(false, token));
+    const state = AppState.addEventListener('change', value => {
+      if (value === 'background' && !running && !visitingSettings) remind = true;
+      if (value === 'active') {
+        visitingSettings = false;
+        void register();
+      }
+    });
+    void N.getLastNotificationResponseAsync().then(open).catch(() => undefined);
+    retry = ask => register(ask);
+    void register();
+    return () => { disposed = true; retry = undefined; tap.remove(); refresh.remove(); state.remove(); };
+  }, []);
+}

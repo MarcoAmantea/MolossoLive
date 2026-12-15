@@ -1,0 +1,829 @@
+{
+  "d-2026-6": {
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Vesprini",
+        "Bonnin",
+        "Sparandeo",
+        "Cecchi"
+      ],
+      [
+        "Romano",
+        "Sbrissa"
+      ],
+      [
+        "Giannone",
+        "Di Nolfo",
+        "Cardella",
+        "Vitelli"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Petrucci",
+        "out": "Cecchi",
+        "minute": 46
+      },
+      {
+        "name": "Renelus",
+        "out": "Di Nolfo",
+        "minute": 46
+      },
+      {
+        "name": "Scafetta",
+        "out": "Giannone",
+        "minute": 58
+      },
+      {
+        "name": "Russo",
+        "out": "Vesprini",
+        "minute": 75
+      },
+      {
+        "name": "La Monica",
+        "out": "Sbrissa",
+        "minute": 84
+      }
+    ],
+    "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+  },
+  "d-2026-7": {
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Russo",
+        "Brunetti",
+        "Bonnin",
+        "Petrucci"
+      ],
+      [
+        "La Monica",
+        "Romano",
+        "Sbrissa"
+      ],
+      [
+        "Edera",
+        "Cardella",
+        "Vitelli"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Scafetta",
+        "out": "La Monica",
+        "minute": 46
+      },
+      {
+        "name": "Renelus",
+        "out": "Vitelli",
+        "minute": 46
+      },
+      {
+        "name": "Giannone",
+        "out": "Romano",
+        "minute": 75
+      },
+      {
+        "name": "Vesprini",
+        "out": "Russo",
+        "minute": 80
+      },
+      {
+        "name": "Di Nolfo",
+        "out": "Edera",
+        "minute": 92
+      }
+    ],
+    "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+  },
+  "d-2026-14": {
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Vesprini",
+        "Brunetti",
+        "Sparandeo",
+        "Cecchi"
+      ],
+      [
+        "Scafetta",
+        "Romano",
+        "Di Nolfo"
+      ],
+      [
+        "Edera",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Petrucci",
+        "out": "Cecchi",
+        "minute": 67
+      },
+      {
+        "name": "Stefanelli",
+        "out": "Di Nolfo",
+        "minute": 67
+      },
+      {
+        "name": "Vitelli",
+        "out": "Edera",
+        "minute": 79
+      },
+      {
+        "name": "Santaniello",
+        "out": "Renelus",
+        "minute": 79
+      }
+    ],
+    "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+  },
+  "d-2026-15": {
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Vesprini",
+        "Brunetti",
+        "Sparandeo",
+        "Pipitone"
+      ],
+      [
+        "Scafetta",
+        "Romano",
+        "Stefanelli"
+      ],
+      [
+        "Edera",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Petrucci",
+        "out": "Pipitone",
+        "minute": 46
+      },
+      {
+        "name": "Vitelli",
+        "out": "Edera",
+        "minute": 73
+      },
+      {
+        "name": "Russo",
+        "out": "Vesprini",
+        "minute": 77
+      },
+      {
+        "name": "Di Nolfo",
+        "out": "Stefanelli",
+        "minute": 80
+      },
+      {
+        "name": "Pretato",
+        "out": "Sparandeo",
+        "minute": 87
+      }
+    ],
+    "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+  },
+  "d-2026-16": {
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Russo",
+        "Brunetti",
+        "Sparandeo",
+        "Cecchi"
+      ],
+      [
+        "Romano",
+        "Scafetta",
+        "Di Nolfo"
+      ],
+      [
+        "Edera",
+        "Vitelli",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Petrucci",
+        "out": "Cecchi",
+        "minute": 46
+      },
+      {
+        "name": "Stefanelli",
+        "out": "Di Nolfo",
+        "minute": 64
+      },
+      {
+        "name": "Diop",
+        "out": "Edera",
+        "minute": 77
+      },
+      {
+        "name": "Casari",
+        "out": "Russo",
+        "minute": 85
+      },
+      {
+        "name": "Maspero",
+        "out": "Romano",
+        "minute": 85
+      }
+    ],
+    "source": "https://calciowebpuglia.it/2026/12/13/668297"
+  },
+  "2026-coppa-d-bbfi2spi": {
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Russo",
+        "Brunetti",
+        "Sparandeo",
+        "Petrucci"
+      ],
+      [
+        "Scafetta",
+        "Romano",
+        "La Monica"
+      ],
+      [
+        "Edera",
+        "Santaniello",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Roseti",
+        "out": "Santaniello",
+        "minute": 60
+      },
+      {
+        "name": "Casari",
+        "out": "Russo",
+        "minute": 69
+      },
+      {
+        "name": "Sbrissa",
+        "out": "Scafetta",
+        "minute": 72
+      },
+      {
+        "name": "Giannone",
+        "out": "Edera",
+        "minute": 72
+      },
+      {
+        "name": "Angrisano",
+        "out": "Petrucci",
+        "minute": 81
+      }
+    ],
+    "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+  },
+  "d-2026-8": {
+    "source": "https://www.nocerinalive.it/girone-h-replay-tre-squadre-in-vetta-nocerina-ancora-ko-risultati-e-tabellini-dell8a-giornata/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Vesprini",
+        "Bonnin",
+        "Sparandeo",
+        "Petrucci"
+      ],
+      [
+        "Romano",
+        "Scafetta"
+      ],
+      [
+        "Edera",
+        "Giannone",
+        "Vitelli"
+      ],
+      [
+        "Cardella"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Vitelli",
+        "name": "Renelus",
+        "minute": 59
+      },
+      {
+        "out": "Romano",
+        "name": "Santaniello",
+        "minute": 59
+      },
+      {
+        "out": "Edera",
+        "name": "Di Nolfo",
+        "minute": 68
+      },
+      {
+        "out": "Giannone",
+        "name": "La Monica",
+        "minute": 68
+      },
+      {
+        "out": "Scafetta",
+        "name": "Borrelli",
+        "minute": 83
+      }
+    ]
+  },
+  "d-2026-9": {
+    "source": "https://www.nocerinalive.it/girone-h-replay-virtus-francavilla-sola-in-vetta-nocerina-ancora-ko-il-racconto-della-9a-giornata/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Russo",
+        "Brunetti",
+        "Stefanelli",
+        "Petrucci"
+      ],
+      [
+        "Romano",
+        "Sbrissa",
+        "Scafetta"
+      ],
+      [
+        "Vitelli",
+        "Cardella",
+        "Giannone"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Giannone",
+        "name": "Di Nolfo"
+      },
+      {
+        "out": "Vitelli",
+        "name": "Renelus"
+      },
+      {
+        "out": "Sbrissa",
+        "name": "Edera"
+      },
+      {
+        "out": "Cardella",
+        "name": "Santaniello"
+      }
+    ]
+  },
+  "d-2026-10": {
+    "source": "https://www.nocerinalive.it/girone-h-replay-la-virtus-allunga-nocerina-ancora-ko-risultati-e-tabellini-della-10a-giornata/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Brunetti",
+        "Stefanelli",
+        "Sparandeo"
+      ],
+      [
+        "Vesprini",
+        "Romano",
+        "Sbrissa",
+        "Petrucci"
+      ],
+      [
+        "Edera",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Edera",
+        "name": "Santaniello"
+      },
+      {
+        "out": "Sbrissa",
+        "name": "La Monica"
+      },
+      {
+        "out": "Brunetti",
+        "name": "Giannone"
+      },
+      {
+        "out": "Vesprini",
+        "name": "Russo"
+      },
+      {
+        "out": "Renelus",
+        "name": "Di Nolfo"
+      }
+    ]
+  },
+  "d-2026-1": {
+    "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Casari",
+        "Brunetti",
+        "Sparandeo",
+        "Cecchi"
+      ],
+      [
+        "Scafetta",
+        "Romano",
+        "Sbrissa"
+      ],
+      [
+        "Vitelli",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Casari",
+        "name": "Russo",
+        "minute": 70
+      },
+      {
+        "out": "Sparandeo",
+        "name": "La Monica",
+        "minute": 70
+      },
+      {
+        "out": "Romano",
+        "name": "Roseti",
+        "minute": 79
+      },
+      {
+        "out": "Renelus",
+        "name": "Di Nolfo",
+        "minute": 91
+      }
+    ]
+  },
+  "d-2026-2": {
+    "source": "https://www.forzanocerina.it/2026/09/manfredonia-nocerina-2-2-non-basta-la-doppietta-di-cardella-61598/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Vesprini",
+        "Brunetti",
+        "Stefanelli",
+        "Cecchi"
+      ],
+      [
+        "Scafetta",
+        "Romano",
+        "Sbrissa"
+      ],
+      [
+        "Di Nolfo",
+        "Cardella",
+        "Vitelli"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Scafetta",
+        "name": "La Monica",
+        "minute": 15
+      },
+      {
+        "out": "Di Nolfo",
+        "name": "Renelus"
+      },
+      {
+        "out": "Vesprini",
+        "name": "Russo"
+      },
+      {
+        "out": "La Monica",
+        "name": "Maspero",
+        "minute": 85
+      }
+    ]
+  },
+  "d-2026-3": {
+    "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Vesprini",
+        "Brunetti",
+        "Russo",
+        "Cecchi"
+      ],
+      [
+        "La Monica",
+        "Maspero",
+        "Sbrissa"
+      ],
+      [
+        "Vitelli",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Maspero",
+        "name": "Romano",
+        "minute": 46
+      },
+      {
+        "out": "Vesprini",
+        "name": "Stefanelli",
+        "minute": 61
+      },
+      {
+        "out": "La Monica",
+        "name": "Giannone",
+        "minute": 68
+      },
+      {
+        "out": "Vitelli",
+        "name": "Sparandeo",
+        "minute": 86
+      }
+    ]
+  },
+  "d-2026-4": {
+    "source": "https://www.forzanocerina.it/2026/09/bisceglie-nocerina-3-1-le-pagelle-di-zenna-61714/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Stefanelli",
+        "Brunetti",
+        "Russo",
+        "Cecchi"
+      ],
+      [
+        "Romano",
+        "Maspero",
+        "Sbrissa"
+      ],
+      [
+        "Renelus",
+        "Cardella",
+        "Vitelli"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Stefanelli",
+        "name": "Sparandeo",
+        "minute": 46
+      },
+      {
+        "out": "Russo",
+        "name": "Vesprini",
+        "minute": 46
+      },
+      {
+        "out": "Maspero",
+        "name": "Giannone",
+        "minute": 46
+      },
+      {
+        "out": "Brunetti",
+        "name": "Bonnin",
+        "minute": 65
+      },
+      {
+        "out": "Renelus",
+        "name": "Santaniello",
+        "minute": 69
+      }
+    ]
+  },
+  "d-2026-5": {
+    "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/",
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Russo",
+        "Bonnin",
+        "Sparandeo",
+        "Cecchi"
+      ],
+      [
+        "La Monica",
+        "Romano",
+        "Sbrissa"
+      ],
+      [
+        "Vitelli",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "La Monica",
+        "name": "Giannone"
+      },
+      {
+        "out": "Renelus",
+        "name": "Di Nolfo",
+        "minute": 72
+      },
+      {
+        "out": "Cecchi",
+        "name": "Petrucci",
+        "minute": 72
+      },
+      {
+        "out": "Russo",
+        "name": "Vesprini",
+        "minute": 79
+      },
+      {
+        "out": "Cardella",
+        "name": "Santaniello",
+        "minute": 81
+      }
+    ]
+  },
+  "d-2026-11": {
+    "source": "https://www.risorgimentonocerino.net/2026/11/08/nocerina-notte-fonda-al-san-francesco-il-real-forio-passa-2-1/",
+    "rows": [
+      [
+        "Magalotti"
+      ],
+      [
+        "Pretato",
+        "Brunetti",
+        "Stefanelli"
+      ],
+      [
+        "Vesprini",
+        "Romano",
+        "Sbrissa",
+        "Petrucci"
+      ],
+      [
+        "Giannone",
+        "Santaniello",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Romano",
+        "name": "La Monica",
+        "minute": 64
+      },
+      {
+        "out": "Giannone",
+        "name": "Edera",
+        "minute": 64
+      },
+      {
+        "out": "Pretato",
+        "name": "Di Nolfo",
+        "minute": 72
+      },
+      {
+        "out": "Vesprini",
+        "name": "Russo",
+        "minute": 72
+      },
+      {
+        "out": "Brunetti",
+        "name": "Vitelli",
+        "minute": 82
+      }
+    ]
+  },
+  "d-2026-12": {
+    "source": "https://www.tuttoseried.com/2026/11/15/esclusive/musy-fa-esplodere-il-degli-ulivi-allultimo-respiro-e-1-0-alla-nocerina/",
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Pretato",
+        "Bonnin",
+        "Stefanelli"
+      ],
+      [
+        "Vesprini",
+        "Sbrissa",
+        "Romano",
+        "Di Nolfo",
+        "Cecchi"
+      ],
+      [
+        "Renelus",
+        "Cardella"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Di Nolfo",
+        "name": "Giannone",
+        "minute": 63
+      },
+      {
+        "out": "Renelus",
+        "name": "Vitelli",
+        "minute": 73
+      },
+      {
+        "out": "Cecchi",
+        "name": "Petrucci",
+        "minute": 80
+      },
+      {
+        "out": "Cardella",
+        "name": "Sparandeo",
+        "minute": 86
+      },
+      {
+        "out": "Sbrissa",
+        "name": "Edera",
+        "minute": 91
+      }
+    ]
+  },
+  "d-2026-13": {
+    "source": "https://www.nocerinalive.it/scafetta-illude-il-san-francesco-la-capolista-si-salva-al-93%e2%80%b2-nocerina-virtus-francavilla-finisce-1-1/",
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Vesprini",
+        "Brunetti",
+        "Sparandeo",
+        "Cecchi"
+      ],
+      [
+        "Scafetta",
+        "Maspero",
+        "Romano"
+      ],
+      [
+        "Edera",
+        "Cardella",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "out": "Cecchi",
+        "name": "Petrucci"
+      },
+      {
+        "out": "Sparandeo",
+        "name": "Russo"
+      },
+      {
+        "out": "Maspero",
+        "name": "Stefanelli"
+      },
+      {
+        "out": "Edera",
+        "name": "Vitelli"
+      },
+      {
+        "out": "Renelus",
+        "name": "Santaniello"
+      }
+    ]
+  }
+}

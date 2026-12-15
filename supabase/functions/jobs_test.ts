@@ -1,0 +1,486 @@
+import { forzaChannel, readForza, radioWindow } from "./_shared/forza.ts";
+import assert from "node:assert/strict";
+import { collectCommentary, readCommentary } from "./_shared/commentary.ts";
+import {
+  calendar,
+  media,
+  sources,
+  standings,
+  stream,
+} from "./_shared/parsers.ts";
+import { authentic, endpoint, sendBatch } from "./_shared/jobs.ts";
+
+const league = JSON.stringify({
+  season: "2026/2027",
+  rounds: [{
+    number: 17,
+    matches: [
+      {
+        home: { name: "Nocerina" },
+        away: { name: "Ospiti" },
+        kickoffAt: "2026-12-20T14:30:00+01:00",
+        score: "1-0",
+        isLive: true,
+      },
+    ],
+  }],
+});
+const table = JSON.stringify({
+  season: "2026/2027",
+  rows: [{
+    name: "Nocerina",
+    points: 21,
+    played: 16,
+    won: 6,
+    drawn: 3,
+    lost: 7,
+    goalsFor: 19,
+    goalsAgainst: 20,
+  }],
+});
+const html =
+  '<div class="nli-web-calendar"><details><summary>17ª giornata · 20 Dicembre 2026</summary><li class="nli-web-molossi"><span>Nocerina</span><strong>ORE 14:30<small>20/12 14:30</small></strong><span>Ospiti</span></li></details></div>';
+const rssItem =
+  "<item><title><![CDATA[Intervista Nocerina]]></title><link>https://www.nocerinalive.it/intervista/?utm_source=test</link><pubDate>" +
+  new Date().toUTCString() + "</pubDate></item>";
+const rss = "<rss><channel>" + rssItem + rssItem + "</channel></rss>";
+const yt =
+  '<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015"><entry><yt:videoId>l67jgjRmEow</yt:videoId><yt:channelId>UCnQGBCOWu-Zk9QLcgrElTlA</yt:channelId><title>Nardò - Nocerina | Highlights</title><published>' +
+  new Date().toISOString() + "</published></entry></feed>";
+const push = {
+  id: "test",
+  match_id: "d-2026-17",
+  token: "test-device",
+  goal: 1,
+  score: "Nocerina 1–0 Ospiti",
+};
+const secret = "x".repeat(48);
+const env = (
+  k: string,
+) => ({
+  SUPABASE_URL: "https://stub.invalid",
+  SUPABASE_SERVICE_ROLE_KEY: "test",
+  CRON_SECRET: secret,
+}[k]);
+const request = () =>
+  new Request("https://stub.invalid", {
+    method: "POST",
+    headers: { "x-cron-secret": secret },
+  });
+Deno.test("HTML scheduled, confirmed, time zone and stable ID across JSON", () => {
+  const scheduled = calendar(html)[0];
+  assert.equal(scheduled.kickoff, "2026-12-20T13:30:00.000Z");
+  assert.equal(scheduled.home_score, null);
+  const final = calendar(
+    html.replace("<li ", '<li data-nli-confirmed-score="1" ').replace(
+      "ORE 14:30",
+      "2-1",
+    ),
+  )[0];
+  assert.equal(final.status, "finished");
+  assert.equal(final.home_score, 2);
+  assert.equal(final.id, calendar(league)[0].id);
+});
+Deno.test("JSON live and standings, invalid inputs", () => {
+  assert.equal(calendar(league)[0].status, "live");
+  assert.equal(standings(table)[0].difference, -1);
+  assert.throws(() => calendar("<html/>"));
+  assert.throws(() => standings("{}"));
+});
+Deno.test("RSS duplicates, tracking, old entries, external links", () => {
+  assert.equal(media(rss, "rss").length, 1);
+  assert.equal(
+    media(rss, "rss")[0].url,
+    "https://www.nocerinalive.it/intervista/",
+  );
+  assert.equal(media(rss, "rss", Date.now() + 31 * 86400000).length, 0);
+  assert.equal(
+    media(rss.replaceAll("nocerinalive.it", "example.org"), "rss").length,
+    0,
+  );
+});
+Deno.test("YouTube Atom categories and channel filter", () => {
+  assert.equal(media(yt, "yt")[0].kind, "highlights");
+  assert.equal(
+    media(yt.replace("Highlights", "Conferenza stampa"), "yt")[0].kind,
+    "conferenza",
+  );
+  assert.equal(media(yt.replace("UCnQ", "xxxx"), "yt").length, 0);
+});
+Deno.test("Vault pin accepts the credential only, explicit Edge secret overrides it", async () => {
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(secret),
+  );
+  const pin = Array.from(
+    new Uint8Array(hash),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  assert.equal(await authentic(secret, undefined, pin), true);
+  assert.equal(await authentic(pin, undefined, pin), false);
+  assert.equal(await authentic(secret, undefined, undefined), false);
+  assert.equal(await authentic(secret, "a".repeat(48), pin), false);
+  assert.equal(await authentic(secret, secret, undefined), true);
+});
+Deno.test("Edge endpoints reject unauthorized calls and GET", async () => {
+  for (const job of ["sport", "media"] as const) {
+    const handle = endpoint(job, env);
+    assert.equal(
+      (await handle(new Request("https://stub.invalid"))).status,
+      405,
+    );
+    assert.equal(
+      (await handle(new Request("https://stub.invalid", { method: "POST" })))
+        .status,
+      401,
+    );
+  }
+});
+Deno.test("Both teams get distinct high-priority alerts with a visible score and match link", async () => {
+  const score = "Nocerina 1–1 Brindisi";
+  const rows = [{ ...push, score }, {
+    ...push,
+    score,
+    id: "visitor",
+    goal: -1,
+  }];
+  let sent: Record<string, unknown>[] = [];
+  const tickets = await sendBatch(rows, (_url, init) => {
+    sent = JSON.parse(String(init?.body));
+    return Promise.resolve(Response.json({
+      data: rows.map((row) => ({ status: "ok", id: row.id })),
+    }));
+  });
+  assert.equal(sent.length, 2);
+  assert.match(String(sent[0].title), /Gol della Nocerina/);
+  assert.match(String(sent[1].title), /Mannaggia! Gol avversario/);
+  for (const [i, message] of sent.entries()) {
+    assert.equal(message.body, score);
+    assert.equal(message.priority, "high");
+    assert.equal(message.channelId, "gol");
+    assert.equal(message.sound, "default");
+    assert.deepEqual(message.data, {
+      matchId: push.match_id,
+      goal: 1,
+      side: i ? "opponent" : "nocerina",
+    });
+    assert.equal(tickets[i].result, "accepted");
+  }
+});
+Deno.test("Expo rate limits, ambiguous failures and invalid token", async () => {
+  assert.equal(
+    (await sendBatch(
+      [push],
+      () => Promise.resolve(new Response(null, { status: 429 })),
+    ))[
+      0
+    ].result,
+    "retry",
+  );
+  assert.equal(
+    (await sendBatch([push], () => {
+      return Promise.reject(Error());
+    }))[0].result,
+    "unknown",
+  );
+  assert.equal(
+    (await sendBatch([push], async () =>
+      await Promise.resolve(Response.json({
+        data: [{ status: "error", details: { error: "DeviceNotRegistered" } }],
+      }))))[0].result,
+    "invalid",
+  );
+});
+Deno.test("Only an active, valid broadcast becomes a stream", () => {
+  const item = {
+    live: true,
+    status: "live",
+    videoId: "RtPAo0SSz9Q",
+    title: "Diretta stadio",
+  };
+  assert.equal(
+    stream(JSON.stringify(item))?.url,
+    "https://www.youtube.com/watch?v=RtPAo0SSz9Q",
+  );
+  assert.equal(stream(JSON.stringify({ ...item, live: false })), null);
+  assert.equal(stream(JSON.stringify({ ...item, status: "scheduled" })), null);
+  assert.throws(() =>
+    stream(JSON.stringify({ ...item, videoId: "../invalid" }))
+  );
+});
+Deno.test("Simultaneous handlers, single Expo POST with one atomic claim", async () => {
+  let claimed = false, calls = 0, finished = 0;
+  const handle = endpoint("sport", env, async (url, init) => {
+    await Promise.resolve();
+    if (url === sources.camp) return new Response(league);
+    if (url === sources.live) return Response.json({ live: false });
+    if (url.endsWith("sync_stream")) return new Response(null);
+    if (url === sources.ranking) return new Response(table);
+    const payload = JSON.parse(String(init?.body));
+    if (url.endsWith("sync_sport")) {
+      assert.equal(payload.p_matches[0].status, "live");
+      return new Response(null);
+    }
+    if (url.endsWith("claim_alerts")) return Response.json([]);
+    if (url.endsWith("claim_push")) {
+      if (claimed) return Response.json([]);
+      claimed = true;
+      return Response.json([push]);
+    }
+    if (url.endsWith("push/send")) {
+      calls++;
+      assert.equal(payload[0].data.matchId, push.match_id);
+      return Response.json({ data: [{ status: "ok", id: "ticket" }] });
+    }
+    if (url.endsWith("finish_push")) {
+      finished++;
+      assert.equal(payload.p_results[0].result, "accepted");
+      return new Response(null);
+    }
+    throw Error(url);
+  });
+  const responses = await Promise.all([handle(request()), handle(request())]);
+  assert.deepEqual(responses.map((r) => r.status), [200, 200]);
+  assert.equal(calls, 1);
+  assert.equal(finished, 1);
+});
+Deno.test("Media handler tolerates a malformed source", async () => {
+  const handle = endpoint("media", env, async (url, init) => {
+    await Promise.resolve();
+    if (url === sources.rss) return new Response(rss);
+    if (url === sources.yt) return new Response(yt);
+    if (url.endsWith("sync_content")) {
+      assert.equal(JSON.parse(String(init?.body)).p_media.length, 2);
+      return new Response(null);
+    }
+    return new Response("broken");
+  });
+  const result = await handle(request());
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).items, 2);
+});
+Deno.test("Retries, HTML fallback and DB error propagation", async () => {
+  let attempts = 0;
+  const handle = endpoint("sport", env, async (url) => {
+    await Promise.resolve();
+    if (url === sources.camp) {
+      attempts++;
+      return new Response(null, { status: 503 });
+    }
+    if (url === sources.results) return new Response(html);
+    if (url === sources.live) return Response.json({ live: false });
+    if (url === sources.ranking) return new Response(table);
+    return new Response(null, { status: 500 });
+  });
+  assert.equal((await handle(request())).status, 500);
+  assert.equal(attempts, 3);
+});
+
+const fixture = {
+  id: "test-1",
+  home: "Nardò",
+  away: "Nocerina",
+  kickoff: "2026-12-13T13:30:00Z",
+  status: "live",
+  home_score: 0,
+  away_score: 2,
+};
+const checked = "2026-12-13T15:05:00Z";
+const blog = (html: string, slug = "live-nardo-nocerina") => ({
+  date: "2026-12-13T14:00:00",
+  link: "https://www.nocerinalive.it/" + slug + "/",
+  content: { rendered: html },
+});
+
+Deno.test("Italian roundup isolates the exact match, stoppage time and confirmed goals", () => {
+  const text = blog(
+    "<p>● TURRIS-NOCERINA 0-2 [11′ Test (N)]<br>● NARDO’-NOCERINA 0-2 [45’+2′ Vitelli (N), 75′ Edera (N)]</p>",
+    "girone-h-i-risultati-in-diretta",
+  );
+  const report = readCommentary(fixture, [text], checked)!;
+  assert.deepEqual(
+    report.events.map((e) => [e.player, e.minute, e.added, e.side]),
+    [["Edera", 75, 0, "away"], ["Vitelli", 45, 2, "away"]],
+  );
+  assert.equal(
+    readCommentary({ ...fixture, away_score: 0 }, [text], checked),
+    null,
+  );
+  assert.equal(
+    readCommentary(fixture, [{ ...text, date: "2026-12-12" }], checked),
+    null,
+  );
+  assert.equal(
+    readCommentary(fixture, [{
+      ...text,
+      link: "https://www.nocerinalive.it.fake.invalid/x",
+    }], checked),
+    null,
+  );
+  assert.equal(
+    readCommentary(fixture, [
+      blog("<p>5′ Ammonito Test</p>", "live-nocerina-virtus-francavilla"),
+    ], checked),
+    null,
+  );
+});
+Deno.test("Chronicle reads two halves in either order and preserves both substitutions", () => {
+  const first =
+    "<p>PRIMO TEMPO</p><p>20′ ammonito Rossi (Noc)</p><p>46′ termina il primo tempo</p>";
+  const second =
+    "<p>SECONDO TEMPO</p><p>40′ espulso Rossi (Noc)</p><p>7′ la Nocerina sostituisce Edera e Vitelli con Di Nolfo e Romano</p>";
+  for (const body of [first + second, second + first]) {
+    const report = readCommentary(fixture, [blog(body)], checked)!;
+    assert.equal(report.phase, "second");
+    assert.equal(report.minute, 85);
+    assert.deepEqual(
+      report.events.map((e) => [e.minute, e.kind, e.player, e.out, e.side]),
+      [
+        [85, "red", "Rossi", undefined, "away"],
+        [52, "sub", "Di Nolfo", "Edera", "away"],
+        [52, "sub", "Romano", "Vitelli", "away"],
+        [20, "yellow", "Rossi", undefined, "away"],
+      ],
+    );
+  }
+  assert.equal(readCommentary(fixture, [blog(first)], checked)?.phase, "break");
+});
+Deno.test("Absolute match minutes, missed chances and cancellations", () => {
+  const report = readCommentary(fixture, [
+    blog(
+      "<p>Secondo tempo</p><p>49′ Gol annullato a Russo</p><p>62′ Gol di Vitelli</p><p>75′ Gol di Edera</p><p>90′+5 Ammonito Cecchi</p>",
+    ),
+  ], checked)!;
+  assert.equal(report.minute, 90);
+  assert.equal(report.added, 5);
+  assert.deepEqual(report.events.map((e) => e.player), [
+    "Cecchi",
+    "Edera",
+    "Vitelli",
+  ]);
+});
+Deno.test("No news requests before kickoff or for old fixtures, independent fallback on outage", async () => {
+  let requests = 0;
+  const http = (url: string) => {
+    requests++;
+    if (url.startsWith("https://calciowebpuglia.it/")) {
+      return Promise.reject(Error("offline"));
+    }
+    return Promise.resolve(Response.json([blog("<p>30′ Ammonito Russo</p>")]));
+  };
+  await collectCommentary({ ...fixture, status: "scheduled" }, checked, http);
+  await collectCommentary(fixture, "2026-12-14T20:30:00Z", http);
+  assert.equal(requests, 0);
+  const report = await collectCommentary(fixture, checked, http);
+  assert.equal(requests, 2);
+  assert.equal(report?.events[0].player, "Russo");
+});
+Deno.test("Single-match recap supersedes an ambiguous roundup, and cards keep the stated minute", () => {
+  const report = readCommentary(fixture, [
+    blog(
+      "NARDO-NOCERINA 0-2 [12′ Rossi (N), 80′ Tizio (N)]",
+      "girone-h-i-risultati",
+    ),
+    blog(
+      "<p>Marcatori: 13′ pt Vitelli (Noc), 35′ st Edera (Noc)</p><p>Espulsi: 8′ st Verdi (Nar)</p>",
+    ),
+  ], checked)!;
+  assert.deepEqual(report.events.map((e) => [e.player, e.minute, e.side]), [
+    ["Edera", 80, "away"],
+    ["Verdi", 53, "home"],
+    ["Vitelli", 13, "away"],
+  ]);
+});
+Deno.test("Match job syncs the live report without changing the score or generating alerts", async () => {
+  const now = new Date();
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" })
+    .format(now);
+  const info = JSON.parse(league);
+  const game = info.rounds[0].matches[0];
+  game.kickoffAt = now.toISOString();
+  let writes = 0;
+  const handle = endpoint("sport", env, (url, init) => {
+    if (url === sources.camp) return Promise.resolve(Response.json(info));
+    if (url === sources.live) {
+      return Promise.resolve(Response.json({ live: false }));
+    }
+    if (url === sources.ranking) return Promise.resolve(new Response(table));
+    if (url.includes("/wp-json/wp/v2/posts?")) {
+      return Promise.resolve(Response.json([
+        {
+          ...blog("<p>6′ Gol di Vitelli</p>", "live-nocerina-ospiti"),
+          date: day,
+        },
+      ]));
+    }
+    if (url.endsWith("claim_push")) return Promise.resolve(Response.json([]));
+    if (url.endsWith("sync_commentary")) {
+      const payload = JSON.parse(String(init?.body));
+      assert.equal(payload.p_report.events[0].player, "Vitelli");
+      assert.equal(payload.p_report.events[0].side, "home");
+      assert.equal(payload.p_report.home, 1);
+      assert.equal(payload.p_id, "d-2026-17");
+      writes++;
+    }
+    return Promise.resolve(new Response(null));
+  });
+  const result = await handle(request());
+  assert.equal(result.status, 200);
+  assert.equal(writes, 1);
+});
+Deno.test("Chat dispatch skips sports, carries nickname and message, authenticates the job",async()=>{
+  const req=request();
+  req.headers.set("x-molosso-job","alerts");
+  const calls:string[]=[];
+  const handle=endpoint("sport",env,(url,init)=>{
+    calls.push(url.split("/").pop()!);
+    if(url.endsWith("claim_alerts"))return Promise.resolve(Response.json([{id:"a",token:"test",kind:"chat",nickname:"Marco",detail:"Forza!",message_id:"m"}]));
+    if(url.endsWith("push/send")){
+      const [payload]=JSON.parse(String(init?.body));
+      assert.equal(payload.channelId,"bar");assert.match(payload.title,/Marco/);
+      assert.equal(payload.body,"Forza!");assert.deepEqual(payload.data,{kind:"chat",messageId:"m"});
+      return Promise.resolve(Response.json({data:[{status:"ok",id:"ticket"}]}));
+    }
+    return Promise.resolve(new Response(null));
+  });
+  assert.equal((await handle(new Request(req.url,{method:"POST",headers:{"x-molosso-job":"alerts"}}))).status,401);
+  assert.equal((await handle(req)).status,200);
+  assert.deepEqual(calls,["claim_alerts","send","finish_alerts"]);
+});
+Deno.test("Match event alerts target the right match and Android channel",async()=>{
+  let payload:{title:string;channelId:string;data:{matchId:string}}[]=[];
+  await sendBatch((["start","yellow","red","end"] as const).map(kind=>({id:kind,kind,token:"test",
+    match_id:"match-1",nickname:null,message_id:null,detail:"Nocerina"})),(_url,init)=>{
+    payload=JSON.parse(String(init?.body));return Promise.resolve(Response.json({data:[]}));
+  });
+  assert.equal(new Set(payload.map(p=>p.title)).size,4);
+  assert.ok(payload.every(p=>p.channelId==="partita"&&p.data.matchId==="match-1"));
+});
+Deno.test("ForzaNocerina only accepts an active match broadcast on its own channel",()=>{
+  const game={kickoff:"2026-12-20T13:30:00Z",status:"scheduled"};
+  const now=Date.parse(game.kickoff);
+  assert.ok(radioWindow(game,now-30*60000));
+  assert.ok(!radioWindow(game,now-2*3600000));
+  assert.ok(!radioWindow({...game,status:"finished"},now));
+  const title="NARDÒ-NOCERINA, la diretta";
+  const videoId="Ufd3UllckCk";
+  const test=(style:string,name=title)=>{
+    const lockupViewModel={
+      contentId:videoId,metadata:{lockupMetadataViewModel:{title:{content:name}}},
+      contentImage:{thumbnailViewModel:{overlays:[{thumbnailBadgeViewModel:{badgeStyle:style}}]}}
+    };
+    const tabRenderer={selected:true,endpoint:{commandMetadata:{webCommandMetadata:{url:"/@nocerinachannel/streams"}}},
+      content:{richGridRenderer:{contents:[{richItemRenderer:{content:{lockupViewModel}}}]}}};
+    return "var ytInitialData = "+JSON.stringify({metadata:{channelMetadataRenderer:{externalId:forzaChannel}},
+      contents:{twoColumnBrowseResultsRenderer:{tabs:[{tabRenderer}]}}})+";</script>";
+  };
+  const live="THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE";
+  assert.equal(readForza(test(live))?.title,title);
+  for(const style of ["DEFAULT","UPCOMING","THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"])assert.equal(readForza(test(style)),null);
+  for(const name of ["Conferenza Nardò-Nocerina","Nardò-Nocerina | INTEGRALE","DNA rossonero"])assert.equal(readForza(test(live,name)),null);
+  assert.throws(()=>readForza(test(live).replace(forzaChannel,"unknown")));
+  const player="var ytInitialPlayerResponse = "+JSON.stringify({videoDetails:{title,videoId,channelId:forzaChannel,isLive:true},playabilityStatus:{status:"OK"}})+";</script>";
+  assert.equal(readForza(player)?.title,title);
+  assert.equal(readForza(player.replace("true","false")),null);
+  assert.equal(readForza(player.replace(forzaChannel,"other")),null);
+});

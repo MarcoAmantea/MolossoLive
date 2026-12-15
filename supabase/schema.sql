@@ -1,0 +1,993 @@
+-- Fresh objects only. A collision stops the migration rather than replacing existing data.
+create schema if not exists private;
+revoke create on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated, service_role;
+
+create table public.matches (
+  id text primary key check (id ~ '^[a-z0-9-]{3,80}$'),
+  kickoff timestamptz not null,
+  competition text not null,
+  home text not null, away text not null,
+  status text not null check (status in ('scheduled','live','finished')),
+  home_score int check (home_score between 0 and 99),
+  away_score int check (away_score between 0 and 99),
+  observed_at timestamptz not null,
+  check ((home = 'Nocerina') <> (away = 'Nocerina')),
+  check (case when status = 'scheduled' then home_score is null and away_score is null
+              else home_score is not null and away_score is not null end)
+);
+create index matches_by_time on public.matches(kickoff desc);
+create table public.standings (
+  season int not null, team text not null,
+  position int not null check(position > 0),
+  played int not null check(played >= 0),
+  points int not null, difference int not null,
+  primary key (season,team),
+  unique (season,position) deferrable initially deferred
+);
+create table public.players (
+  id uuid primary key default gen_random_uuid(),
+  season int not null, name text not null, role text not null,
+  active boolean not null default true,
+  unique (season,name)
+);
+create table public.fan_ratings (
+  user_id uuid default auth.uid() not null references auth.users(id) on delete cascade,
+  match_id text not null references public.matches(id),
+  player_id uuid not null references public.players(id),
+  rating smallint not null check(rating between 1 and 10),
+  primary key(user_id,match_id,player_id)
+);
+create index votes_by_game on public.fan_ratings(match_id,player_id);
+create index votes_by_player on public.fan_ratings(player_id);
+create table public.news_videos (
+  url text primary key check(url ~ '^https://(www\.)?(youtube\.com/watch\?v=|nocerinalive\.it/|forzanocerina\.it/)'),
+  title text not null check(length(title) between 2 and 500),
+  kind text not null check(kind in ('articolo','highlights','intervista','conferenza')),
+  source text not null, published_at timestamptz not null
+);
+create index media_by_date on public.news_videos(published_at desc);
+create table public.push_tokens (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null unique references auth.users(id) on delete cascade,
+  token text not null unique check(token ~ '^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,255}\]$'),
+  platform text not null check(platform in ('ios','android')),
+  enabled boolean not null default true,
+  updated_at timestamptz default now() not null
+);
+create table private.deliveries (
+  id uuid primary key default gen_random_uuid(),
+  match_id text not null references public.matches(id),
+  token_id uuid not null references public.push_tokens(id) on delete cascade,
+  goal int not null, score text not null,
+  state text not null default 'pending' check(state in ('pending','sending','accepted','failed','unknown')),
+  attempts int not null default 0,
+  available_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  ticket text,
+  unique (match_id,goal,token_id)
+);
+create index deliveries_ready on private.deliveries(available_at) where state='pending';
+create index deliveries_token on private.deliveries(token_id);
+alter table private.deliveries enable row level security;
+revoke all on private.deliveries from public,anon,authenticated;
+grant select,insert,update on private.deliveries to service_role;
+do $$
+declare t text;
+begin
+  foreach t in array array['matches','standings','players','news_videos','fan_ratings','push_tokens'] loop
+    execute format('alter table public.%I enable row level security',t);
+    execute format('revoke all on public.%I from public, anon, authenticated',t);
+    execute format('grant select,insert,update on public.%I to service_role',t);
+    if t not in ('fan_ratings','push_tokens') then
+      execute format('grant select on public.%I to anon,authenticated',t);
+      execute format('create policy public_read on public.%I for select to anon,authenticated using (true)',t);
+    end if;
+  end loop;
+end $$;
+
+grant select,insert,update(rating) on public.fan_ratings to authenticated;
+create policy own_votes on public.fan_ratings for select to authenticated using (user_id=(select auth.uid()));
+create policy cast_vote on public.fan_ratings for insert to authenticated with check (
+  user_id=(select auth.uid()) and exists (
+    select 1 from public.matches m join public.players p on p.season=extract(year from (m.kickoff - interval '6 months'))
+    where m.id=match_id and m.status='finished' and p.id=player_id and p.active
+  )
+);
+create policy revise_vote on public.fan_ratings for update to authenticated
+  using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+
+-- The mobile role never has SELECT on tokens, including via RETURNING.
+create function private.register_device(p_token text, p_platform text)
+returns void language plpgsql security definer set search_path='' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  insert into public.push_tokens(owner_id,token,platform) values(uid,p_token,p_platform)
+  on conflict(owner_id) do update set token=excluded.token,platform=excluded.platform,enabled=true,updated_at=now();
+end $$;
+create function public.register_device(p_token text,p_platform text)
+returns void language sql security invoker set search_path='' as $$
+  select private.register_device(p_token,p_platform)
+$$;
+revoke all on function private.register_device(text,text),public.register_device(text,text) from public,anon,authenticated;
+grant execute on function private.register_device(text,text),public.register_device(text,text) to authenticated;
+
+-- Trigger runs in the same transaction as the score update. Initial imports never alert.
+create function private.goal_changed() returns trigger language plpgsql set search_path='' as $$
+declare prev int; curr int;
+begin
+  if new.status='scheduled' or old.status='finished'
+    or new.kickoff not between now()-interval '4 hours' and now()+interval '5 minutes'
+    or new.observed_at < now()-interval '10 minutes' then return new; end if;
+  prev:=coalesce(case when old.home='Nocerina' then old.home_score else old.away_score end,0);
+  curr:=case when new.home='Nocerina' then new.home_score else new.away_score end;
+  if curr>prev then
+    insert into private.deliveries(match_id,token_id,goal,score)
+      select new.id,t.id,g,new.home||' '||new.home_score||'–'||new.away_score||' '||new.away
+      from public.push_tokens t cross join generate_series(prev+1,curr) g where t.enabled
+      on conflict do nothing;
+  end if;
+  return new;
+end $$;
+create trigger nocerina_goals after update of home_score,away_score on public.matches
+for each row execute function private.goal_changed();
+
+create function public.sync_sport(p_matches jsonb,p_table jsonb) returns void
+language plpgsql set search_path='' as $$
+begin
+  perform pg_advisory_xact_lock(1910,1);
+  insert into public.matches as m
+    select * from jsonb_populate_recordset(null::public.matches,p_matches)
+    on conflict(id) do update set kickoff=excluded.kickoff, home=excluded.home, away=excluded.away,
+      status=excluded.status,home_score=excluded.home_score,away_score=excluded.away_score,observed_at=excluded.observed_at
+    where excluded.observed_at>m.observed_at and
+      (m.status='scheduled' or excluded.status='finished' or (m.status='live' and excluded.status='live'))
+      and (m.kickoff,m.home,m.away,m.home_score,m.away_score,m.status) is distinct from
+      (excluded.kickoff,excluded.home,excluded.away,excluded.home_score,excluded.away_score,excluded.status);
+  if jsonb_array_length(p_table)>0 then
+    insert into public.standings as s select * from jsonb_populate_recordset(null::public.standings,p_table)
+      on conflict(season,team) do update set position=excluded.position,played=excluded.played,
+        points=excluded.points,difference=excluded.difference
+      where (s.position,s.played,s.points,s.difference) is distinct from
+        (excluded.position,excluded.played,excluded.points,excluded.difference);
+  end if;
+end $$;
+create function public.sync_content(p_media jsonb,p_players jsonb) returns void
+language plpgsql set search_path='' as $$
+begin
+  perform pg_advisory_xact_lock(1910,2);
+  insert into public.news_videos select * from jsonb_populate_recordset(null::public.news_videos,p_media)
+    on conflict(url) do nothing;
+  if jsonb_array_length(p_players)>=11 then
+    update public.players set active=false where active and season=(p_players->0->>'season')::int
+      and name not in (select item->>'name' from jsonb_array_elements(p_players) item);
+    insert into public.players(season,name,role)
+      select season,name,role from jsonb_to_recordset(p_players) as x(season int,name text,role text)
+      on conflict(season,name) do update set role=excluded.role,active=true;
+  end if;
+end $$;
+
+-- Commit claim before HTTP. Never automatically replay an ambiguous delivery.
+create function public.claim_push() returns table(id uuid, token text, match_id text, score text,goal int)
+language sql set search_path='' as $$
+  with batch as (
+    select d.id,t.token from private.deliveries d join public.push_tokens t on t.id=d.token_id
+    where d.state='pending' and t.enabled and d.available_at<=now() and d.created_at>now()-interval '15 minutes'
+    order by d.available_at,d.goal limit 100 for update of d skip locked
+  )
+  update private.deliveries d set state='sending',attempts=attempts+1 from batch b
+    where d.id=b.id returning d.id,b.token,d.match_id,d.score,d.goal
+$$;
+create function public.finish_push(p_results jsonb) returns void language plpgsql set search_path='' as $$
+begin
+  with done as (
+    update private.deliveries d set
+      state=case when x.result='retry' then case when attempts<4 then 'pending' else 'failed' end
+                 when x.result='invalid' then 'failed' else x.result end,
+      available_at=now()+interval '1 minute'*attempts, ticket=x.ticket
+    from jsonb_to_recordset(p_results) as x(id uuid,result text,ticket text)
+    where d.id=x.id and d.state='sending'
+    returning d.token_id,x.result,d.created_at
+  )
+  update public.push_tokens t set enabled=false from done
+    where done.result='invalid' and t.id=done.token_id and t.updated_at<=done.created_at;
+end $$;
+revoke all on function private.goal_changed(),public.sync_sport(jsonb,jsonb),public.sync_content(jsonb,jsonb),
+  public.claim_push(),public.finish_push(jsonb) from public,anon,authenticated;
+grant execute on function public.sync_sport(jsonb,jsonb),public.sync_content(jsonb,jsonb),
+  public.claim_push(),public.finish_push(jsonb) to service_role;
+
+-- Matchday: expand the existing rows without resetting the database.
+alter table public.standings
+  add column won integer check (won between 0 and played),
+  add column drawn integer check (drawn between 0 and played),
+  add column lost integer check (lost between 0 and played);
+
+create or replace function public.sync_sport(p_matches jsonb,p_table jsonb) returns void
+language plpgsql set search_path='' as $$
+begin
+  perform pg_advisory_xact_lock(1910,1);
+  insert into public.matches as m
+    select * from jsonb_populate_recordset(null::public.matches,p_matches)
+    on conflict(id) do update set kickoff=excluded.kickoff, home=excluded.home, away=excluded.away,
+      status=excluded.status,home_score=excluded.home_score,away_score=excluded.away_score,observed_at=excluded.observed_at
+    where excluded.observed_at>m.observed_at and
+      (m.status='scheduled' or excluded.status='finished' or (m.status='live' and excluded.status='live'))
+      and (m.kickoff,m.home,m.away,m.home_score,m.away_score,m.status) is distinct from
+      (excluded.kickoff,excluded.home,excluded.away,excluded.home_score,excluded.away_score,excluded.status);
+  if jsonb_array_length(p_table)>0 then
+    insert into public.standings as s select * from jsonb_populate_recordset(null::public.standings,p_table)
+      on conflict(season,team) do update set position=excluded.position,played=excluded.played,
+        points=excluded.points,difference=excluded.difference,
+        won=excluded.won, drawn=excluded.drawn, lost=excluded.lost
+      where (s.position,s.played,s.points,s.difference,s.won,s.drawn,s.lost) is distinct from
+        (excluded.position,excluded.played,excluded.points,excluded.difference,excluded.won,excluded.drawn,excluded.lost);
+  end if;
+end $$;
+
+alter table public.news_videos
+  add column is_live boolean default false,
+  add column live_checked_at timestamptz;
+-- Widen the original kind constraint in one ALTER. Existing media remain valid.
+alter table public.news_videos
+  drop constraint news_videos_kind_check,
+  add constraint news_videos_kind_matchday check (kind in ('articolo','highlights','intervista','conferenza','diretta'));
+create index active_streams on public.news_videos(live_checked_at desc) where is_live;
+
+create function public.sync_stream(p_stream jsonb, p_checked timestamptz)
+returns void language plpgsql set search_path='' as $$
+begin
+  perform pg_advisory_xact_lock(1910,3);
+  if p_checked is null or p_checked > now()+interval '1 minute' or
+     p_checked < now()-interval '6 minutes' or
+     exists(select from public.news_videos where live_checked_at>p_checked) then return; end if;
+  update public.news_videos set is_live=false, live_checked_at=p_checked
+    where is_live and url is distinct from p_stream->>'url';
+  if p_stream is not null then
+    insert into public.news_videos(url,title,kind,source,published_at,is_live,live_checked_at)
+      values(p_stream->>'url',p_stream->>'title','diretta','YouTube · Nocerina Live',
+        coalesce((p_stream->>'published_at')::timestamptz,p_checked),true,p_checked)
+      on conflict(url) do update set title=excluded.title, is_live=true, live_checked_at=p_checked;
+  end if;
+end $$;
+revoke all on function public.sync_stream(jsonb,timestamptz) from public,anon,authenticated;
+grant execute on function public.sync_stream(jsonb,timestamptz) to service_role;
+
+-- A user mute survives token refresh and automatic registration on the next launch.
+alter table public.push_tokens add column muted boolean not null default false;
+create or replace function private.register_device(p_token text, p_platform text)
+returns void language plpgsql security definer set search_path='' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  insert into public.push_tokens as t(owner_id,token,platform) values(uid,p_token,p_platform)
+    on conflict(owner_id) do update set token=excluded.token,platform=excluded.platform,
+      enabled=not t.muted,updated_at=now();
+end $$;
+
+create function private.goal_alerts(p_enabled boolean)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  if p_enabled is not null then
+    update public.push_tokens set enabled=p_enabled, muted=not p_enabled, updated_at=now()
+      where owner_id=uid;
+  end if;
+  return (select enabled from public.push_tokens where owner_id=uid);
+end $$;
+create function public.goal_alerts(p_enabled boolean default null)
+returns boolean language sql security invoker set search_path='' as $$
+  select private.goal_alerts(p_enabled)
+$$;
+revoke all on function private.goal_alerts(boolean),public.goal_alerts(boolean) from public, anon, authenticated;
+grant execute on function private.goal_alerts(boolean),public.goal_alerts(boolean) to authenticated;
+
+do $$
+declare relation text;
+begin
+  if exists(select from pg_publication where pubname='supabase_realtime' and not puballtables) then
+    foreach relation in array array['matches','standings','news_videos'] loop
+      if not exists(select from pg_publication_tables where pubname='supabase_realtime'
+          and schemaname='public' and tablename=relation) then
+        execute format('alter publication supabase_realtime add table public.%I',relation);
+      end if;
+    end loop;
+  end if;
+end $$;
+
+-- Keep historical scores intact. Enforce half points on all new or edited votes.
+alter table public.fan_ratings alter column rating type numeric using rating::numeric;
+alter table public.fan_ratings add constraint fan_rating_half_points
+  check (rating between 4 and 10 and rating * 2 = trunc(rating * 2)) not valid;
+
+alter policy revise_vote on public.fan_ratings with check (
+  user_id=(select auth.uid()) and exists (
+    select 1 from public.matches m join public.players p on p.season=extract(year from (m.kickoff - interval '6 months'))
+    where m.id=match_id and m.status='finished' and p.id=player_id and p.active
+  )
+);
+
+-- Public totals, never the individual ballots, are published over Realtime.
+create table public.rating_totals (
+  match_id text not null references public.matches(id),
+  player_id uuid not null references public.players(id),
+  vote_count bigint not null check (vote_count >= 0),
+  rating_sum numeric not null check (rating_sum >= 0),
+  primary key (match_id, player_id)
+);
+create index rating_totals_by_player on public.rating_totals(player_id);
+alter table public.rating_totals enable row level security;
+revoke all on public.rating_totals from public, anon, authenticated;
+grant select on public.rating_totals to anon, authenticated, service_role;
+create policy read_rating_totals on public.rating_totals for select to anon, authenticated using (true);
+
+insert into public.rating_totals(match_id,player_id,vote_count,rating_sum)
+  select match_id,player_id,count(*),sum(rating) from public.fan_ratings group by match_id,player_id;
+
+create function private.sync_rating_totals() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if tg_op='UPDATE' and (old.match_id,old.player_id)=(new.match_id,new.player_id) then
+    update public.rating_totals set rating_sum=rating_sum+new.rating-old.rating
+      where match_id=new.match_id and player_id=new.player_id;
+    return null;
+  end if;
+  if tg_op in ('UPDATE','DELETE') then
+    update public.rating_totals set vote_count=vote_count-1,rating_sum=rating_sum-old.rating
+      where match_id=old.match_id and player_id=old.player_id;
+  end if;
+  if tg_op in ('INSERT','UPDATE') then
+    insert into public.rating_totals as t(match_id,player_id,vote_count,rating_sum)
+      values(new.match_id,new.player_id,1,new.rating)
+      on conflict(match_id,player_id) do update
+        set vote_count=t.vote_count+1,rating_sum=t.rating_sum+excluded.rating_sum;
+  end if;
+  return null;
+end $$;
+revoke execute on function private.sync_rating_totals() from public, anon, authenticated;
+create trigger sync_rating_totals after insert or update or delete on public.fan_ratings
+  for each row execute function private.sync_rating_totals();
+
+-- One transaction, with identity, eligibility and score range enforced by RLS and checks.
+create function public.submit_ratings(p_match_id text,p_ratings jsonb) returns void
+language plpgsql security invoker set search_path='' as $$
+begin
+  if auth.uid() is null or jsonb_typeof(p_ratings) is distinct from 'object' or p_ratings='{}' then
+    raise exception 'Invalid ballot' using errcode='22023';
+  end if;
+  if exists(select from jsonb_each(p_ratings) where jsonb_typeof(value)<>'number') then
+    raise exception 'Invalid score' using errcode='22023';
+  end if;
+  insert into public.fan_ratings as f(user_id,match_id,player_id,rating)
+    select auth.uid(),p_match_id,key::uuid,value::numeric from jsonb_each(p_ratings) order by key::uuid
+    on conflict(user_id,match_id,player_id) do update set rating=excluded.rating
+      where f.rating is distinct from excluded.rating;
+end $$;
+revoke execute on function public.submit_ratings(text,jsonb) from public,anon;
+grant execute on function public.submit_ratings(text,jsonb) to authenticated;
+
+do $$
+declare relation text;
+begin
+  if exists(select from pg_publication where pubname='supabase_realtime' and not puballtables) then
+    foreach relation in array array['players','rating_totals'] loop
+      if not exists(select from pg_publication_tables where pubname='supabase_realtime'
+          and schemaname='public' and tablename=relation) then
+        execute format('alter publication supabase_realtime add table public.%I',relation);
+      end if;
+    end loop;
+  end if;
+end $$;
+
+-- Auth identifiers, report authors and rate limits stay outside the Data API.
+create table private.chat_members (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  alias_id uuid not null unique default gen_random_uuid(),
+  last_sent timestamptz
+);
+create table public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null,
+  nickname text not null check (char_length(nickname) between 2 and 24 and nickname !~ '[[:cntrl:]]' and nickname ~ '[^[:space:]]'),
+  badge text not null check (badge in ('Curva Sud','Distinti','Tribuna','Fuori Sede')),
+  message text not null check (char_length(message) between 1 and 500 and message ~ '[^[:space:]]'),
+  created_at timestamptz not null default clock_timestamp()
+);
+create index chat_recent on public.chat_messages(created_at desc,id desc);
+
+create table private.chat_reports (
+  message_id uuid not null references public.chat_messages(id) on delete cascade,
+  reporter uuid not null references auth.users(id) on delete cascade,
+  primary key (message_id,reporter)
+);
+create index chat_reporter on private.chat_reports(reporter);
+
+-- Visible tombstones notify clients even when RLS no longer permits reading the message.
+create table public.chat_hidden (
+  message_id uuid primary key references public.chat_messages(id) on delete cascade
+);
+alter table private.chat_members enable row level security;
+alter table private.chat_reports enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.chat_hidden enable row level security;
+revoke all on private.chat_members,private.chat_reports,public.chat_messages,public.chat_hidden from public,anon,authenticated;
+grant select on public.chat_messages,public.chat_hidden to authenticated;
+create policy read_chat_hidden on public.chat_hidden for select to authenticated using (true);
+create policy visible_chat on public.chat_messages for select to authenticated
+  using (not exists(select 1 from public.chat_hidden h where h.message_id=chat_messages.id));
+
+create function private.chat_identity() returns uuid
+language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); token uuid;
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  insert into private.chat_members(user_id) values(uid) on conflict do nothing;
+  select alias_id into strict token from private.chat_members where user_id=uid;
+  return token;
+end $$;
+
+create function private.chat_send(p_nickname text,p_badge text,p_message text)
+returns public.chat_messages language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); token uuid; posted public.chat_messages;
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  -- The row lock serializes submissions across devices and simultaneous requests.
+  token:=private.chat_identity();
+  update private.chat_members set last_sent=clock_timestamp()
+    where user_id=uid and (last_sent is null or last_sent <= clock_timestamp()-interval '3 seconds');
+  if not found then raise exception 'chat_rate_limit' using errcode='P0001'; end if;
+  insert into public.chat_messages(author_id,nickname,badge,message)
+    values(token,btrim(p_nickname),p_badge,btrim(p_message)) returning * into posted;
+  return posted;
+end $$;
+
+create function private.chat_report(p_id uuid) returns text
+language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); author uuid;
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  select author_id into strict author from public.chat_messages where id=p_id for update;
+  if exists(select from private.chat_members where user_id=uid and alias_id=author) then
+    raise insufficient_privilege;
+  end if;
+  if exists(select from public.chat_hidden where message_id=p_id) then return 'hidden'; end if;
+  insert into private.chat_reports(message_id,reporter) values(p_id,uid) on conflict do nothing;
+  if not found then return 'duplicate'; end if;
+  if (select count(*) from private.chat_reports where message_id=p_id)>=3 then
+    insert into public.chat_hidden(message_id) values(p_id) on conflict do nothing;
+    return 'hidden';
+  end if;
+  return 'reported';
+end $$;
+
+create function public.chat_identity() returns uuid language sql security invoker set search_path=''
+  as $$ select private.chat_identity() $$;
+create function public.chat_send(p_nickname text,p_badge text,p_message text) returns public.chat_messages
+  language sql security invoker set search_path='' as $$ select private.chat_send(p_nickname,p_badge,p_message) $$;
+create function public.chat_report(p_id uuid) returns text language sql security invoker set search_path=''
+  as $$ select private.chat_report(p_id) $$;
+revoke all on function private.chat_identity(),private.chat_send(text,text,text),private.chat_report(uuid),
+  public.chat_identity(),public.chat_send(text,text,text),public.chat_report(uuid) from public,anon,authenticated;
+grant execute on function private.chat_identity(),private.chat_send(text,text,text),private.chat_report(uuid),
+  public.chat_identity(),public.chat_send(text,text,text),public.chat_report(uuid) to authenticated;
+
+do $$
+declare relation text;
+begin
+  if exists(select from pg_publication where pubname='supabase_realtime' and not puballtables) then
+    foreach relation in array array['chat_messages','chat_hidden'] loop
+      if not exists(select from pg_publication_tables where pubname='supabase_realtime'
+          and schemaname='public' and tablename=relation) then
+        execute format('alter publication supabase_realtime add table public.%I',relation);
+      end if;
+    end loop;
+  end if;
+end $$;
+
+-- Preserve existing keys and the claim_push() contract. In this private queue,
+-- +n denotes Nocerina's nth goal, -n the opponents' nth goal. No score backfill.
+create or replace function private.goal_changed() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+  if new.status='scheduled' or old.status='finished'
+    or new.kickoff not between now()-interval '4 hours' and now()+interval '5 minutes'
+    or new.observed_at < now()-interval '10 minutes' then return new; end if;
+
+  insert into private.deliveries(match_id,token_id,goal,score)
+    select new.id,t.id,case when team.name='Nocerina' then g.n else -g.n end,
+           new.home||' '||new.home_score||'–'||new.away_score||' '||new.away
+    from (values (new.home,old.home_score,new.home_score),
+                 (new.away,old.away_score,new.away_score)) team(name,previous,current_score)
+    cross join lateral generate_series(coalesce(team.previous,0)+1,team.current_score) g(n)
+    cross join public.push_tokens t
+    where t.enabled and not t.muted
+    on conflict (match_id,goal,token_id) do nothing;
+  return new;
+end $$;
+
+revoke all on function private.goal_changed() from public,anon,authenticated;
+
+-- Keep timing and match facts on the existing Realtime row. Never write scores here.
+alter table public.matches
+  add column live_since timestamptz,
+  add column commentary jsonb check (commentary is null or
+    (jsonb_typeof(commentary)='object' and jsonb_typeof(commentary->'events')='array'
+    and jsonb_array_length(commentary->'events')<=100));
+
+create function private.match_clock() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+  if new.status='live' and (tg_op='INSERT' or old.status='scheduled') then
+    new.live_since:=new.observed_at;
+  elsif new.status='scheduled' then
+    new.live_since:=null;
+    new.commentary:=null;
+  end if;
+  return new;
+end $$;
+revoke all on function private.match_clock() from public,anon,authenticated;
+create trigger match_clock before insert or update of status on public.matches
+  for each row execute function private.match_clock();
+
+create function public.sync_commentary(p_id text, p_kickoff timestamptz, p_report jsonb)
+returns void language sql security invoker set search_path='' as $$
+  update public.matches m set commentary=p_report
+    where m.id=p_id and m.kickoff=p_kickoff and m.status in ('live','finished')
+      and m.status=p_report->>'status'
+      and m.home_score=(p_report->>'home')::int and m.away_score=(p_report->>'away')::int
+      and (p_report->>'checked')::timestamptz between now()-interval '10 minutes' and now()+interval '1 minute'
+      and (m.commentary is null or (m.commentary->>'checked')::timestamptz < (p_report->>'checked')::timestamptz)
+      and (m.commentary - 'checked') is distinct from (p_report - 'checked');
+$$;
+revoke all on function public.sync_commentary(text,timestamptz,jsonb) from public,anon,authenticated;
+grant execute on function public.sync_commentary(text,timestamptz,jsonb) to service_role;
+
+-- Keep goal consent for installed clients. The other five topics require opt-in.
+alter table public.push_tokens add column topics text[] not null default '{}'
+  check(topics <@ array['yellow','red','start','end','chat']);
+create or replace function private.register_device(p_token text,p_platform text)
+returns void language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  insert into public.push_tokens as t(owner_id,token,platform) values(uid,p_token,p_platform)
+    on conflict(owner_id) do update set token=excluded.token,platform=excluded.platform,
+      enabled=not t.muted or cardinality(t.topics)>0,updated_at=now();
+end $$;
+create or replace function private.goal_alerts(p_enabled boolean)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  if p_enabled is not null then
+    update public.push_tokens set enabled=p_enabled or cardinality(topics)>0,
+      muted=not p_enabled,updated_at=now() where owner_id=uid;
+  end if;
+  return (select enabled and not muted from public.push_tokens where owner_id=uid);
+end $$;
+
+create function private.notification_topics(p_topics text[]) returns text[]
+language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  if p_topics is not null then
+    if cardinality(p_topics)>6 or not (p_topics <@ array['goal','yellow','red','start','end','chat'])
+      then raise check_violation; end if;
+    update public.push_tokens set muted=not ('goal'=any(p_topics)),
+      topics=array_remove(p_topics,'goal'),enabled=cardinality(p_topics)>0,updated_at=now()
+      where owner_id=uid;
+  end if;
+  return (select case when muted then topics else array_prepend('goal',topics) end
+    from public.push_tokens where owner_id=uid);
+end $$;
+create function public.notification_topics(p_topics text[] default null) returns text[]
+language sql security invoker set search_path='' as $$select private.notification_topics(p_topics)$$;
+revoke all on function private.notification_topics(text[]),public.notification_topics(text[]) from public,anon,authenticated;
+grant execute on function private.notification_topics(text[]),public.notification_topics(text[]) to authenticated;
+
+create or replace function public.claim_push() returns table(id uuid, token text, match_id text, score text,goal int)
+language sql security invoker set search_path='' as $$
+  with batch as (
+    select d.id,t.token from private.deliveries d join public.push_tokens t on t.id=d.token_id
+    where d.state='pending' and t.enabled and not t.muted and d.available_at<=now() and d.created_at>now()-interval '15 minutes'
+    order by d.available_at,d.goal limit 100 for update of d skip locked
+  )
+  update private.deliveries d set state='sending',attempts=attempts+1 from batch b
+    where d.id=b.id returning d.id,b.token,d.match_id,d.score,d.goal
+$$;
+
+-- No copy of chat text or token in the queue. Resolve both at claim time.
+create table private.alert_queue(
+  id uuid primary key default gen_random_uuid(),
+  token_id uuid not null references public.push_tokens on delete cascade,
+  kind text not null check(kind in ('start','end','yellow','red','chat')),
+  match_id text references public.matches on delete cascade,
+  message_id uuid references public.chat_messages on delete cascade,
+  event_key text not null, detail text,
+  state text not null default 'pending',
+  created_at timestamptz not null default now(), ready_at timestamptz not null default now(),
+  attempts int not null default 0,
+  unique(token_id,kind,event_key)
+);
+alter table private.alert_queue enable row level security;
+revoke all on private.alert_queue from public,anon,authenticated;
+grant select,insert,update,delete on private.alert_queue to service_role;
+grant select on public.chat_messages,public.chat_hidden to service_role;
+create index alerts_ready on private.alert_queue(ready_at) where state='pending';
+create index alerts_chat on private.alert_queue(message_id) where message_id is not null;
+create index alerts_match on private.alert_queue(match_id) where match_id is not null;
+create index alerts_expiry on private.alert_queue(created_at);
+
+create function private.match_alerts() returns trigger
+language plpgsql security invoker set search_path='' as $$
+declare topic text; item jsonb; team text;
+begin
+  if old.status='finished' or new.kickoff not between now()-interval '4 hours' and now()+interval '15 minutes' then return new; end if;
+  if new.status<>old.status and new.status in ('live','finished') and new.observed_at>now()-interval '10 minutes' then
+    topic:=case new.status when 'live' then 'start' else 'end' end;
+    insert into private.alert_queue(token_id,kind,match_id,event_key,detail)
+      select t.id,topic,new.id,new.id,new.home||case when topic='start' then ' – ' else ' '||new.home_score||'–'||new.away_score||' ' end||new.away
+      from public.push_tokens t where t.enabled and topic=any(t.topics) on conflict do nothing;
+  end if;
+  if new.status='live' and new.commentary is distinct from old.commentary then
+    for item in select value from jsonb_array_elements(new.commentary->'events') where value->>'kind' in ('yellow','red') loop
+      topic:=item->>'kind';
+      if nullif(item->>'player','') is null or exists(select from jsonb_array_elements(old.commentary->'events') e
+        where e->>'kind'=topic and lower(e->>'player')=lower(item->>'player') and coalesce(e->>'side','')=coalesce(item->>'side','')) then continue; end if;
+      team:=case item->>'side' when 'home' then new.home when 'away' then new.away end;
+      insert into private.alert_queue(token_id,kind,match_id,event_key,detail)
+        select t.id,topic,new.id,new.id||':'||coalesce(team,'')||':'||lower(item->>'player'),
+          coalesce((item->>'minute')||case when coalesce(item->>'added','0')='0' then '' else '+'||(item->>'added') end||'′ · ','')
+          ||(item->>'player')||' · '||coalesce(team,new.home||' – '||new.away)
+        from public.push_tokens t where t.enabled and topic=any(t.topics) on conflict do nothing;
+    end loop;
+  end if;
+  return new;
+end $$;
+create trigger match_alerts after update of status,commentary on public.matches
+for each row execute function private.match_alerts();
+
+-- This runs inside the existing, rate-limited chat_send transaction.
+create function private.chat_alerts() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+  insert into private.alert_queue(token_id,kind,message_id,event_key)
+    select t.id,'chat',new.id,new.id::text from public.push_tokens t
+    where t.enabled and 'chat'=any(t.topics) and not exists(
+      select from private.chat_members m where m.user_id=t.owner_id and m.alias_id=new.author_id);
+  if found then
+    begin
+      perform net.http_post(
+        url:=(select decrypted_secret from vault.decrypted_secrets where name='molosso_url')||'/functions/v1/sync-match-and-notify',
+        headers:=jsonb_build_object('Content-Type','application/json','x-molosso-job','alerts',
+          'x-cron-secret',(select decrypted_secret from vault.decrypted_secrets where name='molosso_cron')),
+        body:='{}'::jsonb,timeout_milliseconds:=30000);
+    exception when others then
+      -- A transient dispatch failure must not block chat. The sport job also drains this queue.
+      raise warning 'Deferred chat dispatch';
+    end;
+  end if;
+  return new;
+end $$;
+create trigger chat_alerts after insert on public.chat_messages for each row execute function private.chat_alerts();
+
+create function public.claim_alerts() returns table(id uuid,token text,kind text,match_id text,message_id uuid,nickname text,detail text)
+language plpgsql security invoker set search_path='' as $$
+begin
+  delete from private.alert_queue q where q.created_at<now()-interval '1 day';
+  return query with batch as (
+    select q.id,t.token,m.nickname,m.message from private.alert_queue q
+      join public.push_tokens t on t.id=q.token_id
+      left join public.chat_messages m on m.id=q.message_id
+    where q.state='pending' and q.ready_at<=now() and t.enabled and q.kind=any(t.topics)
+      and q.created_at>now()-interval '10 minutes'
+      and (q.kind<>'chat' or (m.id is not null and not exists(select from public.chat_hidden h where h.message_id=m.id)))
+    order by q.ready_at limit 100 for update of q skip locked
+  )
+  update private.alert_queue q set state='sending',attempts=attempts+1 from batch b
+    where q.id=b.id returning q.id,b.token,q.kind,q.match_id,q.message_id,b.nickname,coalesce(b.message,q.detail);
+end $$;
+create function public.finish_alerts(p_results jsonb) returns void language sql security invoker set search_path='' as $$
+  with done as (
+    update private.alert_queue q set
+      state=case when x.result='retry' and attempts<4 then 'pending' else x.result end,
+      ready_at=now()+interval '1 minute'*attempts
+    from jsonb_to_recordset(p_results) as x(id uuid,result text)
+    where q.id=x.id and q.state='sending' returning q.token_id,x.result,q.created_at
+  )
+  update public.push_tokens t set enabled=false from done
+    where done.result='invalid' and t.id=done.token_id and t.updated_at<=done.created_at
+$$;
+revoke all on function private.chat_alerts(),private.match_alerts(),public.claim_alerts(),public.finish_alerts(jsonb)
+  from public,anon,authenticated;
+grant execute on function public.claim_alerts(),public.finish_alerts(jsonb) to service_role;
+
+-- Private originals, reviewed in the Supabase dashboard. The app cannot approve files.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+  values ('cori','cori',false,12582912,array['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/ogg']);
+create type public.stato_coro as enum ('in_attesa','approvato','rifiutato');
+create table public.cori(
+  titolo text not null check(length(titolo) between 2 and 70 and titolo !~ '[[:cntrl:]]'),
+  contesto text not null default '' check(length(contesto)<=80 and contesto !~ '[[:cntrl:]]'),
+  stato public.stato_coro not null default 'in_attesa',
+  file text primary key check(file ~ '^[0-9a-f-]{36}\.(mp3|m4a|aac|wav|ogg)$'),
+  creato timestamptz not null default now(),
+  owner_id uuid references auth.users on delete set null
+);
+create index cori_owner on public.cori(owner_id,creato);
+alter table public.cori enable row level security;
+revoke all on public.cori from public,anon,authenticated;
+grant select(titolo,contesto,file,creato,stato) on public.cori to authenticated;
+grant select,update,delete on public.cori to service_role;
+create policy cori_approvati on public.cori for select to authenticated using (stato='approvato');
+
+create function private.reserve_chant(p_title text,p_context text,p_extension text)
+returns text language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); path text:=gen_random_uuid()::text||'.'||p_extension;
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  perform pg_advisory_xact_lock(1910,12);
+  if (select count(*) from public.cori where owner_id=uid and creato>now()-interval '24 hours')>=3
+    or (select count(*) from public.cori where stato='in_attesa' and creato>now()-interval '24 hours')>=40
+    then raise exception 'chant_limit'; end if;
+  insert into public.cori(titolo,contesto,file,owner_id) values(btrim(p_title),btrim(p_context),path,uid);
+  return path;
+end $$;
+create function public.reserve_chant(p_title text,p_context text,p_extension text)
+returns text language sql security invoker set search_path='' as $$
+  select private.reserve_chant(p_title,p_context,p_extension)
+$$;
+create function private.can_upload_chant(path text) returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select from public.cori where owner_id=auth.uid() and file=path and stato='in_attesa'
+    and creato>now()-interval '15 minutes')
+$$;
+revoke all on function private.reserve_chant(text,text,text),public.reserve_chant(text,text,text),private.can_upload_chant(text)
+  from public,anon,authenticated;
+grant execute on function private.reserve_chant(text,text,text),public.reserve_chant(text,text,text),private.can_upload_chant(text)
+  to authenticated;
+create policy cori_proponi on storage.objects for insert to authenticated
+  with check(bucket_id='cori' and private.can_upload_chant(name));
+create policy cori_ascolta on storage.objects for select to authenticated
+  using(bucket_id='cori' and exists(select from public.cori c where c.file=name and c.stato='approvato'));
+
+create function private.check_chant() returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+  if new.stato='approvato' and not exists(select from storage.objects where bucket_id='cori' and name=new.file)
+    then raise exception 'File audio mancante'; end if;
+  return new;
+end $$;
+revoke all on function private.check_chant() from public,anon,authenticated;
+create trigger check_chant before update of stato,file on public.cori for each row execute function private.check_chant();
+
+-- Arena Rossonera. Only the public chat alias is displayed. The authenticated
+-- caller never supplies their identity, score, goalkeeper position or pack.
+create table private.arena_shots (
+  player uuid references private.chat_members(alias_id) on delete cascade,
+  day date not null, shot int check(shot between 1 and 5),
+  outcome text not null check(outcome in ('goal','save','out')),
+  keeper smallint not null, primary key(player,day,shot)
+);
+create index arena_week on private.arena_shots(day,player);
+create table private.arena_picks (
+  player uuid references private.chat_members(alias_id) on delete cascade,
+  match_id text references public.matches on delete cascade,
+  home int not null check(home between 0 and 20), away int not null check(away between 0 and 20),
+  primary key(player,match_id)
+);
+create index arena_match on private.arena_picks(match_id);
+create table private.arena_packs (
+  player uuid references private.chat_members(alias_id) on delete cascade,
+  day date, cards int[] not null, primary key(player,day)
+);
+create table private.arena_cards (
+  player uuid references private.chat_members(alias_id) on delete cascade,
+  card int check(card between 1 and 24), copies int not null check(copies>=1), primary key(player,card)
+);
+create table private.arena_offers (
+  player uuid primary key references private.chat_members(alias_id) on delete cascade,
+  id uuid not null default gen_random_uuid() unique, give int not null check(give between 1 and 24),
+  want int not null check(want between 1 and 24 and want<>give), made timestamptz not null default now()
+);
+create table private.arena_duels (
+  day date not null, sender uuid not null references private.chat_members(alias_id) on delete cascade,
+  rival uuid not null references private.chat_members(alias_id) on delete cascade check(sender<>rival),
+  accepted boolean not null default false, primary key(sender,rival,day)
+);
+create index arena_rival on private.arena_duels(rival,day);
+create unique index arena_pair on private.arena_duels(day,least(sender,rival),greatest(sender,rival));
+create index arena_nick on public.chat_messages(author_id,created_at desc);
+do $$
+declare t text;
+begin
+  foreach t in array array['arena_shots','arena_picks','arena_packs','arena_cards','arena_offers','arena_duels'] loop
+    execute format('alter table private.%I enable row level security',t);
+    execute format('revoke all on private.%I from public,anon,authenticated',t);
+  end loop;
+end $$;
+
+create function private.arena_name(p uuid) returns text language sql stable set search_path='' as $$
+  select coalesce((select m.nickname from public.chat_messages m where m.author_id=p
+    and not exists(select from public.chat_hidden h where h.message_id=m.id)
+    order by m.created_at desc limit 1),'Molosso '||upper(left(p::text,5)))
+$$;
+create view private.arena_points with (security_invoker=true) as
+ select p.*,m.kickoff,m.status,m.home as host,m.away as guest,m.home_score,m.away_score,
+    extract(year from (m.kickoff at time zone 'Europe/Rome')-interval '6 months')::int as season,
+    case when m.status<>'finished' then null
+      when p.home=m.home_score and p.away=m.away_score then 5
+      when sign(p.home-p.away)=sign(m.home_score-m.away_score) then 2 else 0 end as points
+ from private.arena_picks p join public.matches m on p.match_id=m.id;
+revoke all on private.arena_points from public,anon,authenticated;
+
+create function private.arena_badge(p uuid,d date) returns text language sql stable set search_path='' as $$
+  select case
+    when (select count(*) from private.arena_cards where player=p)=24 then 'Album completo'
+    when (select count(*) from private.arena_shots where day=d and player=p and outcome='goal')=5 then 'Cecchino 5/5'
+    when exists(select from private.arena_points where player=p and points=5
+      and season=extract(year from d-interval '6 months')) then 'Oracolo'
+    when exists(select from private.arena_points where player=p and points=2
+      and season=extract(year from d-interval '6 months')) then 'Intenditore'
+  end
+$$;
+alter table public.chat_messages add column arena_badge text;
+create function private.arena_chat_medal() returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+  new.arena_badge:=private.arena_badge(new.author_id,(now() at time zone 'Europe/Rome')::date);
+  return new;
+end $$;
+create trigger arena_medal before insert on public.chat_messages for each row execute function private.arena_chat_medal();
+
+create function private.arena(p_action text, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  me uuid; today date; season_year int; target uuid; game public.matches%rowtype;
+  n int; x int; y int; dive int; result text; batch int[]; offer private.arena_offers%rowtype;
+  a int; b int;
+begin
+  if auth.uid() is null then raise insufficient_privilege; end if;
+  me:=private.chat_identity();
+  if p_action in ('trade','offer','cancel','pack') then
+    -- Serialize only collection changes, and use offer UUIDs to reject stale accepts.
+    perform pg_advisory_xact_lock(1910,58);
+  elsif p_action in ('challenge','accept') then
+    perform pg_advisory_xact_lock(1910,59);
+  elsif p_action='shoot' then
+    perform pg_advisory_xact_lock(1910,hashtext(me::text));
+  end if;
+  today:=(clock_timestamp() at time zone 'Europe/Rome')::date;
+  season_year:=extract(year from today-interval '6 months')::int;
+  if p_action in ('pack','shoot','challenge','accept') and p_args->>'day' is distinct from today::text then
+    raise exception 'arena_day';
+  end if;
+  case p_action
+  when 'state' then null;
+  when 'shoot' then
+    select count(*)+1 into n from private.arena_shots where player=me and day=today;
+    x:=(p_args->>'x')::int; y:=(p_args->>'y')::int;
+    if n>5 or n is distinct from (p_args->>'shot')::int then raise exception 'arena_shot'; end if;
+    if x is null or y is null or abs(x)>150 or y not between -30 and 145 then raise check_violation; end if;
+    -- Ground to crossbar = 0..100. Five reach zones. Safer low central shots are easier to stop.
+    dive:=(floor(random()*5)::int-2)*40;
+    result:=case when abs(x)>98 or y not between 0 and 97 then 'out'
+      when abs(x-dive)<=case when y>78 then 20 when y<18 then 27 else 36 end then 'save'
+      else 'goal' end;
+    insert into private.arena_shots values(me,today,n,result,dive);
+    return jsonb_build_object('outcome',result,'keeper',dive);
+  when 'pick' then
+    select * into game from public.matches where id=p_args->>'match' for share;
+    if not found or game.status<>'scheduled' or game.kickoff<=clock_timestamp()
+      or exists(select from public.matches m where m.status='scheduled' and m.kickoff>clock_timestamp() and m.kickoff<game.kickoff)
+      then raise exception 'arena_locked'; end if;
+    insert into private.arena_picks values(me,game.id,(p_args->>'home')::int,(p_args->>'away')::int)
+      on conflict(player,match_id) do update set home=excluded.home,away=excluded.away;
+  when 'pack' then
+    if exists(select from private.arena_packs where player=me and day=today) then raise exception 'arena_pack'; end if;
+    -- Two different base cards and one rare (75%) or legendary (25%).
+    select array_agg(k) into batch from (select k from generate_series(1,12) k order by random() limit 2) s;
+    batch:=array_append(batch,case when random()<0.25 then 21+floor(random()*4)::int else 13+floor(random()*8)::int end);
+    insert into private.arena_packs values(me,today,batch);
+    insert into private.arena_cards as t select me,k,1 from unnest(batch) k
+      on conflict(player,card) do update set copies=t.copies+1;
+  when 'offer' then
+    a:=(p_args->>'give')::int; b:=(p_args->>'want')::int;
+    if not exists(select from private.arena_cards where player=me and card=a and copies>=2)
+      or exists(select from private.arena_cards where player=me and card=b) then raise exception 'arena_duplicate';end if;
+    insert into private.arena_offers values(me,gen_random_uuid(),a,b,now())
+      on conflict(player) do update set give=excluded.give,want=excluded.want,id=excluded.id,made=excluded.made;
+  when 'cancel' then
+    delete from private.arena_offers where player=me and id=(p_args->>'id')::uuid;
+  when 'trade' then
+    select * into offer from private.arena_offers where id=(p_args->>'id')::uuid for update;
+    if not found or offer.player=me or exists(select from private.arena_cards where player=me and card=offer.give)
+      then raise exception 'arena_trade';end if;
+    update private.arena_cards set copies=copies-1 where copies>=2 and
+      ((player=me and card=offer.want) or (player=offer.player and card=offer.give));
+    get diagnostics n=row_count;
+    if n<>2 then raise exception 'arena_duplicate'; end if;
+    insert into private.arena_cards values(me,offer.give,1),(offer.player,offer.want,1);
+    delete from private.arena_offers where player=offer.player;
+  when 'challenge' then
+    target:=(p_args->>'target')::uuid;
+    if target=me or not exists(select from private.chat_members where alias_id=target)
+      or (select count(*) from private.arena_duels where sender=me and day=today)>=5 then raise exception 'arena_challenge';end if;
+    insert into private.arena_duels values(today,me,target,false) on conflict do nothing;
+    if not found then raise exception 'arena_pair'; end if;
+  when 'accept' then
+    update private.arena_duels set accepted=true where rival=me and sender=(p_args->>'target')::uuid and day=today;
+    if not found then raise exception 'arena_day'; end if;
+  else raise exception 'arena_action';
+  end case;
+  if p_action in ('pack','trade') then
+    delete from private.arena_offers o where o.player=me and
+      (exists(select from private.arena_cards c where c.player=me and c.card=o.want)
+       or not exists(select from private.arena_cards c where c.player=me and c.card=o.give and c.copies>1));
+  end if;
+  select * into game from public.matches where status='scheduled' and kickoff>clock_timestamp() order by kickoff limit 1;
+  return jsonb_build_object(
+    'me',me,'name',private.arena_name(me),'day',today,'season',season_year,'badge',private.arena_badge(me,today),
+    'shots',coalesce((select jsonb_agg(jsonb_build_object('outcome',outcome,'keeper',keeper) order by shot)
+      from private.arena_shots where player=me and day=today),'[]'),
+    'weekly',coalesce((select jsonb_agg(to_jsonb(z) order by pos) from (
+      select * from (select player,private.arena_name(player) as name,count(*) filter(where outcome='goal') as score,
+        rank() over(order by count(*) filter(where outcome='goal') desc) as pos from private.arena_shots
+        where day between date_trunc('week',today)::date and today group by player) ranks where pos<=20 or player=me
+      order by pos,player=me desc limit 101) z),'[]'),
+    'match',case when game.id is null then null else jsonb_build_object('id',game.id,'home',game.home,'away',game.away,'kickoff',game.kickoff) end,
+    'pick',(select jsonb_build_array(home,away) from private.arena_picks where player=me and match_id=game.id),
+    'past',coalesce((select jsonb_agg(to_jsonb(h) order by kickoff desc) from (select host,guest,home,away,home_score,away_score,points,kickoff from private.arena_points
+      where player=me and match_id is distinct from game.id order by kickoff desc limit 8) h),'[]'),
+    'seasonal',coalesce((select jsonb_agg(to_jsonb(z) order by pos) from (
+      select * from (select player,private.arena_name(player) as name,sum(points) as score,rank() over(order by sum(points) desc) as pos
+        from private.arena_points where season=season_year and points is not null group by player) ranks where pos<=20 or player=me
+      order by pos,player=me desc limit 101) z),'[]'),
+    'pack',(select cards from private.arena_packs where player=me and day=today),
+    'cards',coalesce((select jsonb_object_agg(card,copies) from private.arena_cards where player=me),'{}'),
+    'offers',coalesce((select jsonb_agg(to_jsonb(z)) from (select o.*,private.arena_name(player) as name
+      from private.arena_offers o where player=me or
+      (exists(select from private.arena_cards c where c.player=me and c.card=o.want and copies>1)
+      and not exists(select from private.arena_cards c where c.player=me and c.card=o.give))
+      order by player=me desc,made desc limit 30) z),'[]'),
+    'duels',coalesce((select jsonb_agg(jsonb_build_object('player',peer,'name',private.arena_name(peer),'incoming',rival=me,'accepted',accepted,
+       'played',(select count(*) from private.arena_shots where player=peer and day=today),
+       'goals',(select count(*) from private.arena_shots where player=peer and day=today and outcome='goal')))
+       from (select *,case when sender=me then rival else sender end as peer from private.arena_duels
+         where (rival=me or sender=me) and day=today) d),'[]')
+  );
+end $$;
+create function public.arena(p_action text,p_args jsonb default '{}') returns jsonb language sql security invoker set search_path='' as $$
+  select private.arena(p_action,p_args)
+$$;
+revoke all on function private.arena_name(uuid),private.arena_badge(uuid,date),private.arena_chat_medal(),private.arena(text,jsonb),public.arena(text,jsonb)
+  from public,anon,authenticated;
+grant execute on function private.arena(text,jsonb),public.arena(text,jsonb) to authenticated;
+
+-- Keep the existing service-only RPC signature for the original live feed.
+-- ForzaNocerina sends a separate envelope, including when its broadcast ends.
+create or replace function public.sync_stream(p_stream jsonb, p_checked timestamptz)
+returns void language plpgsql set search_path='' as $$
+declare
+  forza boolean := coalesce(p_stream->>'station'='forza',false);
+  station_name text := case when forza then 'YouTube · ForzaNocerina' else 'YouTube · Nocerina Live' end;
+  video jsonb := case when forza then nullif(p_stream->'video','null'::jsonb) else p_stream end;
+begin
+  perform pg_advisory_xact_lock(1910,3);
+  if p_checked is null or p_checked > now()+interval '1 minute' or
+     p_checked < now()-interval '6 minutes' or
+     exists(select from public.news_videos where source=station_name and live_checked_at>p_checked) then return; end if;
+  update public.news_videos set is_live=false, live_checked_at=p_checked
+    where source=station_name and is_live and url is distinct from video->>'url';
+  if video is not null then
+    if video->>'url' is null or video->>'url' !~ '^https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}$'
+      then raise exception 'invalid radio URL'; end if;
+    insert into public.news_videos(url,title,kind,source,published_at,is_live,live_checked_at)
+      values(video->>'url',video->>'title','diretta',station_name,
+        coalesce((video->>'published_at')::timestamptz,p_checked),true,p_checked)
+      on conflict(url) do update set title=excluded.title, is_live=true, live_checked_at=p_checked
+      where news_videos.source=station_name;
+  end if;
+end $$;
+revoke all on function public.sync_stream(jsonb,timestamptz) from public,anon,authenticated;
+grant execute on function public.sync_stream(jsonb,timestamptz) to service_role;

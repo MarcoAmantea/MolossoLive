@@ -1,0 +1,43 @@
+import type { PropsWithChildren } from 'react';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, gradients, spacing, typography } from '@/constants/theme';
+
+export const barHeight = 72;
+export const barGap = 10;
+
+export function TabPage({ title, children, compact=false, titleSize }: PropsWithChildren<{title:string;compact?:boolean;titleSize?:number}>) {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <LinearGradient colors={gradients.stadium} locations={[0, 0.36, 0.72]} style={styles.page}>
+      <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[styles.content,compact&&{gap:12,paddingTop:10}, {
+          paddingBottom: bottom + barHeight + barGap + spacing.xl,
+        }]} showsVerticalScrollIndicator={false}>
+          <View style={styles.heading}>
+            <View style={styles.page}>
+              {!compact&&<Text style={styles.brand}>Molosso<Text style={styles.accent}>Live</Text></Text>}
+              <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[styles.title,titleSize?{fontSize:titleSize}:undefined]}>
+                {title}
+              </Text>
+            </View>
+            <Image source={require('../assets/images/crest.png')} resizeMode="contain"
+              style={[styles.crest,compact&&{width:44,height:47}]} accessibilityLabel="MolossoLive" />
+          </View>
+          {children}
+        </ScrollView>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1 },
+  content: { alignSelf: 'center', width: '100%', maxWidth: 560, gap: spacing.lg, padding: spacing.lg },
+  heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, gap: spacing.sm },
+  brand: { ...typography.label, color: colors.text, fontSize: 18, fontWeight: '900', fontStyle: 'italic' },
+  accent: { color: '#FF5369' },
+  title: { ...typography.display, fontSize: 36, color: colors.text, paddingRight: 4 },
+  crest: { width: 76, height: 84 },
+});

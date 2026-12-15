@@ -1,0 +1,941 @@
+{
+  "date": "2026-12-14T18:45:20.278Z",
+  "matches": [
+    {
+      "id": "d-2026-1",
+      "kickoff": "2026-09-06T15:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Ebolitana",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 2,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-2",
+      "kickoff": "2026-09-12T14:30:00.000Z",
+      "home": "Manfredonia",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 2,
+      "away_score": 2
+    },
+    {
+      "id": "d-2026-3",
+      "kickoff": "2026-09-16T18:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Ischia Isola Verde",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 3,
+      "away_score": 2
+    },
+    {
+      "id": "d-2026-4",
+      "kickoff": "2026-09-20T13:30:00.000Z",
+      "home": "Bisceglie",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 3,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-5",
+      "kickoff": "2026-09-27T13:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Palmese",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 3,
+      "away_score": 0
+    },
+    {
+      "id": "d-2026-6",
+      "kickoff": "2026-10-04T13:00:00.000Z",
+      "home": "Melfi",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 0,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-7",
+      "kickoff": "2026-10-11T16:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Brindisi",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 0,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-8",
+      "kickoff": "2026-10-18T15:00:00.000Z",
+      "home": "Martina",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 2,
+      "away_score": 0
+    },
+    {
+      "id": "d-2026-9",
+      "kickoff": "2026-10-25T14:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Gladiator",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 1,
+      "away_score": 2
+    },
+    {
+      "id": "d-2026-10",
+      "kickoff": "2026-11-01T13:30:00.000Z",
+      "home": "Gravina",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 2,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-11",
+      "kickoff": "2026-11-08T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Real Forio",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 1,
+      "away_score": 2
+    },
+    {
+      "id": "d-2026-12",
+      "kickoff": "2026-11-15T14:30:00.000Z",
+      "home": "Fidelis Andria",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 1,
+      "away_score": 0
+    },
+    {
+      "id": "d-2026-13",
+      "kickoff": "2026-11-22T14:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Virtus Francavilla",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 1,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-14",
+      "kickoff": "2026-11-29T14:00:00.000Z",
+      "home": "Turris",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 2,
+      "away_score": 2
+    },
+    {
+      "id": "d-2026-15",
+      "kickoff": "2026-12-06T14:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Real Normanna",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 3,
+      "away_score": 1
+    },
+    {
+      "id": "d-2026-16",
+      "kickoff": "2026-12-13T13:30:00.000Z",
+      "home": "Nardò",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 0,
+      "away_score": 2
+    },
+    {
+      "id": "d-2026-17",
+      "kickoff": "2026-12-20T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Francavilla",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-18",
+      "kickoff": "2027-01-06T13:30:00.000Z",
+      "home": "Ebolitana",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-19",
+      "kickoff": "2027-01-10T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Manfredonia",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-20",
+      "kickoff": "2027-01-17T13:30:00.000Z",
+      "home": "Ischia Isola Verde",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-21",
+      "kickoff": "2027-01-24T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Bisceglie",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-22",
+      "kickoff": "2027-01-31T13:30:00.000Z",
+      "home": "Palmese",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-23",
+      "kickoff": "2027-02-07T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Melfi",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-24",
+      "kickoff": "2027-02-14T13:30:00.000Z",
+      "home": "Brindisi",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-25",
+      "kickoff": "2027-02-21T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Martina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-26",
+      "kickoff": "2027-02-28T13:30:00.000Z",
+      "home": "Gladiator",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-27",
+      "kickoff": "2027-03-14T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Gravina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-28",
+      "kickoff": "2027-03-21T13:30:00.000Z",
+      "home": "Real Forio",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-29",
+      "kickoff": "2027-03-25T13:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Fidelis Andria",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-30",
+      "kickoff": "2027-04-04T13:00:00.000Z",
+      "home": "Virtus Francavilla",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-31",
+      "kickoff": "2027-04-11T13:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Turris",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-32",
+      "kickoff": "2027-04-18T13:00:00.000Z",
+      "home": "Real Normanna",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-33",
+      "kickoff": "2027-04-25T13:00:00.000Z",
+      "home": "Nocerina",
+      "away": "Nardò",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "d-2026-34",
+      "kickoff": "2027-05-02T13:00:00.000Z",
+      "home": "Francavilla",
+      "away": "Nocerina",
+      "competition": "Serie D · Girone H",
+      "status": "scheduled",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": null,
+      "away_score": null
+    },
+    {
+      "id": "2026-coppa-d-bbfi2spi",
+      "kickoff": "2026-10-07T18:30:00.000Z",
+      "home": "Nocerina",
+      "away": "Turris",
+      "competition": "Coppa Italia Serie D",
+      "status": "finished",
+      "observed_at": "2026-12-14T18:42:00.574Z",
+      "home_score": 1,
+      "away_score": 1
+    }
+  ],
+  "teams": [
+    {
+      "season": 2026,
+      "position": 1,
+      "team": "Martina",
+      "played": 16,
+      "difference": 15,
+      "points": 32,
+      "won": 10,
+      "drawn": 2,
+      "lost": 4
+    },
+    {
+      "season": 2026,
+      "position": 2,
+      "team": "Virtus Francavilla",
+      "played": 16,
+      "difference": 8,
+      "points": 31,
+      "won": 9,
+      "drawn": 4,
+      "lost": 3
+    },
+    {
+      "season": 2026,
+      "position": 3,
+      "team": "Gladiator",
+      "played": 16,
+      "difference": 6,
+      "points": 28,
+      "won": 8,
+      "drawn": 4,
+      "lost": 4
+    },
+    {
+      "season": 2026,
+      "position": 4,
+      "team": "Palmese",
+      "played": 16,
+      "difference": 7,
+      "points": 26,
+      "won": 8,
+      "drawn": 2,
+      "lost": 6
+    },
+    {
+      "season": 2026,
+      "position": 5,
+      "team": "Turris",
+      "played": 16,
+      "difference": 6,
+      "points": 26,
+      "won": 6,
+      "drawn": 8,
+      "lost": 2
+    },
+    {
+      "season": 2026,
+      "position": 6,
+      "team": "Manfredonia",
+      "played": 16,
+      "difference": 1,
+      "points": 25,
+      "won": 7,
+      "drawn": 4,
+      "lost": 5
+    },
+    {
+      "season": 2026,
+      "position": 7,
+      "team": "Brindisi",
+      "played": 16,
+      "difference": 4,
+      "points": 25,
+      "won": 7,
+      "drawn": 4,
+      "lost": 5
+    },
+    {
+      "season": 2026,
+      "position": 8,
+      "team": "Real Normanna",
+      "played": 16,
+      "difference": 2,
+      "points": 24,
+      "won": 6,
+      "drawn": 6,
+      "lost": 4
+    },
+    {
+      "season": 2026,
+      "position": 9,
+      "team": "Gravina",
+      "played": 16,
+      "difference": 2,
+      "points": 24,
+      "won": 6,
+      "drawn": 6,
+      "lost": 4
+    },
+    {
+      "season": 2026,
+      "position": 10,
+      "team": "Fidelis Andria",
+      "played": 16,
+      "difference": -2,
+      "points": 24,
+      "won": 7,
+      "drawn": 3,
+      "lost": 6
+    },
+    {
+      "season": 2026,
+      "position": 11,
+      "team": "Nocerina",
+      "played": 16,
+      "difference": 1,
+      "points": 21,
+      "won": 6,
+      "drawn": 3,
+      "lost": 7
+    },
+    {
+      "season": 2026,
+      "position": 12,
+      "team": "Bisceglie",
+      "played": 16,
+      "difference": 0,
+      "points": 21,
+      "won": 6,
+      "drawn": 3,
+      "lost": 7
+    },
+    {
+      "season": 2026,
+      "position": 13,
+      "team": "Real Forio",
+      "played": 16,
+      "difference": -1,
+      "points": 19,
+      "won": 5,
+      "drawn": 4,
+      "lost": 7
+    },
+    {
+      "season": 2026,
+      "position": 14,
+      "team": "Melfi",
+      "played": 16,
+      "difference": -12,
+      "points": 16,
+      "won": 4,
+      "drawn": 4,
+      "lost": 8
+    },
+    {
+      "season": 2026,
+      "position": 15,
+      "team": "Ischia Isola Verde",
+      "played": 16,
+      "difference": -3,
+      "points": 15,
+      "won": 3,
+      "drawn": 6,
+      "lost": 7
+    },
+    {
+      "season": 2026,
+      "position": 16,
+      "team": "Francavilla",
+      "played": 16,
+      "difference": -9,
+      "points": 12,
+      "won": 3,
+      "drawn": 3,
+      "lost": 10
+    },
+    {
+      "season": 2026,
+      "position": 17,
+      "team": "Ebolitana",
+      "played": 16,
+      "difference": -12,
+      "points": 12,
+      "won": 2,
+      "drawn": 6,
+      "lost": 8
+    },
+    {
+      "season": 2026,
+      "position": 18,
+      "team": "Nardò",
+      "played": 16,
+      "difference": -13,
+      "points": 10,
+      "won": 2,
+      "drawn": 6,
+      "lost": 8
+    }
+  ],
+  "players": [
+    {
+      "season": 2026,
+      "name": "Gabriele Magalotti",
+      "role": "Portiere",
+      "id": "offline-0"
+    },
+    {
+      "season": 2026,
+      "name": "Ferdinando De Lorenzo",
+      "role": "Portiere",
+      "id": "offline-1"
+    },
+    {
+      "season": 2026,
+      "name": "Sebastian-George Granga",
+      "role": "Portiere",
+      "id": "offline-2"
+    },
+    {
+      "season": 2026,
+      "name": "Ignacio Casari",
+      "role": "Difensore",
+      "id": "offline-3"
+    },
+    {
+      "season": 2026,
+      "name": "Riccardo Vesprini",
+      "role": "Difensore",
+      "id": "offline-4"
+    },
+    {
+      "season": 2026,
+      "name": "Delano Cecchi",
+      "role": "Difensore",
+      "id": "offline-5"
+    },
+    {
+      "season": 2026,
+      "name": "Francesco Petrucci",
+      "role": "Difensore",
+      "id": "offline-6"
+    },
+    {
+      "season": 2026,
+      "name": "Cosimo Angrisano",
+      "role": "Difensore",
+      "id": "offline-7"
+    },
+    {
+      "season": 2026,
+      "name": "Luca Sparandeo",
+      "role": "Difensore",
+      "id": "offline-8"
+    },
+    {
+      "season": 2026,
+      "name": "Tano Bonnin",
+      "role": "Difensore",
+      "id": "offline-9"
+    },
+    {
+      "season": 2026,
+      "name": "Domenico Brunetti",
+      "role": "Difensore",
+      "id": "offline-10"
+    },
+    {
+      "season": 2026,
+      "name": "Francesco Stefanelli",
+      "role": "Difensore",
+      "id": "offline-11"
+    },
+    {
+      "season": 2026,
+      "name": "Nicolò Maspero",
+      "role": "Centrocampista",
+      "id": "offline-12"
+    },
+    {
+      "season": 2026,
+      "name": "Andrea Romano",
+      "role": "Centrocampista",
+      "id": "offline-13"
+    },
+    {
+      "season": 2026,
+      "name": "Giuseppe La Monica",
+      "role": "Centrocampista",
+      "id": "offline-14"
+    },
+    {
+      "season": 2026,
+      "name": "Francesco Scafetta",
+      "role": "Centrocampista",
+      "id": "offline-15"
+    },
+    {
+      "season": 2026,
+      "name": "Giovanni Sbrissa",
+      "role": "Centrocampista",
+      "id": "offline-16"
+    },
+    {
+      "season": 2026,
+      "name": "Ciro Borrelli",
+      "role": "Centrocampista",
+      "id": "offline-17"
+    },
+    {
+      "season": 2026,
+      "name": "Riccardo Vitelli",
+      "role": "Attaccante",
+      "id": "offline-18"
+    },
+    {
+      "season": 2026,
+      "name": "Bertony Renelus",
+      "role": "Attaccante",
+      "id": "offline-19"
+    },
+    {
+      "season": 2026,
+      "name": "Aldo Spagnuolo",
+      "role": "Attaccante",
+      "id": "offline-20"
+    },
+    {
+      "season": 2026,
+      "name": "Simone Edera",
+      "role": "Attaccante",
+      "id": "offline-21"
+    },
+    {
+      "season": 2026,
+      "name": "Francesco Di Nolfo",
+      "role": "Attaccante",
+      "id": "offline-22"
+    },
+    {
+      "season": 2026,
+      "name": "Luca Giannone",
+      "role": "Attaccante",
+      "id": "offline-23"
+    },
+    {
+      "season": 2026,
+      "name": "Federico Cardella",
+      "role": "Attaccante",
+      "id": "offline-24"
+    },
+    {
+      "season": 2026,
+      "name": "Christian Roseti",
+      "role": "Attaccante",
+      "id": "offline-25"
+    },
+    {
+      "season": 2026,
+      "name": "Emanuele Santaniello",
+      "role": "Attaccante",
+      "id": "offline-26"
+    },
+    {
+      "season": 2026,
+      "name": "Luca Russo",
+      "role": "Difensore",
+      "id": "offline-27"
+    },
+    {
+      "season": 2026,
+      "name": "Mattia Pretato",
+      "role": "Difensore",
+      "id": "offline-28"
+    },
+    {
+      "season": 2026,
+      "name": "Enrico Pipitone",
+      "role": "Centrocampista",
+      "id": "offline-29"
+    },
+    {
+      "season": 2026,
+      "name": "Abou Diop",
+      "role": "Attaccante",
+      "id": "offline-30"
+    }
+  ],
+  "articles": [
+    {
+      "url": "https://www.forzanocerina.it/2026/12/il-caffe-del-lunedi-nardo-nocerina-secondo-filippo-zenna-62627/",
+      "kind": "articolo",
+      "title": "Il caffè del lunedì: Nardò-Nocerina secondo Filippo Zenna",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-14T17:30:55.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/cuore-rossonero-questa-sera-ore-20-nuova-puntata-fra-gli-ospiti-lex-capitano-andrea-pallanch-in-palio-t-shirt-e-tuta-ufficiale-della-nocerina/",
+      "kind": "articolo",
+      "title": "Cuore Rossonero, questa sera ore 20 nuova puntata. Fra gli ospiti l’ex capitano Andrea Pallanch. In palio t-shirt e tuta ufficiale della Nocerina.",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-14T16:17:29.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nocerina-il-dopo-nardo-fra-soddisfazione-e-rammarico/",
+      "kind": "articolo",
+      "title": "Nocerina, il dopo Nardò fra soddisfazione e rammarico.",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-14T09:59:43.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/triplice-fischio-la-cura-zeman-funziona-la-nocerina-vola-a-nardo-62615/",
+      "kind": "articolo",
+      "title": "TRIPLICE FISCHIO: la cura Zeman funziona, la Nocerina vola a Nardò",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-14T08:06:50.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nardo-nocerina-gli-highlights-del-match/",
+      "kind": "highlights",
+      "title": "Nardò-Nocerina: gli highlights del match",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T20:49:09.000Z"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=l67jgjRmEow",
+      "kind": "highlights",
+      "title": "Nardò - Nocerina 0-2| Highlights Serie D Girone H (16ª giornata)",
+      "source": "YouTube · Nocerina Live",
+      "published_at": "2026-12-13T20:41:40.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nardo-nocerina-0-2-vitelli-ed-edera-firmano-il-bis-i-molossi-vincono-ancora/",
+      "kind": "articolo",
+      "title": "Nardò–Nocerina 0-2, Vitelli ed Edera firmano il bis: i molossi vincono ancora",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T19:35:39.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nardo-nocerina-0-2-brunetti-dobbiamo-raggiungere-al-piu-presto-la-salvezza/",
+      "kind": "articolo",
+      "title": "NARDO’-NOCERINA 0-2 | Brunetti ‘’dobbiamo raggiungere al più presto la salvezza’’",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T16:53:56.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/le-pagelle-di-nardo-nocerina-edera-e-romano-brillano-petrucci-convince-nella-ripresa/",
+      "kind": "articolo",
+      "title": "Le pagelle di Nardò-Nocerina: Edera e Romano brillano. Petrucci convince nella ripresa",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T16:50:41.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nardo-nocerina-0-2-mister-zeman-la-vittoria-e-stata-meritata/",
+      "kind": "articolo",
+      "title": "NARDO’-NOCERINA 0-2 | Mister Zeman ‘’La vittoria è stata meritata!’’",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T16:17:51.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/nardo-nocerina-le-pagelle-di-filippo-zenna-62614/",
+      "kind": "articolo",
+      "title": "NARDÒ-NOCERINA. Le pagelle di Filippo Zenna",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-13T16:15:49.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/nardo-nocerina-0-2-vitelli-e-edera-regalano-alla-nocerina-il-successo-in-trasferta-dopo-quasi-due-mesi-62613/",
+      "kind": "articolo",
+      "title": "Nardò – Nocerina 0- 2: Vitelli e Edera regalano alla Nocerina il successo in trasferta dopo quasi due mesi",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-13T15:32:37.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-16-giornata-2/",
+      "kind": "articolo",
+      "title": "GIRONE H| I risultati in diretta della 16° giornata",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T13:30:00.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nardo-nocerina-ascolta-la-radiocronaca-in-diretta-su-nocerinalive/",
+      "kind": "articolo",
+      "title": "Nardò–Nocerina, ascolta la radiocronaca in diretta su NocerinaLive",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T13:28:20.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/nardo-nocerina-come-seguire-la-gara-sui-nostri-canali-2-62578/",
+      "kind": "articolo",
+      "title": "NARDÒ-NOCERINA: come seguire la gara sui nostri canali",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-13T11:00:13.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/vitelli-finto-nove-di-nolfo-a-centrocampo-la-probabile-formazione-della-nocerina-62603/",
+      "kind": "articolo",
+      "title": "Vitelli finto nove, Di Nolfo a centrocampo. La probabile formazione della Nocerina",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-13T10:00:26.000Z"
+    },
+    {
+      "url": "https://www.nocerinalive.it/nardo-nocerina-le-probabili-formazioni-di-di-costanzo-e-zeman-inizio-ore-1430/",
+      "kind": "articolo",
+      "title": "Nardò-Nocerina, le probabili formazioni di Di Costanzo e Zeman. Inizio ore 14,30",
+      "source": "NocerinaLive",
+      "published_at": "2026-12-13T09:53:52.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/zeman-convoca-21-calciatori-per-la-sfida-con-il-nardo-62606/",
+      "kind": "articolo",
+      "title": "Zeman convoca 21 calciatori per la sfida con il Nardò",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-12T17:08:45.000Z"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=7cyNgtPSwoU",
+      "kind": "conferenza",
+      "title": "NARDO' - NOCERINA | La conferenza stampa pre gara di mister K. Zeman",
+      "source": "YouTube · Nocerina Live",
+      "published_at": "2026-12-12T11:29:09.000Z"
+    },
+    {
+      "url": "https://www.forzanocerina.it/2026/12/zeman-avverte-non-dobbiamo-tornare-nel-tunnel-delle-sconfitte-62601/",
+      "kind": "articolo",
+      "title": "Zeman avverte: «Non dobbiamo tornare nel tunnel delle sconfitte»",
+      "source": "ForzaNocerina",
+      "published_at": "2026-12-12T11:24:38.000Z"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=jGyy5b4KcYY",
+      "kind": "highlights",
+      "title": "Nocerina - R. Aversa 3-1| Highlights Serie D Girone H (15ª giornata)",
+      "source": "YouTube · Nocerina Live",
+      "published_at": "2026-12-06T18:40:38.000Z"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=3eshPzrIK_o",
+      "kind": "highlights",
+      "title": "Turris - Nocerina 2-2| Highlights Serie D Girone H (14ª giornata)",
+      "source": "YouTube · Nocerina Live",
+      "published_at": "2026-11-29T18:27:50.000Z"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=h2PBoTFe-Ag",
+      "kind": "conferenza",
+      "title": "TURRIS - NOCERINA| La conferenza stampa pre gara di mister M. Conte",
+      "source": "YouTube · Nocerina Live",
+      "published_at": "2026-11-28T23:57:24.000Z"
+    }
+  ]
+}

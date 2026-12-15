@@ -1,0 +1,88 @@
+import { validRating, type Ballot, type RatingTotal } from '@/lib/ratings';
+import { client, identify } from '@/lib/supabase';
+
+export type Incident = {
+  kind:'goal'|'yellow'|'red'|'sub'; minute:number|null; added?:number; player:string;
+  out?:string; side?:'home'|'away'; source:string;
+};
+export type Commentary = {
+  checked:string; status:'live'|'finished'; home:number; away:number;
+  phase?:'first'|'break'|'second'|'end'; minute?:number; added?:number;
+  events:Incident[];
+};
+export type Match = {
+  live_since?:string|null; commentary?:Commentary|null;
+  id: string; kickoff: string; home: string; away: string; competition: string;
+  home_score: number | null; away_score: number | null; status: 'scheduled' | 'live' | 'finished';
+};
+export type Team = {
+  season: number; position: number; team: string; points: number; played: number; difference: number;
+  won?: number | null; drawn?: number | null; lost?: number | null;
+};
+export type Player = { id: string; name: string; role: string; season: number };
+export type Article = {
+  title: string; source: string; kind: string; published_at: string; url: string;
+  is_live?: boolean | null; live_checked_at?: string | null;
+};
+async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as T[];
+}
+export const fixtures = () => rows<Match>(client().from('matches').select('*').order('kickoff', {ascending:false}).limit(100));
+export const matchById = async (id: string) => (await rows<Match>(client().from('matches').select('*').eq('id',id)))[0];
+export const standings = () => rows<Team>(client().from('standings').select('*').order('season',{ascending:false}).order('position'));
+export const players = () => rows<Player>(client().from('players').select('*').eq('active',true).order('season',{ascending:false}).order('name'));
+export const liveStreams = () => rows<Article>(client().from('news_videos').select('*')
+  .eq('is_live',true).order('live_checked_at',{ascending:false}));
+
+export type MediaFilter = 'all' | 'video' | 'news';
+export const mediaPageSize = 24;
+export async function mediaPage(filter: MediaFilter, offset: number, signal: AbortSignal) {
+  let query = client().from('news_videos').select('*');
+  // The DB accepts canonical youtube.com/watch?v= links and the two RSS domains.
+  const youtube = 'https://%youtube.com/watch?v=%';
+  if (filter === 'video') query = query.ilike('url',youtube);
+  if (filter === 'news') query = query.not('url','ilike',youtube);
+  const records = await rows<Article>(query.order('published_at',{ascending:false})
+    .order('url',{ascending:true}).range(offset,offset+mediaPageSize).abortSignal(signal));
+  return { entries: records.slice(0,mediaPageSize), more: records.length > mediaPageSize };
+}
+export async function votes(matchId: string) {
+  if (!(await client().auth.getSession()).data.session) return {};
+  const data = await rows<{player_id:string;rating:number}>(client().from('fan_ratings')
+    .select('player_id,rating').eq('match_id',matchId));
+  return Object.fromEntries(data.map(v => [v.player_id,v.rating]));
+}
+export function ratingTotals(matchId: string) {
+  return rows<RatingTotal>(client().from('rating_totals')
+    .select('player_id,vote_count,rating_sum,players(name)').eq('match_id',matchId).gt('vote_count',0));
+}
+
+export async function submitRatings(matchId: string, ratings: Ballot) {
+  const scores = Object.values(ratings);
+  if (!scores.length || !scores.every(validRating)) throw Error('Voti non validi');
+  await identify();
+  const {error} = await client().rpc('submit_ratings',{p_match_id:matchId,p_ratings:ratings});
+  if (error) throw error;
+}
+
+export async function registerToken(token: string, platform: string) {
+  await identify();
+  const { error } = await client().rpc('register_device',{p_token:token,p_platform:platform});
+  if (error) throw error;
+}
+
+export async function goalAlerts(enabled: boolean | null = null) {
+  await identify();
+  const { data, error } = await client().rpc('goal_alerts', { p_enabled: enabled });
+  if (error || typeof data !== 'boolean') throw Error('Avvisi non disponibili');
+  return data;
+}
+
+export async function notificationTopics(topics:import('@/lib/notifications').Topic[]|null=null) {
+  await identify();
+  const {data,error}=await client().rpc('notification_topics',{p_topics:topics});
+  if(error||!Array.isArray(data))throw Error('Impostazioni non disponibili');
+  return data as import('@/lib/notifications').Topic[];
+}

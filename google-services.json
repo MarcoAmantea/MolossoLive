@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "237900539814",
+    "project_id": "molossolive",
+    "storage_bucket": "molossolive.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:237900539814:android:da45b516545ce8c00ad167",
+        "android_client_info": {
+          "package_name": "it.molossolive.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7qH7WgZGaEBkNz58Cbia74Kx4017Kztk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

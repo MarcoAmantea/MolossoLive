@@ -1,0 +1,6 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "cheerio/slim": "npm:cheerio@1.2.0/slim"
+  }
+}
