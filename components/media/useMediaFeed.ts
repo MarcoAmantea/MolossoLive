@@ -4,17 +4,17 @@ import { useClub } from '@/components/Stadium';
 import offline from '@/constants/offline.json';
 import { prepareMedia } from '@/lib/media';
 import { supabase } from '@/lib/supabase';
-import { mediaPage, type Article, type MediaFilter } from '@/services/club';
+import { mediaPage, type Article, type MediaFilter, type SourceFilter } from '@/services/club';
 
 type RequestKind = 'auto' | 'pull' | 'next';
-type Feed = { entries: Article[]; more: boolean; local: boolean; stale: boolean };
+type Feed = { extra?:Article[]; entries: Article[]; more: boolean; local: boolean; stale: boolean };
 const fallback: Feed = { entries: offline.articles, more: false, local: true, stale: false };
 const initial: Feed = { entries: [], more: false, local: false, stale: false };
 
 // One instance per filter. A manual refresh supersedes a pending page or background refresh.
-export function useMediaFeed(filter: MediaFilter) {
+export function useMediaFeed(filter: MediaFilter, source:SourceFilter="all") {
   const { data } = useClub();
-  const [feed, setFeed] = useState(fallback);
+  const [feed, setFeed] = useState(supabase ? initial : fallback);
   const [loading, setLoading] = useState<RequestKind | null>(supabase ? 'auto' : null);
   const [failedPage, setFailedPage] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -39,11 +39,12 @@ export function useMediaFeed(filter: MediaFilter) {
     }
     try {
       const offset = next ? previous.entries.length : 0;
-      const page = await mediaPage(filter, offset, controller.signal);
+      const page = await mediaPage(filter, offset, controller.signal,source);
       if (controller.signal.aborted) throw Error('Richiesta interrotta');
       if (!next && !page.entries.length) {
         // An empty category on a populated server should stay empty.
-        const hasOthers = filter !== 'all' && (await mediaPage('all', 0, controller.signal)).entries.length;
+        const hasOthers = (source !== 'all' || filter !== 'all') &&
+          (await mediaPage('all', 0, controller.signal)).entries.length;
         if (controller.signal.aborted) throw Error('Richiesta interrotta');
         commit(hasOthers ? initial : fallback);
         setFailedPage(false);
@@ -56,7 +57,7 @@ export function useMediaFeed(filter: MediaFilter) {
       const keepTail = overlap >= 0 && overlap < previous.entries.length-1;
       const entries = next ? [...previous.entries, ...page.entries] :
         keepTail ? [...page.entries, ...previous.entries.slice(overlap+1)] : page.entries;
-      commit({ entries, more: keepTail ? previous.more : page.more, local: false, stale: false });
+      commit({ entries, extra:next?previous.extra:page.extra, more: keepTail ? previous.more : page.more, local: false, stale: false });
       setFailedPage(false);
     } catch {
       if (pending.current !== controller) return;
@@ -69,7 +70,7 @@ export function useMediaFeed(filter: MediaFilter) {
         setLoading(null);
       }
     }
-  }, [filter]);
+  }, [filter,source]);
 
   useFocusEffect(useCallback(() => {
     active.current = true;
@@ -83,6 +84,6 @@ export function useMediaFeed(filter: MediaFilter) {
 
   // The shared provider already subscribes to news_videos and handles resume and polling.
   useEffect(() => { void request('auto'); }, [data.date, request]);
-  const items = useMemo(() => prepareMedia(feed.entries, filter), [feed.entries, filter]);
+  const items = useMemo(() => prepareMedia([...feed.entries,...(feed.extra??[])], filter, source), [feed.entries, feed.extra, filter, source]);
   return { items, loading, failedPage, request, more: feed.more, local: feed.local, stale: feed.stale };
 }

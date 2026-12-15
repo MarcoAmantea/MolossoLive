@@ -1,5 +1,9 @@
 # MolossoLive · Stato del backend
 
+## Media delle due testate
+
+La migrazione `20261215203237_media_video.sql` abilita la categoria generica `video` per puntate e partite integrali. La versione 3 di `sync-media` sincronizza gli RSS di entrambe le testate e i canali [ForzaNocerina e Nocerina Channel](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA) e [Nocerina Live](https://www.youtube.com/channel/UCnQGBCOWu-Zk9QLcgrElTlA). Metodo di autenticazione e cadenza oraria invariati. Ogni feed viene letto indipendentemente. In caso di problemi verificare i campi warnings della risposta, in particolare `rss2` e `yt2` per ForzaNocerina. La prima importazione ha letto 48 contenuti senza avvisi e mantenuto l’archivio esistente.
+
 ## Radiocronache
 
 La migrazione `20261215175036_radio_stations.sql` e la versione 5 di `sync-match-and-notify` sono attive. Il ciclo sportivo esistente aggiorna le emittenti separatamente ogni due minuti. La RPC `sync_stream` mantiene gli argomenti precedenti per NocerinaLive. Per ForzaNocerina riceve il campo station con valore forza e il campo video, nullo a fine diretta. Le app possono leggere i dati ma solo il servizio può scrivere.

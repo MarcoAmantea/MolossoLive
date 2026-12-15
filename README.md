@@ -89,9 +89,9 @@ Senza configurazione Supabase il Bar mostra un’anteprima locale dichiarata. Il
 
 ## Media
 
-La scheda usa `news_videos` con pagine da 24 elementi ordinate per data e URL. “Tutti” mette in evidenza il video più recente della prima pagina. “Video & Highlights” e “Ultime News” applicano il filtro al database, così un articolo sugli highlights rimane tra le notizie. Lo scorrimento carica il resto dell’archivio. Il trascinamento verso il basso o il pulsante in alto rilegge subito il database. La raccolta esterna dei feed conserva la frequenza oraria configurata sul server.
+Media mostra **Tutti**, **Notizie** e **Video**. Con **Tutte le fonti**, la prima scheda di ciascuna testata presenta il suo ultimo contenuto per il filtro attivo. Gli altri elementi seguono l’ordine dal più recente, senza duplicare gli URL. Il menu in alto consente di isolare ForzaNocerina o NocerinaLive su tutto l'archivio. I filtri agiscono su `news_videos` prima della paginazione in gruppi di 24. Scorri per caricare altri risultati e trascina verso il basso per rileggere il database. Il server raccoglie i due feed RSS e i due canali YouTube ogni ora.
 
-Su Android e iOS il player YouTube usa un modal con WebView. Le notizie si leggono nel browser integrato di expo-web-browser. Sul web si usano il player incorporato e una finestra del browser per gli articoli. La scheda può mostrare i 23 contenuti locali con data e orario italiani anche senza Supabase. Il contenuto completo degli articoli e la riproduzione dei video richiedono rete. Expo Image prova la copertina HD, poi i formati ridotti e infine la grafica locale dello stadio.
+Su Android e iOS il player YouTube usa un modal con WebView. Le notizie si leggono nel browser integrato di expo-web-browser. Sul web si usano il player incorporato e una finestra del browser per gli articoli. La scheda può mostrare i 48 contenuti locali di entrambe le testate con data e orario italiani anche senza Supabase. Il contenuto completo degli articoli e la riproduzione dei video richiedono rete. Expo Image prova la copertina HD, poi i formati ridotti e infine la grafica locale dello stadio.
 
 ## Pagelle
 

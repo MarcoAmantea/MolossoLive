@@ -25,7 +25,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -78,6 +78,9 @@ try{
    }
    console.log("Repeated real import", (await q("select (select count(*) from matches) games,(select count(*) from standings) teams,(select count(*) from news_videos) media,(select count(*) from players) players")).rows);
  }
+ const show={title:"DNA rossonero",url:"https://www.youtube.com/watch?v=0123456789a",kind:"video",source:"YouTube · ForzaNocerina",published_at:new Date().toISOString()};
+ for(let i=0;i<2;i++)await q("select sync_content($1,'[]')",[JSON.stringify([show])]);
+ assert.equal((await q("select count(*)::int as n from news_videos where url=$1 and kind='video'",[show.url])).rows[0].n,1);
  const cast=JSON.stringify({title:"Diretta Nocerina",url:"https://www.youtube.com/watch?v=RtPAo0SSz9Q"});
  await q("select sync_stream($1,now())",[cast]);
  await q("select sync_stream($1,now())",[cast]);

@@ -2,13 +2,13 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronRight, Clock3, Newspaper, Play } from 'lucide-react-native';
-import { colors, gradients, typography } from '@/constants/theme';
-import { covers, published, type MediaItem } from '@/lib/media';
+import { ChevronRight, Play } from 'lucide-react-native';
+import { gradients } from '@/constants/theme';
+import { covers, published, publisherName, type MediaItem } from '@/lib/media';
 import { activeStream } from '@/lib/matchday';
 import { StadiumLights } from '@/components/live/StadiumLights';
 
-function Cover({ videoId, label }: { videoId: string; label: string }) {
+function Cover({ videoId }: { videoId: string }) {
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const uri = covers(videoId)[index];
@@ -19,15 +19,13 @@ function Cover({ videoId, label }: { videoId: string; label: string }) {
   return <View style={c.cover}>
     {!loaded && <LinearGradient style={StyleSheet.absoluteFill} colors={['#9D152B', '#170D16']}>
       <StadiumLights />
-      <Text style={c.backdrop}>MOLOSSO LIVE</Text>
     </LinearGradient>}
     {uri && <Image key={uri} source={{uri}} style={[StyleSheet.absoluteFill, {opacity:loaded ? 1 : 0}]}
       contentFit="cover" cachePolicy="memory-disk" recyclingKey={uri} onError={downgrade}
       onLoad={({source}) => source.width > 0 && source.width < 300 ? downgrade() : setLoaded(true)} />}
     <LinearGradient style={StyleSheet.absoluteFill} colors={['#00000066','#00000008','#08090B99']}/>
-    <View style={c.tag}><Text numberOfLines={1} style={c.tagText}>{label}</Text></View>
     <LinearGradient colors={gradients.metallic} style={c.play} start={{x:0,y:0}} end={{x:0.9,y:1}}>
-      <Play size={26} color="#231607" fill="#231607" style={{marginLeft:3}} />
+      <Play size={17} color="#231607" fill="#231607" style={{marginLeft:3}} />
     </LinearGradient>
   </View>;
 }
@@ -37,53 +35,54 @@ const labels: Record<string,string> = {
   diretta:'Replay', live:'Replay',
 };
 
-export const MediaCard = memo(function MediaCard({item, onOpen}: {
-  item: MediaItem; onOpen: (item: MediaItem) => void;
+const shortDate=new Intl.DateTimeFormat('it-IT',{
+  timeZone:'Europe/Rome',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+});
+
+export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
+  item: MediaItem; onOpen: (item: MediaItem) => void; featured:boolean;
 }) {
   const video = item.videoId;
-  const time = published(item.published_at);
-  const label = video && activeStream([item],Date.now()) ? 'In diretta' : labels[item.kind] ?? 'Video';
-  return <Pressable onPress={() => onOpen(item)} accessibilityRole={video ? 'button' : 'link'}
-    accessibilityLabel={(video ? 'Riproduci ' + label : 'Leggi articolo') + '. ' + item.title + '. ' + item.source + ', ' + time}
-    style={({pressed})=>[c.card,pressed && c.pressed]}>
-    {video && <Cover key={video} videoId={video} label={label}/>}
-    <LinearGradient colors={gradients.card} style={c.body} start={{x:0,y:0}} end={{x:1,y:0.8}}>
-      {!video && <View style={c.byline}>
-        <View style={c.mark}><Newspaper color="#FF8797" size={16}/></View>
-        <Text style={[c.publisher,c.grow]}>{item.source}</Text>
-        <ChevronRight color="#CCC1C8" size={17} />
-      </View>}
-      <Text style={[c.title,video && c.videoTitle]}>{item.title}</Text>
-      <View style={c.metadata}>
-        {video && <Text style={c.channel}>{item.source}</Text>}
-        <View style={c.time}>
-          <Clock3 size={12} color="#B5ABB2"/>
-          <Text style={c.timestamp}>{time}</Text>
-        </View>
+  const publisher=publisherName(item.source);
+  const forza=publisher==='ForzaNocerina';
+  const live=!!video && !!activeStream([item],Date.now());
+  const label=live?'In diretta':labels[item.kind]??(
+    /integrale/i.test(item.title)?'Partita integrale':
+    /puntata/i.test(item.title)?'Trasmissione':
+    /post[ -]partita/i.test(item.title)?'Dopo gara':'Video');
+  return <Pressable onPress={()=>onOpen(item)} accessibilityRole={video?'button':'link'}
+    accessibilityLabel={(video?'Riproduci '+label:'Leggi articolo')+'. '+item.title+'. '+publisher+', '+published(item.published_at)}
+    style={({pressed})=>[c.card,featured&&c.featured,pressed&&c.pressed]}>
+    <View style={c.top}>
+      <View style={[c.dot,forza&&c.goldDot]}/>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[c.publisher,forza&&c.gold]}>{publisher}</Text>
+      <Text style={c.time}>{shortDate.format(new Date(item.published_at))}</Text>
+    </View>
+    <View style={c.row}>
+      <View style={c.text}>
+        <Text numberOfLines={video?3:4} style={c.title}>{item.title}</Text>
+        {!!video&&label!=='Video'&&<Text style={[c.category,live&&c.live]}>{label}</Text>}
       </View>
-    </LinearGradient>
+      {video?<Cover key={video} videoId={video}/>:<ChevronRight color="#A99CA5" size={17}/>}
+    </View>
   </Pressable>;
 });
 
-const c = StyleSheet.create({
-  card:{borderRadius:21,borderColor:'#FFFFFF1C',borderWidth:1,overflow:'hidden',backgroundColor:colors.card},
-  pressed:{opacity:0.78},
-  cover:{width:'100%',aspectRatio:16/9,alignItems:'center',justifyContent:'center',backgroundColor:'#33101C'},
-  backdrop:{position:'absolute',bottom:14,left:16,color:'#F7E5DF',fontWeight:'900',letterSpacing:2,fontStyle:'italic',fontSize:12},
-  tag:{position:'absolute',top:12,left:12,backgroundColor:'#100E13DF',borderRadius:9,paddingHorizontal:9,paddingVertical:6,
-    borderWidth:1,borderColor:'#FFFFFF33',maxWidth:'86%'},
-  tagText:{color:'#FFE394',fontWeight:'800',fontSize:10,letterSpacing:1.2,textTransform:'uppercase'},
-  play:{width:58,height:58,borderRadius:29,alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:'#FFF2B0',
-    shadowColor:'#000',shadowOpacity:0.45,shadowOffset:{width:0,height:4},shadowRadius:8,elevation:5},
-  body:{padding:16,gap:11},
-  byline:{flexDirection:'row',alignItems:'center',gap:9},
-  mark:{height:28,width:28,borderRadius:9,backgroundColor:'#501622',alignItems:'center',justifyContent:'center'},
-  publisher:{fontSize:13,fontWeight:'700',color:'#F4C8CE'},
-  grow:{flex:1},
-  title:{...typography.title,fontSize:17,lineHeight:23,color:'#FBFAFB',letterSpacing:-0.25},
-  videoTitle:{fontSize:19,lineHeight:25},
-  metadata:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:7},
-  channel:{color:'#F4D693',fontWeight:'600',fontSize:12},
-  time:{flexDirection:'row',alignItems:'center',gap:5},
-  timestamp:{color:'#C1B8BF',fontSize:12,fontVariant:['tabular-nums']},
+const c=StyleSheet.create({
+  card:{paddingHorizontal:6,paddingVertical:14,gap:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:'#FFFFFF29'},
+  featured:{borderRadius:18,borderWidth:1,borderBottomWidth:1,backgroundColor:'#22191F',paddingHorizontal:14,marginBottom:8},
+  pressed:{opacity:.75,backgroundColor:'#381C25'},
+  top:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},
+  row:{flexDirection:'row',alignItems:'center',gap:10},
+  text:{flex:1,minWidth:0,gap:4},
+  dot:{width:7,height:7,borderRadius:4,backgroundColor:'#FF536A'},
+  goldDot:{backgroundColor:'#FFC26D'},
+  publisher:{fontSize:13,fontWeight:'800',color:'#FF99AA',flexShrink:1},
+  gold:{color:'#FFCE88'},
+  time:{fontSize:12,color:'#C2B8BF',marginLeft:'auto',fontVariant:['tabular-nums']},
+  title:{fontSize:16,lineHeight:21,letterSpacing:-.25,fontWeight:'700',color:'#FCF7FA'},
+  category:{fontSize:12,color:'#C6BBC3',fontWeight:'600'},
+  live:{color:'#FF7385'},
+  cover:{width:'32%',maxWidth:141,aspectRatio:1.55,borderRadius:11,overflow:'hidden',alignItems:'center',justifyContent:'center',backgroundColor:'#33101C'},
+  play:{width:31,height:31,borderRadius:16,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#FFF2B0',elevation:3},
 });

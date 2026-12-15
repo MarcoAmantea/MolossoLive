@@ -424,13 +424,20 @@ test('Media filters distinguish YouTube videos from RSS highlights and deduplica
   const all=prepareMedia(offline.articles,'all');
   const news=prepareMedia(offline.articles,'news');
   const video=prepareMedia(offline.articles,'video');
-  assert.equal(all.length,23);
-  assert.equal(video.length,5);
+  assert.equal(all.length,48);
+  assert.equal(video.length,30);
   assert.equal(news.length,18);
-  assert.equal(all[0].videoId,video[0].videoId);
-  assert.ok(news.some(a=>a.kind==='highlights' && !a.videoId));
+  for(const rows of [news,video,all]){
+    assert.notEqual(mod.namespace.publisherName(rows[0].source),mod.namespace.publisherName(rows[1].source));
+    assert.ok(rows.slice(2).every((v,i,rest)=>!i||Date.parse(rest[i-1].published_at)>=Date.parse(v.published_at)));
+  }
+  assert.equal(prepareMedia(offline.articles,'video','ForzaNocerina').length,15);
+  assert.equal(prepareMedia(offline.articles,'video','NocerinaLive').length,15);
+  const articles=prepareMedia(offline.articles,'news','ForzaNocerina');
+  assert.ok(articles.length>0&&articles.every(a=>a.source==='ForzaNocerina'));
+  assert.equal(prepareMedia([{...news[0],kind:'highlights'}],'news')[0].videoId,null);
   assert.ok(news.every(a=>isNewsUrl(a.url)));
-  assert.equal(prepareMedia([...all,{...video[0],url:'https://youtu.be/'+video[0].videoId}],'all').length,23);
+  assert.equal(prepareMedia([...all,{...video[0],url:'https://youtu.be/'+video[0].videoId}],'all').length,48);
   assert.equal(prepareMedia([{...news[0],url:'https://www.nocerinalive.it.fake.invalid/x'}],'all').length,0);
   assert.equal(isNewsUrl('https://user@www.forzanocerina.it/story'),false);
   assert.equal(isNewsUrl('javascript:alert(1)'),false);
@@ -450,6 +457,7 @@ test('Supabase media pages read the archive beyond 60 items with stable ordering
       assert.equal(url.pathname,'/rest/v1/news_videos');
       const params=url.searchParams;
       queries.push(params);
+      if(params.has('source'))return Response.json([offline.articles.find(a=>a.source==='NocerinaLive')]);
       const offset=Number(params.get('offset'));
       return Response.json(records.slice(offset,offset+Number(params.get('limit'))));
     }},
@@ -460,6 +468,7 @@ test('Supabase media pages read the archive beyond 60 items with stable ordering
   const collected=[];
   for(let i=0;i<5;i++){
     const page=await mediaPage('all',collected.length,signal);
+    if(!collected.length)assert.equal(page.extra[0].source,'NocerinaLive');
     collected.push(...page.entries);
     if(!page.more)break;
   }
@@ -467,9 +476,11 @@ test('Supabase media pages read the archive beyond 60 items with stable ordering
   assert.equal(new Set(collected.map(x=>x.url)).size,73);
   assert.equal(queries[0].get('order'),'published_at.desc,url.asc');
   assert.equal(queries[0].has('published_at'),false);
-  await mediaPage('video',0,signal);
+  await mediaPage('video',0,signal,'ForzaNocerina');
+  assert.match(queries.at(-1).get('source'),/ForzaNocerina.*YouTube.*ForzaNocerina/);
   assert.match(queries.at(-1).get('url'),/^ilike\..*youtube/);
-  await mediaPage('news',0,signal);
+  await mediaPage('news',0,signal,'NocerinaLive');
+  assert.match(queries.at(-1).get('source'),/NocerinaLive.*YouTube.*Nocerina Live/);
   assert.match(queries.at(-1).get('url'),/^not\.ilike\..*youtube/);
 });
 

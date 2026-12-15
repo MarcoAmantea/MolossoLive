@@ -205,15 +205,16 @@ export function endpoint(
     }
     try {
       if (job === "media") {
-        const [first, second, videos, players] = await Promise.all([
+        const [first, second, videos, forzaVideos, players] = await Promise.all([
           read("rss", (s) => media(s, "rss")),
           read("rss2", (s) => media(s, "rss2")),
           read("yt", (s) => media(s, "yt")),
+          read("yt2", (s) => media(s, "yt2")),
           read("squad", roster),
         ]);
         const items = [
           ...new Map(
-            [...(first ?? []), ...(second ?? []), ...(videos ?? [])].map(
+            [...(first ?? []), ...(second ?? []), ...(videos ?? []), ...(forzaVideos ?? [])].map(
               (item) => [item.url, item],
             ),
           ).values(),
@@ -223,7 +224,7 @@ export function endpoint(
           items: items.length,
           players: players?.length ?? 0,
           warnings,
-        }, { status: !first && !second && !videos ? 502 : 200 });
+        }, { status: !first && !second && !videos && !forzaVideos ? 502 : 200 });
       }
       const observed = new Date().toISOString();
       // The stream is independent of score ingestion and push delivery.

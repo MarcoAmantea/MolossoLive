@@ -244,6 +244,30 @@ Deno.test("Simultaneous handlers, single Expo POST with one atomic claim", async
   assert.equal(calls, 1);
   assert.equal(finished, 1);
 });
+Deno.test("Both channels and feeds stay independent, including generic shows and replays", async () => {
+  const other = yt.replace("UCnQGBCOWu-Zk9QLcgrElTlA",forzaChannel)
+    .replace("l67jgjRmEow","0123456789a").replace("Nardò - Nocerina | Highlights","DNA rossonero");
+  assert.equal(media(yt,"yt2").length,0);
+  assert.equal(media(other,"yt").length,0);
+  assert.equal(media(other,"yt2")[0].kind,"video");
+  const second=rss.replaceAll("nocerinalive.it","forzanocerina.it");
+  for(const partial of [false,true]){
+    let saved: {kind:string;source:string}[]=[];
+    const handle=endpoint("media",env,(url,init)=>{
+      if(url.endsWith("sync_content")){
+        saved=JSON.parse(String(init?.body)).p_media;
+        return Promise.resolve(new Response(null));
+      }
+      const body=url===sources.yt2?other:partial?"broken":url===sources.yt?yt:
+        url===sources.rss?rss:url===sources.rss2?second:"broken";
+      return Promise.resolve(new Response(body));
+    });
+    const res=await handle(request());
+    assert.equal(res.status,200);
+    assert.deepEqual(saved.map(v=>v.source),partial?["YouTube · ForzaNocerina"]:
+      ["NocerinaLive","ForzaNocerina","YouTube · Nocerina Live","YouTube · ForzaNocerina"]);
+  }
+});
 Deno.test("Media handler tolerates a malformed source", async () => {
   const handle = endpoint("media", env, async (url, init) => {
     await Promise.resolve();

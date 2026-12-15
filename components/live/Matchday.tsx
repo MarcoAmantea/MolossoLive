@@ -90,30 +90,32 @@ export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:
   return <Pressable accessibilityRole="button" accessibilityState={live?{expanded}:undefined} onPress={()=>live?onToggle():router.push({pathname:'/partita',params:{id:game.id}})}>
     <LinearGradient style={h.hero} colors={['#78162B','#471320','#110E14']} locations={[0,0.44,0.75]}>
       <StadiumLights/>
-      <View style={h.row}>
-        <Text style={h.heading}>MATCHDAY</Text>
-        <Text style={h.league} numberOfLines={1} adjustsFontSizeToFit>{game.competition}</Text>
-        {!live&&<ChevronRight color="white" size={16}/>}
-      </View>
-      <View style={h.teams}>
-        <Team name={game.home}/>
-        <View style={h.score}>
-          <Text style={scheduled?h.versus:h.result} adjustsFontSizeToFit numberOfLines={1}
-            accessibilityLiveRegion="polite">{scheduled?'VS':game.home_score+' – '+game.away_score}</Text>
-          {!scheduled&&<Text style={live?h.minute:h.unit} numberOfLines={2} adjustsFontSizeToFit>{live?matchClock(game,now):'FINALE'}</Text>}
+      <View style={h.gameContent}>
+        <View style={h.row}>
+          <Text style={h.heading}>MATCHDAY</Text>
+          <Text style={h.league} numberOfLines={1} adjustsFontSizeToFit>{game.competition}</Text>
+          {!live&&<ChevronRight color="white" size={16}/>}
         </View>
-        <Team name={game.away}/>
-      </View>
-      <View style={h.bottom}>
-        <Text style={h.date}>{dateFormat.format(new Date(game.kickoff))}</Text>
-        <View style={[h.row,{justifyContent:'center',gap:5}]}>
-          <MapPin size={14} color="#EE9CA7" />
-          <Text style={h.muted}>{home?"Stadio San Francesco d'Assisi":'In trasferta'}</Text>
+        <View style={h.teams}>
+          <Team name={game.home}/>
+          <View style={h.score}>
+            <Text style={scheduled?h.versus:h.result} adjustsFontSizeToFit numberOfLines={1}
+              accessibilityLiveRegion="polite">{scheduled?'VS':game.home_score+' – '+game.away_score}</Text>
+            {!scheduled&&<Text style={live?h.minute:h.unit} numberOfLines={2} adjustsFontSizeToFit>{live?matchClock(game,now):'FINALE'}</Text>}
+          </View>
+          <Team name={game.away}/>
         </View>
-        {waiting&&<Text style={h.waiting} accessibilityLiveRegion="polite">In attesa del calcio d’inizio</Text>}
-        {scheduled && !waiting && <Countdown kickoff={game.kickoff} onZero={onZero}/>}
+        <View style={h.bottom}>
+          <Text style={h.date}>{dateFormat.format(new Date(game.kickoff))}</Text>
+          <View style={[h.row,{justifyContent:'center',gap:5}]}>
+            <MapPin size={14} color="#EE9CA7" />
+            <Text style={h.muted}>{home?"Stadio San Francesco d'Assisi":'In trasferta'}</Text>
+          </View>
+          {waiting&&<Text style={h.waiting} accessibilityLiveRegion="polite">In attesa del calcio d’inizio</Text>}
+          {scheduled && !waiting && <Countdown kickoff={game.kickoff} onZero={onZero}/>}
+        </View>
+        {live&&<EventSummary game={game} expanded={expanded}/>}
       </View>
-      {live&&<EventSummary game={game} expanded={expanded}/>}
     </LinearGradient>
   </Pressable>;
 }
@@ -124,7 +126,8 @@ const h=StyleSheet.create({
   badge:{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:9,paddingVertical:6,backgroundColor:'#D51034',borderRadius:20},
   dot:{width:6,height:6,borderRadius:3,backgroundColor:'white'},
   badgeText:{fontSize:11,fontWeight:'900',color:'white',letterSpacing:1},
-  hero:{borderRadius:24,borderColor:'#FFFFFF26',borderWidth:1,overflow:'hidden',padding:16,gap:15},
+  hero:{borderRadius:24,borderColor:'#FFFFFF26',borderWidth:1,overflow:'hidden'},
+  gameContent:{padding:16,gap:15},
   heading:{...typography.display,letterSpacing:-.6,fontSize:21,color:'white',paddingRight:2},
   league:{flex:1,textAlign:'right',fontWeight:'700',fontSize:12,color:'#FFE1E3'},
   teams:{flexDirection:'row',alignItems:'flex-start',paddingTop:10,minHeight:116},

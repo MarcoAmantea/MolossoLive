@@ -1,4 +1,4 @@
-import type { Article, MediaFilter } from '@/services/club';
+import type { Article, MediaFilter, Publisher, SourceFilter } from '@/services/club';
 import { youtubeId } from '@/lib/matchday';
 
 export type MediaItem = Article & { videoId: string | null };
@@ -11,10 +11,15 @@ export function isNewsUrl(value: string) {
   } catch { return false; }
 }
 
-export function prepareMedia(records: Article[], filter: MediaFilter) {
+export function publisherName(source:string):Publisher {
+  return /forza\s*nocerina/i.test(source) ? 'ForzaNocerina' : 'NocerinaLive';
+}
+
+export function prepareMedia(records: Article[], filter: MediaFilter, source:SourceFilter='all') {
   const seen = new Set<string>();
   const items: MediaItem[] = [];
   for (const article of [...records].sort((a,b) => Date.parse(b.published_at)-Date.parse(a.published_at))) {
+    if(source!=='all' && publisherName(article.source)!==source)continue;
     if (!article.title?.trim() || !Number.isFinite(Date.parse(article.published_at))) continue;
     const videoId = youtubeId(article.url);
     if (videoId ? filter === 'news' : filter === 'video' || !isNewsUrl(article.url)) continue;
@@ -23,9 +28,12 @@ export function prepareMedia(records: Article[], filter: MediaFilter) {
     seen.add(key);
     items.push({ ...article, videoId });
   }
-  // Lead the combined feed with its latest video and keep the remaining items chronological.
-  const feature = filter === 'all' ? items.findIndex(item => item.videoId) : -1;
-  if (feature > 0) items.unshift(...items.splice(feature,1));
+  // Pair the most recent item from each outlet. Everything else stays chronological.
+  if(source==='all' && items.length>1){
+    const first=publisherName(items[0]!.source);
+    const other=items.findIndex(item=>publisherName(item.source)!==first);
+    if(other>1)items.splice(1,0,...items.splice(other,1));
+  }
   return items;
 }
 

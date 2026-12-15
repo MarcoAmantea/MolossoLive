@@ -1,3 +1,4 @@
+import { forzaChannel } from "./forza.ts";
 // Standalone npm specifier keeps both deployed entrypoints independent of CLI import maps.
 // deno-lint-ignore no-import-prefix
 import { load } from "npm:cheerio@1.2.0/slim";
@@ -13,6 +14,7 @@ export const sources = {
   rss2: "https://www.forzanocerina.it/feed/",
   yt:
     "https://www.youtube.com/feeds/videos.xml?channel_id=UCnQGBCOWu-Zk9QLcgrElTlA",
+  yt2: "https://www.youtube.com/feeds/videos.xml?channel_id=" + forzaChannel,
 };
 const club = "Nocerina";
 const league = "Serie D · Girone H";
@@ -255,10 +257,10 @@ export function roster(body: string) {
 
 export function media(
   xml: string,
-  key: "yt" | "rss" | "rss2",
+  key: "yt" | "yt2" | "rss" | "rss2",
   now = Date.now(),
 ) {
-  const video = key === "yt", $ = load(xml, { xml: true });
+  const video = key === "yt" || key === "yt2", $ = load(xml, { xml: true });
   const feed = $(video ? "feed > entry" : "rss > channel > item");
   if (!feed.length) throw Error("Empty feed");
   const rows = [];
@@ -277,8 +279,7 @@ export function media(
       ? "conferenza"
       : /intervist|ai microfoni|post[ -]?gara/i.test(title)
       ? "intervista"
-      : "articolo";
-    if (video && kind === "articolo") continue;
+      : video ? "video" : "articolo";
     if (
       !video &&
       !/nocerin|moloss|rossoner|serie d|girone h/i.test(
@@ -290,7 +291,7 @@ export function media(
       video &&
       (!/^[\w-]{11}$/.test(id) ||
         field("yt\\:channelId") !==
-          new URL(sources.yt).searchParams.get("channel_id"))
+          new URL(sources[key]).searchParams.get("channel_id"))
     ) continue;
     let url: URL;
     try {
@@ -313,7 +314,7 @@ export function media(
       kind,
       title,
       source: video
-        ? "YouTube · Nocerina Live"
+        ? (key === "yt2" ? "YouTube · ForzaNocerina" : "YouTube · Nocerina Live")
         : key === "rss"
         ? "NocerinaLive"
         : "ForzaNocerina",

@@ -37,16 +37,37 @@ export const liveStreams = () => rows<Article>(client().from('news_videos').sele
   .eq('is_live',true).order('live_checked_at',{ascending:false}));
 
 export type MediaFilter = 'all' | 'video' | 'news';
+export const publishers = {
+  NocerinaLive: ['NocerinaLive','YouTube · Nocerina Live'],
+  ForzaNocerina: ['ForzaNocerina','YouTube · ForzaNocerina'],
+} as const;
+export type Publisher = keyof typeof publishers;
+export type SourceFilter = 'all' | Publisher;
 export const mediaPageSize = 24;
-export async function mediaPage(filter: MediaFilter, offset: number, signal: AbortSignal) {
+
+function mediaQuery(filter:MediaFilter, source:SourceFilter) {
   let query = client().from('news_videos').select('*');
   // The DB accepts canonical youtube.com/watch?v= links and the two RSS domains.
   const youtube = 'https://%youtube.com/watch?v=%';
   if (filter === 'video') query = query.ilike('url',youtube);
   if (filter === 'news') query = query.not('url','ilike',youtube);
-  const records = await rows<Article>(query.order('published_at',{ascending:false})
-    .order('url',{ascending:true}).range(offset,offset+mediaPageSize).abortSignal(signal));
-  return { entries: records.slice(0,mediaPageSize), more: records.length > mediaPageSize };
+  if (source!=='all') query=query.in('source',publishers[source]);
+  return query.order('published_at',{ascending:false}).order('url',{ascending:true});
+}
+
+export async function mediaPage(filter: MediaFilter, offset: number, signal: AbortSignal, source: SourceFilter='all') {
+  const records = await rows<Article>(mediaQuery(filter,source)
+    .range(offset,offset+mediaPageSize).abortSignal(signal));
+  const entries = records.slice(0,mediaPageSize);
+  const more = records.length > mediaPageSize;
+  // A lead from outside the first page must not advance the archive offset.
+  let extra:Article[]=[];
+  if(offset===0 && source==='all' && more){
+    const missing=(Object.keys(publishers) as Publisher[]).find(p=>
+      !entries.some(item=>publishers[p].some(name=>name===item.source)));
+    if(missing)extra=await rows<Article>(mediaQuery(filter,missing).limit(1).abortSignal(signal)).catch(()=>[]);
+  }
+  return {entries,more,extra};
 }
 export async function votes(matchId: string) {
   if (!(await client().auth.getSession()).data.session) return {};

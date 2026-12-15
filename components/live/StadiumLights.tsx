@@ -1,10 +1,11 @@
 import { memo } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 // An original night stand silhouette, painted behind the match information.
 export const StadiumLights = memo(function StadiumLights() {
-  return <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%"
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <Svg width="100%" height="100%"
     viewBox="0 0 360 332" preserveAspectRatio="none" accessible={false}>
     <Defs>
       <RadialGradient id="light" rx="50%" ry="50%">
@@ -34,5 +35,6 @@ export const StadiumLights = memo(function StadiumLights() {
         fill={i%5===0?'#FFDC94':'#FE5C67'} opacity={.22+(i%4)*.1}/>;
     })}
     <Path d="M0 188Q180 225 360 188 V332H0Z" fill="#100F13"/>
-  </Svg>;
+  </Svg>
+  </View>;
 });

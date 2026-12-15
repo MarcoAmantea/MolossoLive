@@ -2,35 +2,42 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { RefreshCw, WifiOff } from 'lucide-react-native';
+import { Check, ChevronDown, RefreshCw, WifiOff } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { colors, gradients, typography } from '@/constants/theme';
-import { cached } from '@/components/Stadium';
+import { date } from '@/components/Stadium';
+import offline from '@/constants/offline.json';
 import { barGap, barHeight } from '@/components/TabPage';
 import { MediaCard } from '@/components/media/MediaCard';
 import { VideoModal } from '@/components/media/VideoModal';
 import { useMediaFeed } from '@/components/media/useMediaFeed';
-import type { MediaFilter } from '@/services/club';
-import { isNewsUrl, type MediaItem } from '@/lib/media';
+import type { MediaFilter, SourceFilter } from '@/services/club';
+import { isNewsUrl, publisherName, type MediaItem } from '@/lib/media';
 
 const filters = [
-  {id:'all', title:'Tutti', weight:0.76},
-  {id:'video', title:'Video & Highlights', weight:1.75},
-  {id:'news', title:'Ultime News', weight:1.26},
+  {id:'all', title:'Tutti'},
+  {id:'news', title:'Notizie'},
+  {id:'video', title:'Video'},
 ] as const;
+const outlets = {all:'Tutte le fonti',NocerinaLive:'NocerinaLive',ForzaNocerina:'ForzaNocerina'};
 
 export default function Media() {
   const [filter,setFilter] = useState<MediaFilter>('all');
+  const [source,setSource]=useState<SourceFilter>('all');
   return <LinearGradient style={s.page} colors={gradients.stadium} locations={[0,0.27,0.56]}>
     <SafeAreaView style={s.frame} edges={['top','left','right']}>
-      <Feed key={filter} filter={filter} select={setFilter}/>
+      <Feed key={source+filter} source={source} choose={setSource} filter={filter} select={setFilter}/>
     </SafeAreaView>
   </LinearGradient>;
 }
 
-function Feed({filter,select}:{filter: MediaFilter;select:(filter:MediaFilter)=>void}) {
+function Feed({filter,select,source,choose}:{
+  filter:MediaFilter;select:(filter:MediaFilter)=>void;
+  source:SourceFilter;choose:(source:SourceFilter)=>void;
+}) {
+  const [choosing,setChoosing]=useState(false);
   const {bottom} = useSafeAreaInsets();
-  const {items,loading,request,more,failedPage,local,stale} = useMediaFeed(filter);
+  const {items,loading,request,more,failedPage,local,stale} = useMediaFeed(filter,source);
   const [video,setVideo] = useState<MediaItem | null>(null);
   const [openError,setOpenError] = useState(false);
   const opening = useRef(false);
@@ -52,25 +59,41 @@ function Feed({filter,select}:{filter: MediaFilter;select:(filter:MediaFilter)=>
     setOpenError(false);
     void request('pull');
   },[request]);
-  const render = useCallback(({item}:{item:MediaItem})=><MediaCard item={item} onOpen={open}/>,[open]);
+  const paired=source==='all' && !!items[0] && !!items[1] &&
+    publisherName(items[0].source)!==publisherName(items[1].source);
+  const render = useCallback(({item,index}:{item:MediaItem;index:number})=><>
+    {paired&&index===0&&<Text style={s.kicker}>Ultime dalle testate</Text>}
+    {paired&&index===2&&<Text style={[s.kicker,{marginTop:12,marginBottom:0}]}>Altri aggiornamenti</Text>}
+    <MediaCard item={item} featured={paired&&index<2} onOpen={open}/>
+  </>,[open,paired]);
 
   return <>
     <View style={s.header}>
       <View style={s.row}>
-        <View style={s.page}>
-          <Text style={s.brand}>Molosso<Text style={s.accent}>Live</Text></Text>
-          <Text style={s.title} accessibilityRole="header">Media</Text>
-        </View>
+        <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">Media</Text>
+        <Pressable onPress={()=>setChoosing(!choosing)} accessibilityRole="button"
+          accessibilityLabel={'Filtra per testata, '+outlets[source]} accessibilityState={{expanded:choosing}} style={s.source}>
+          <Text style={[s.caption,{flexShrink:1},source!=='all'&&s.gold]} numberOfLines={1} adjustsFontSizeToFit>{outlets[source]}</Text>
+          <ChevronDown size={16} color="#FFE0AE"/>
+        </Pressable>
         <Pressable onPress={refresh} accessibilityRole="button" accessibilityLabel="Aggiorna i contenuti"
           disabled={loading==='pull'} style={s.refresh}>
           {loading==='pull' ? <ActivityIndicator color="white"/> : <RefreshCw size={19} color="white"/>}
         </Pressable>
       </View>
+      {choosing&&<View style={s.menu}>
+        {(Object.keys(outlets) as SourceFilter[]).map(name=>
+          <Pressable key={name} onPress={()=>{setChoosing(false);choose(name)}} accessibilityRole="button"
+            accessibilityState={{selected:source===name}} style={s.option}>
+            <Text style={[s.caption,source===name&&s.gold]}>{outlets[name]}</Text>
+            {source===name&&<Check size={17} color="#FFD68E"/>}
+          </Pressable>)}
+      </View>}
       <View style={s.pill} accessibilityRole="tablist">
         {filters.map(option=>{
           const selected=filter===option.id;
           return <Pressable key={option.id} accessibilityRole="tab" accessibilityState={{selected}}
-            onPress={()=>select(option.id)} style={[s.choice,{flex:option.weight},selected&&s.chosen]}>
+            onPress={()=>{setChoosing(false);select(option.id)}} style={[s.choice,selected&&s.chosen]}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}
               style={[s.caption,selected&&s.white]}>{option.title}</Text>
           </Pressable>;
@@ -78,14 +101,14 @@ function Feed({filter,select}:{filter: MediaFilter;select:(filter:MediaFilter)=>
       </View>
       {(local||stale) && <View style={s.row}>
         <WifiOff size={13} color="#CCBDC6"/>
-        <Text style={s.note}>{local?cached:'Aggiornamento non riuscito. Mostro gli ultimi dati ricevuti.'}</Text>
+        <Text style={s.note}>{local?'Copia offline · '+date(offline.mediaDate):'Aggiornamento non riuscito. Mostro gli ultimi dati ricevuti.'}</Text>
       </View>}
       {openError && <Text accessibilityRole="alert" style={s.warning}>Non riesco ad aprire l’articolo. Tocca la notizia per riprovare.</Text>}
     </View>
     <FlatList style={s.page} data={items} renderItem={render} keyExtractor={item=>item.url}
       initialNumToRender={5} maxToRenderPerBatch={6} windowSize={7}
       contentContainerStyle={[s.list,{paddingBottom:bottom+barHeight+barGap+26}]}
-      ItemSeparatorComponent={Gap} showsVerticalScrollIndicator={false} alwaysBounceVertical
+      showsVerticalScrollIndicator={false} alwaysBounceVertical
       refreshControl={<RefreshControl refreshing={loading==='pull'} onRefresh={refresh}
         colors={[colors.primary]} tintColor="white" progressBackgroundColor="#231E24"/>}
       onEndReachedThreshold={0.65} onEndReached={()=>{
@@ -102,22 +125,24 @@ function Feed({filter,select}:{filter: MediaFilter;select:(filter:MediaFilter)=>
   </>;
 }
 
-function Gap() { return <View style={{height:14}}/>; }
 
 const s = StyleSheet.create({
   page:{flex:1},
   frame:{flex:1,width:'100%',alignSelf:'center',maxWidth:570},
   header:{paddingHorizontal:15,paddingTop:12,paddingBottom:13,gap:12},
   row:{flexDirection:'row',alignItems:'center',gap:8},
-  brand:{...typography.label,fontSize:17,fontWeight:'900',fontStyle:'italic',color:'white'},
-  accent:{color:'#FF5369'},
-  title:{...typography.display,color:'white',fontSize:36,paddingRight:4},
+  title:{...typography.display,flex:1,color:'white',fontSize:31,paddingRight:4},
+  source:{flexDirection:'row',gap:5,alignItems:'center',paddingHorizontal:12,minHeight:44,maxWidth:'53%',backgroundColor:'#21141BC9',borderRadius:22,borderWidth:1,borderColor:'#FFFFFF22'},
+  gold:{color:'#FFD68E'},
+  menu:{backgroundColor:'#231920',borderRadius:16,paddingHorizontal:15,borderWidth:1,borderColor:'#FFFFFF20'},
+  option:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  kicker:{fontSize:11,fontWeight:'800',letterSpacing:1.5,textTransform:'uppercase',color:'#C4AEB7',marginBottom:9,marginLeft:5},
   refresh:{height:44,width:44,borderRadius:22,borderWidth:1,borderColor:'#FFFFFF29',backgroundColor:'#FFFFFF0C',
     alignItems:'center',justifyContent:'center'},
   pill:{flexDirection:'row',borderRadius:32,backgroundColor:'#120F14DB',borderWidth:1,borderColor:'#FFFFFF21',padding:4},
-  choice:{minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:24,paddingHorizontal:3},
+  choice:{flex:1,minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:24,paddingHorizontal:3},
   chosen:{backgroundColor:colors.primary},
-  caption:{fontSize:13,fontWeight:'700',color:'#D2C7CE'},
+  caption:{fontSize:14,fontWeight:'700',color:'#D2C7CE'},
   white:{color:'white'},
   list:{paddingHorizontal:15,paddingTop:2},
   note:{fontSize:12,lineHeight:17,color:'#CCBDC6',flexShrink:1},
