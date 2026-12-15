@@ -1,3 +1,4 @@
+import { grade as fanGrade } from '../lib/fanGrade.ts';
 import { aimAt,albumCounts,practiceShot,tally,duelResult,field,cards,rarity } from '../lib/arena.ts';
 import { readReport, resolveLineup, surname } from '../lib/lineups.ts';
 // Run with Node 24. Uses the real service modules, without Metro or a native build.
@@ -18,6 +19,15 @@ import { milestones, questions, initialQuiz, newQuiz, questionAt, quizReducer, g
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const offline = JSON.parse(read('constants/offline.json'));
+test('Owner keeps the highest fan grade regardless of earned XP',()=>{
+  for(const xp of [0,99,1910,4900,5500]){
+    assert.deepEqual(fanGrade(xp,true),{level:'MAX',title:'Leggenda della Curva',progress:100,next:'Livello massimo'});
+  }
+  assert.deepEqual(fanGrade(99),{level:1,title:'Simpatizzante',progress:99,next:'1 al livello 2'});
+  assert.equal(fanGrade(4899,false).title,'Veterano della Sud');
+  assert.equal(fanGrade(4900).title,'Leggenda della Curva');
+  assert.equal(fanGrade(5500).level,56);
+});
 test('Bar profiles enforce sectors and reject blank, abusive or malformed names and messages',()=>{
   const badge='Curva Sud';
   assert.deepEqual(asProfile({nickname:'  Èrika  ',badge}),{nickname:'Èrika',badge});

@@ -1,3 +1,4 @@
+import {useBarRole} from '@/components/BarAdmin';
 import {useEffect,useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -68,12 +69,13 @@ function Question({guess,seed,win}:{guess:boolean;seed:number;win:()=>void}){
  </View>
 }
 export function DailyLink({open}:{open:()=>void}){
- const {info}=useFan();
+ const {info,linked}=useFan();
+ const role=useBarRole(linked?info?.player:undefined);
  return <Pressable accessibilityRole="button" onPress={open}>
   <LinearGradient colors={['#562139','#24141F','#361620']} start={{x:0,y:0}} end={{x:1,y:1}} style={[a.panel,s.row,{borderColor:'#A96946'}]}>
     <Gift color={gold} size={26}/><View style={[s.flex,{gap:5}]}>
      <Text style={a.heading}>Sfide del giorno</Text>
-     <Text style={a.sub}>{info?'Liv. '+grade(info.xp).level+'  ·  '+(info.bonus?'Premio ritirato':Math.min(3,info.tasks.length)+'/3 per il bonus'):'Memory, indizi e domanda'}</Text>
+     <Text style={a.sub}>{info?'Liv. '+grade(info.xp,role?.can_manage).level+'  ·  '+(info.bonus?'Premio ritirato':Math.min(3,info.tasks.length)+'/3 per il bonus'):'Memory, indizi e domanda'}</Text>
     </View><ChevronRight color={gold} size={20}/>
   </LinearGradient>
  </Pressable>

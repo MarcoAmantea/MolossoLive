@@ -7,11 +7,7 @@ import {asProfile,profileKey,type Profile} from './chat';
 export type Fan={player:string;number:number;joined:string;nickname:string|null;badge:Profile['badge']|null;city:string|null;avatar:string|null;
  xp:number;day:string;tasks:string[];bonus:number[]|null;ignored:Record<string,string>;muted_until:string|null};
 export const symbols=['🐶','⚽','🔥','🏆','🔴','⚫'];
-export function grade(xp:number){
- const level=Math.floor(xp/100)+1;
- const title=level>=50?'Leggenda della Curva':level>=30?'Veterano della Sud':level>=20?'Fedelissimo':level>=10?'Molosso':level>=5?'Cuore Rossonero':'Simpatizzante';
- return {level,title};
-}
+export {grade} from './fanGrade';
 export function todayRome(){
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }

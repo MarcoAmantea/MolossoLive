@@ -92,7 +92,7 @@ function Bubble({item,mine,owner,parent,person,reply,menu,react,mentioned}:{
       <View style={[s.row,{flexWrap:'wrap',gap:5}]}>
        <Text style={{fontWeight:'900',color:mine?'white':'#FFD495',flexShrink:1}}>{mine?'Tu':item.nickname}</Text>
        <Text style={c.badge}>{item.badge}</Text>
-       {!!person&&<Text style={c.small}>Lv {grade(person.xp).level}</Text>}
+       {(owner||!!person)&&<Text style={c.small}>Lv {grade(person?.xp??0,owner).level}</Text>}
        {!!item.arena_badge&&<Text style={a.gold}>★ {item.arena_badge}</Text>}
       </View>
       {owner&&<OwnerBadge/>}

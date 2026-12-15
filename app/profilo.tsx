@@ -74,7 +74,7 @@ export default function Profilo(){
     await AsyncStorage.setItem(profileKey,JSON.stringify(p));save(p);edit(false);find('');
    }catch{tell('Salvataggio non riuscito.')}finally{work(false)}
  }
- const xp=info?.xp??0,{level,title}=grade(xp);
+ const xp=info?.xp??0,{level,title,progress,next}=grade(xp,role?.can_manage);
  const results=search.trim().length>1?choices.filter(c=>c.name.toLowerCase().startsWith(search.trim().toLowerCase())).slice(0,7):[];
  function chip(label:string,active:boolean,tap:()=>void,key=label){return <Pressable accessibilityRole="button" accessibilityState={{selected:active}} key={key} onPress={()=>{edit(true);tap()}} style={[a.chip,active&&{backgroundColor:'#A91332'}]}><Text style={s.label}>{label}</Text></Pressable>}
  function google(restore:boolean){edit(false);work(true);tell('');void googleIdentity(restore).catch(()=>tell('Accesso non riuscito. Verifica il collegamento Google.')).finally(()=>{work(false);confirm(false)})}
@@ -114,8 +114,8 @@ export default function Profilo(){
     <Action disabled={busy} onPress={submit}>{supabase?'Salva tessera':'Salva nickname offline'}</Action>
     {existing&&<Action secondary onPress={()=>{edit(false);tell('');find('')}}>Annulla</Action>}
    </View>:!info?.nickname?<Action onPress={()=>edit(true)}>Personalizza la tessera</Action>:null}
-   <View style={a.panel}><View style={s.row}><Text style={[a.heading,s.flex]}>{xp} XP</Text><Text style={a.gold}>{100-xp%100} al livello {level+1}</Text></View>
-    <View style={{backgroundColor:'#473441',borderRadius:6}}><View style={{width:(xp%100)+'%' as `${number}%`,height:6,borderRadius:6,backgroundColor:gold}}/></View>
+   <View style={a.panel}><View style={s.row}><Text style={[a.heading,s.flex]}>{xp} XP</Text><Text style={a.gold}>{next}</Text></View>
+    <View style={{backgroundColor:'#473441',borderRadius:6}}><View style={{width:progress+'%' as `${number}%`,height:6,borderRadius:6,backgroundColor:gold}}/></View>
     <Text style={a.sub}>Rigore +3 · Nuova figurina +10 · Pronostico +20 · Pagelle +25 · Sfida del giorno +15 · Quiz +40</Text>
    </View>
    {linked?<Text style={a.gold}>✓ Tessera collegata a Google</Text>:process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'&&!!supabase?<View style={a.panel}>
