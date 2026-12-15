@@ -1,3 +1,4 @@
+import {supporter} from './fan';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useBar } from '@/components/BarPresence';
@@ -55,6 +56,9 @@ export function useChat(profile:Profile|null) {
           revision++;
           merge([event.new as ChatMessage]);
         })
+        .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages'},event=>{
+          if(alive){revision++;merge([event.new as ChatMessage])}
+        })
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_hidden'},event=>{
           if(!alive)return;
           revision++;
@@ -84,7 +88,14 @@ export function useChat(profile:Profile|null) {
     setRemaining(3);
   }
 
-  async function send(text:string) {
+  async function react(row:ChatMessage,emoji:string){
+    try{
+      if(supabase)merge([await supporter<ChatMessage>('react',{id:row.id,emoji})]);
+      else merge([{...row,reactions:row.reactions?.[emoji]?{}:{[emoji]:1}}]);
+    }catch{setNotice('Reazione non registrata. Riprova.')}
+  }
+
+  async function send(text:string,reply_id?:string) {
     if(!profile || !me || locked.current || Date.now()<until.current)return false;
     const problem=messageError(text);
     if(problem){setNotice(problem);return false}
@@ -92,7 +103,8 @@ export function useChat(profile:Profile|null) {
     setBusy(true);
     setNotice('');
     try {
-      const message:ChatMessage=supabase ? await sendChat(profile,text) : {
+      const message:ChatMessage=supabase ? (reply_id?await supporter<ChatMessage>('reply',{...profile,id:reply_id,message:cleanText(text)}):await sendChat(profile,text)) : {
+        reply_id,
         ...profile,author_id:me,id:'local-'+Date.now(),message:cleanText(text),created_at:new Date().toISOString(),
       };
       merge([message]);
@@ -117,5 +129,5 @@ export function useChat(profile:Profile|null) {
     } catch {setNotice('Segnalazione non confermata. Riprova.')}
   }
 
-  return {rows,me,status,reconnect:()=>retry(n=>n+1),notice,setNotice,remaining,send,busy,report,reported};
+  return {rows,me,status,reconnect:()=>retry(n=>n+1),notice,setNotice,remaining,send,react,busy,report,reported};
 }

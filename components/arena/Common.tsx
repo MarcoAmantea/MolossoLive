@@ -15,6 +15,18 @@ export function Action({children,onPress,disabled=false,secondary=false}:{childr
 export function Ranking({rows,me,title,challenge}:{rows:Rank[];me:string;title:string;challenge?:(id:string)=>void}){
   return <View style={a.panel}>
     <View style={s.row}><Trophy color={gold} size={19}/><Text style={a.heading}>{title}</Text></View>
+    {!!challenge&&!!rows.length&&<View style={[s.row,{alignItems:'flex-end',justifyContent:'center',paddingTop:10}]}>
+      {[1,0,2].map(n=>{
+        const r=rows[n];if(!r)return null;
+        return <View style={[s.flex,{alignItems:'center',gap:6}]} key={r.player}>
+          <Text style={{fontSize:25}}>{['🥇','🥈','🥉'][r.pos-1]}</Text>
+          <Text style={s.label} numberOfLines={1} adjustsFontSizeToFit>{r.player===me?'Tu':r.name}</Text>
+          <LinearGradient colors={r.pos===1?['#89531C','#3B211E']:['#46353D','#2B202A']} style={{height:96-16*r.pos,width:'100%',borderTopLeftRadius:10,borderTopRightRadius:10,alignItems:'center',paddingTop:9}}>
+            <Text style={a.gold}>{r.score} gol</Text>
+          </LinearGradient>
+        </View>
+      })}
+    </View>}
     {!rows.length&&<Text style={a.sub}>La classifica si apre con i primi risultati.</Text>}
     {rows.map(r=><View key={r.player} style={[s.row,a.entry,r.player===me&&{backgroundColor:'#741528'}]}>
       <Text style={a.gold}>{r.pos}°</Text><Text style={[s.label,s.flex]} numberOfLines={1}>{r.player===me?'Tu':r.name}</Text>

@@ -713,6 +713,11 @@ test('Reject predictions, benches, duplicate players, wrong matches and ambiguou
   const game=offline.matches.find(g=>g.id==='d-2026-16');
   const post={date:'2026-12-13',link:'https://calciowebpuglia.it/2026/12/13/668297',
     content:{rendered:'<p>Nardò 0-2 Nocerina</p><p>NOCERINA (4-3-3): De Lorenzo; Russo, Brunetti, Sparandeo, Cecchi (1&#8217; st Petrucci); Romano, Scafetta, Di Nolfo (19’ s.t. Stefanelli); Edera, Vitelli, Renelus. A disposizione: Magalotti.</p>'}};
+  const official={...post,link:post.link+'/formazioni-ufficiali',content:{rendered:post.content.rendered.replace(/\([^)]*\)/g,'')}};
+  for(const status of ['live','scheduled']){
+    assert.equal(readReport(post,{...game,status},offline.players),undefined);
+    assert.equal(resolveLineup(readReport(official,{...game,status},offline.players),offline.players).participants.length,11);
+  }
   const report=readReport(post,game,offline.players);
   assert.deepEqual(report.subs.map(p=>p.minute),[46,64]);
   const group=resolveLineup(report,offline.players);

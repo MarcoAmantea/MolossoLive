@@ -63,7 +63,12 @@ export default function Live() {
         {game ? <Matchday key={game.id} game={game} now={now} onZero={kickoff}
           expanded={panel==='report'} onToggle={()=>setPanel(panel==='report'?null:'report')}/> :
           <Text style={s.body}>In attesa del prossimo incontro.</Text>}
-        {game?.status==='live'&&panel==='report'&&<Commentary key={game.id} game={game}/>}
+        {game?.status==='live'&&panel==='report'&&<>
+          <Pressable style={l.calendar} accessibilityRole="button" onPress={()=>router.push({pathname:'/partita',params:{id:game.id}})}>
+           <Text style={[s.label,s.gold]}>Formazione e voto in diretta  ›</Text>
+          </Pressable>
+          <Commentary key={game.id} game={game}/>
+        </>}
         {local && <Text style={l.note}>{previousMatches?'Connessione assente · Ultimo risultato disponibile':cached}</Text>}
         {!playing && <RadioCard streams={streams} onListen={listen}/>}
         {!!error && <Pressable onPress={refresh} accessibilityRole="button"><Text style={s.gold}>{error}</Text></Pressable>}

@@ -25,7 +25,8 @@ function configureClient() {
     return createClient(parsed.origin, key, {
       auth: {
         ...(Platform.OS !== 'web' ? { storage: AsyncStorage } : {}),
-        autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock,
+        autoRefreshToken: true, persistSession: true, ...(process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'?{flowType:'pkce' as const}:{}),
+        detectSessionInUrl: Platform.OS==='web' && process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1', lock: processLock,
       },
     });
   } catch {

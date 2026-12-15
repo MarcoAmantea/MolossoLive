@@ -1,3 +1,4 @@
+import {useFan} from './fan';
 import { useCallback, useId, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -8,6 +9,7 @@ import { personalTotals, summarize, type Ballot, type RatingTotal, type Summary 
 export type Recap = { summary: Summary; personal: boolean };
 
 export function useRatings(matchId: string, roster: Player[], local: boolean) {
+  const {change:refreshFan}=useFan();
   const instance = useId();
   const [submitted,setSubmitted] = useState<Ballot>({});
   const [changes,setChanges] = useState<Ballot>({});
@@ -94,6 +96,7 @@ export function useRatings(matchId: string, roster: Player[], local: boolean) {
     const payload = Object.fromEntries(dirty.map(row=>[row.player_id,row.rating_sum]));
     try {
       await submitRatings(matchId,payload);
+      void refreshFan();
       revision.current++;
       setSubmitted(prev=>({...prev,...payload}));
       setChanges({});

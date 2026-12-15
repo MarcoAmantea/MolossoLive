@@ -1,7 +1,8 @@
+import {Avatar,useFan,grade} from '@/lib/fan';
 import { CreatorSignature } from './CreatorSignature';
 import { TeamBadge } from '../TeamBadge';
 import { useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
@@ -13,7 +14,6 @@ import { awaitingKickoff, matchClock, isClub, remaining } from '@/lib/matchday';
 import type { Match } from '@/services/club';
 import { StadiumLights } from './StadiumLights';
 
-const crest = require('../../assets/images/crest.png');
 export function Pulse({ children }: PropsWithChildren) {
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -37,11 +37,14 @@ export function Pulse({ children }: PropsWithChildren) {
 
 export function LiveHeader({ live }: { live: boolean }) {
   const {width}=useWindowDimensions();
+  const {info}=useFan();
   const state=useSyncExternalStore(watchAlertStatus,getAlertStatus,getAlertStatus);
   const Icon=state==='off'||state==='denied'||state==='later'?BellOff:Bell;
   return <View style={{gap:12}}>
     <View style={h.row}>
-      <Image source={crest} accessibilityLabel="MolossoLive" style={{width:42,height:48}} resizeMode="contain" />
+      <Pressable onPress={()=>router.push('/profilo')} accessibilityRole="button" accessibilityLabel="Tessera del tifoso">
+        <Avatar value={info?.avatar}/><Text style={{position:'absolute',bottom:-4,right:-4,fontSize:10,fontWeight:'900',color:'#270E16',backgroundColor:'#FFCF80',paddingHorizontal:4,borderRadius:6}}>{info?grade(info.xp).level:'+'}</Text>
+      </Pressable>
       <CreatorSignature live={live} width={width}/>
       {live && <Pulse><View style={h.badge}><View style={h.dot}/><Text style={h.badgeText}>LIVE</Text></View></Pulse>}
       <Pressable onPress={()=>router.push('/impostazioni')} accessibilityRole="button"

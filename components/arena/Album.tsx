@@ -1,3 +1,4 @@
+import {Tilt} from './Tilt';
 import { useRef,useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -83,7 +84,7 @@ export function Album(props:ArenaProps){
     </View>
     {market?<Exchange {...props}/>:selected?<View style={[a.panel,{alignItems:'center'}]}>
       <Pressable onPress={()=>select(0)} accessibilityLabel="Chiudi figurina" style={[a.chip,{alignSelf:'flex-end'}]}><X color="white" size={19}/></Pressable>
-      <View style={{width:'80%',maxWidth:245}}><Sticker id={selected} large count={data.cards[selected]??0}/></View>
+      <View style={{width:'80%',maxWidth:245}}><Tilt enabled={selected>20&&!!data.cards[selected]}><Sticker id={selected} large count={data.cards[selected]??0}/></Tilt></View>
       <Text style={a.gold}>{cards[selected-1]?.[1]}</Text>
       <Text style={a.sub}>{data.cards[selected]?'Copie in album · '+data.cards[selected]:'Da collezionare'}</Text>
       <Action onPress={()=>select(0)} secondary>Torna alla raccolta</Action>

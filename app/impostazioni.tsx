@@ -1,3 +1,4 @@
+import {GoalToggle} from '@/components/live/GoalShow';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -73,6 +74,7 @@ export default function Notifications(){
             </View>)}</View>
           {i===1&&<Text style={s.meta}>Ricevi nickname e messaggio degli altri tifosi quando non sei nel Bar. L’anteprima può comparire sullo schermo bloccato.</Text>}
         </View>)}
+        <GoalToggle/>
       </ScrollView>
     </SafeAreaView>
   </LinearGradient>

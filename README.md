@@ -47,7 +47,18 @@ In **Curva → Foto Matchday → Condividi il logo MolossoLive** si può condivi
 
 All'avvio a freddo lo stemma nativo prosegue nella schermata di benvenuto con la fotografia serale dello stadio San Francesco. Si può toccare per entrare subito. L'invito alle notifiche attende la chiusura dell'introduzione.
 
+## Tessera e profilo
+
+Tocca lo stemma in alto a sinistra nella scheda Live. Scegli un avatar oppure una fotografia. L’app ritaglia una copia quadrata di 112 pixel e la invia come JPEG al salvataggio. Gli altri partecipanti al Bar possono vedere l’avatar. La città è facoltativa e puoi rimuoverla con la × e un nuovo salvataggio. La mappa pubblica solo i totali per città, anche quando il totale è uno. Non usa GPS. La selezione comprende centri italiani e una selezione internazionale. I dati sono un estratto di [SimpleMaps World Cities](https://simplemaps.com/data/world-cities) tramite world-cities-json su una base [Natural Earth](https://www.naturalearthdata.com/) da world-atlas.
+
+La numerazione è un identificatore interno all’app e può avere salti. Ogni 100 XP sali di un livello. I gradi cambiano ai livelli 1, 5, 10, 20, 30 e 50. I progressi includono le giocate e le pagelle già presenti sulla stessa identità. Il backend conta i giocatori votati per partita come un’unica pagella. Scrivere in chat non assegna punti.
+
+Leggi [Configurazione del recupero Google](ACCESSO-GOOGLE.md) prima di attivare il pulsante. Fino a quel momento l’accesso è anonimo e la rimozione dell’app o dei dati del browser può far perdere l’accesso alla tessera.
+
 ## Arena Rossonera
+
+Le sfide cambiano a mezzanotte italiana. Completa tre attività fra Memory, Indovina il Molosso, domanda del giorno, quiz, cinque rigori e apertura del pacchetto quotidiano. Tocca **Ritira le figurine** per aggiungere tre carte all’album. Il database rende l’operazione ripetibile senza duplicare i premi. Il completamento dei minigiochi e del quiz è dichiarato dal client, quindi i premi sono solo ludici. Il Museo mostra gli anniversari documentati il 1° febbraio, il 23 aprile, il 18 giugno e il 1° novembre.
+
 
 La quinta scheda mantiene la rotta `/museo`. I giochi online usano la sessione anonima di Supabase del Bar. Senza connessione restano disponibili allenamento ai rigori, quiz e cronologia locale. I collegamenti alle fonti richiedono internet.
 
@@ -75,7 +86,16 @@ In **Live**, la riga **Radiocronaca** mostra solo “Offline” senza collegamen
 
 Per il solo audio serve un flusso HTTPS separato fornito dall’emittente. Se disponibile, configura `EXPO_PUBLIC_NOCERINALIVE_AUDIO_URL` o `EXPO_PUBLIC_FORZANOCERINA_AUDIO_URL` con l’URL pubblico del flusso, senza credenziali, prima della build. L’app lo propone durante le radiocronache confermate e permette di passare a YouTube. Lascia vuota la variabile se la fonte trasmette solo su YouTube. Il lettore rispetta le [regole di riproduzione di YouTube](https://developers.google.com/youtube/terms/developer-policies) e i [requisiti per i player incorporati](https://developers.google.com/youtube/terms/required-minimum-functionality).
 
+## Giorno della partita
+
+Durante la diretta tocca Matchday e apri **Formazione e voto in diretta**. La formazione viene mostrata quando è disponibile un tabellino esplicitamente ufficiale e sono riconoscibili undici titolari. In attesa delle conferme il sondaggio usa la rosa della stagione. Puoi cambiare voto durante la partita. I conteggi vengono riletti ogni 20 secondi. Il sondaggio è separato dalle pagelle. Dal calendario apri una partita conclusa per salvare o condividere la grafica finale.
+
+Dalla campanella di Live puoi disattivare l’esultanza in primo piano. Il punteggio iniziale non attiva effetti. Un gol successivo della Nocerina attiva un breve boato, la vibrazione dove disponibile e i coriandoli se il dispositivo consente le animazioni.
+
 ## Bar del Molosso
+
+Scorri verso destra per rispondere. Il doppio tocco aggiunge o rimuove 🔥. Premi a lungo o usa i tre puntini per scegliere una reazione, menzionare, segnalare, bloccare o sfidare. La campanella del Bar consente di silenziare i suoi avvisi per una o otto ore o fino alla riattivazione. Da lì puoi sbloccare gli utenti. Il blocco nasconde i loro messaggi a chi lo ha impostato e ne interrompe gli avvisi. La chat resta uno spazio comune. Il punto dorato segnala nuovi messaggi dalla precedente visita.
+
 
 La chat si apre dall’intestazione Live. Al primo ingresso scegli nickname e settore. La matita permette di cambiarli in seguito. AsyncStorage conserva il profilo sul dispositivo. I messaggi già pubblicati mantengono il nickname e il settore utilizzati all’invio. Il settore è una preferenza dichiarata dal tifoso.
 

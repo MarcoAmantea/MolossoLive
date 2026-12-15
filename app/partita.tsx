@@ -1,3 +1,4 @@
+import {Field,ResultPrint} from '@/components/live/MatchExtras';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,7 +30,7 @@ export default function Partita(){
     const remote=supabase?await matchById(id).catch(()=>undefined):undefined;
     const g=remote??offline.matches.find(g=>g.id===id) as Match|undefined;
     if(!active||request!==version)return;
-    const team=g?.status==='finished'&&remote?await players().catch(()=>[]):[];
+    const team=g&&remote?await players().catch(()=>[]):[];
     if(!active||request!==version)return;
     const available=g?seasonRoster(g,team):[];
     if((hasRemote&&!remote)||(onlineBallot&&g?.status==='finished'&&!available.length)){
@@ -38,7 +39,7 @@ export default function Partita(){
     }
     hasRemote=!!remote;
     onlineBallot=available.length>0;
-    setLocal(!remote||g?.status==='finished'&&!available.length);
+    setLocal(!remote||!available.length);
     setRoster(available.length?available:g?seasonRoster(g,offline.players):[]);
     setGame(g);setError(g?'':'Partita non trovata.');
    }catch{if(active)setError('Connessione non disponibile. Riprova tra poco.')}
@@ -64,6 +65,8 @@ export default function Partita(){
       : game ? <View style={s.card}><Text style={s.title}>{game.competition}</Text><Score game={game}/>
         {(game.status==='live'||Date.parse(game.kickoff)<=now)&&<Text style={s.gold}>{matchClock(game,now)}</Text>}</View>
       : !error&&<Text style={s.meta}>Caricamento…</Text>}
+    {game?.status==='finished'&&<ResultPrint game={game}/>}
+    {game&&game.status!=='finished'&&<Field key={game.id} game={game} roster={roster} local={local}/>}
     {game?.status==='live'&&<Commentary game={game}/>}
     {local&&game?.status!=='finished'&&<Text style={s.meta}>{cached}</Text>}
     {!!error&&<Text accessibilityRole="alert" style={s.gold}>{error}</Text>}

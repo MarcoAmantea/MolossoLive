@@ -25,7 +25,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -341,5 +341,45 @@ try{
  for(const db of [a,b])assert.deepEqual((await play(db,'state')).cards,{'1':1,'2':1});
  await assert.rejects(play(a,'offer',{give:1,want:3}),/arena_duplicate/);
  console.log('Arena: time gates, concurrent packs and shots, scores, duels, chat medals and exchanges OK');
+ const fan=async(db,act,args={})=>(await db.query("select supporter($1,$2) as f",[act,args])).rows[0].f;
+ await q("set role anon");await denied("select supporter('state')");
+ await session(a,user);await denied("select * from private.tessere");
+ const f=await fan(a,'save',{nickname:'Sud1910',badge:'Curva Sud',city:'12345',avatar:'🔥'});
+ assert.equal(f.player,initial.me);assert.ok(f.xp>0);
+ assert.deepEqual(await fan(b,'map'),{'12345':1});
+ await fan(a,'save',{nickname:'Sud1910',badge:'Curva Sud',city:null});
+ assert.deepEqual(await fan(b,'map'),{});
+ await assert.rejects(fan(b,'bonus',{day}),/invalid_mission/);
+ for(const task of ['today','memory','guess','memory'])await fan(b,'complete',{task,day});
+ const won=await fan(b,'bonus',{day});assert.equal(won.bonus.length,3);
+ assert.deepEqual(await fan(b,'bonus',{day}),won);
+ const id=await scalar('select id from chat_messages where author_id=chat_identity() order by created_at desc limit 1');
+ assert.deepEqual((await fan(b,'react',{id,emoji:'🔥'})).reactions,{'🔥':1});
+ assert.deepEqual((await fan(b,'react',{id,emoji:'🔥'})).reactions,{});
+ assert.equal((await fan(b,'reply',{id,nickname:'Secondo',badge:'Tribuna',message:'Forza!'})).reply_id,id);
+ assert.equal((await fan(b,'block',{other:f.player})).ignored[f.player],'Sud1910');
+ await assert.rejects(fan(b,'react',{id,emoji:'👏'}),/missing/);
+ assert.deepEqual((await fan(b,'unblock',{other:f.player})).ignored,{});
+ assert.ok((await fan(b,'mute',{hours:1})).muted_until);
+ assert.equal((await fan(b,'mute',{hours:0})).muted_until,null);
+ console.log('Tessere, privacy, reazioni, blocchi e missioni OK');
+ await q('reset role;update private.chat_members set last_sent=null');
+ await q("insert into public.matches(id,kickoff,home,away,competition,status,home_score,away_score,observed_at) values('poll-test',now(),'Nocerina','Ospiti','Coppa','live',0,0,now())");
+ const choice=await scalar("insert into players(season,name,role) values(extract(year from (now() at time zone 'UTC')-interval '6 months'),'MVP','Test') returning id");
+ await session(a,user);
+ assert.equal((await fan(a,'vote',{game:'poll-test',choice})).mine,choice);
+ assert.equal((await fan(a,'vote',{game:'poll-test',choice})).votes[choice],1);
+ assert.equal((await fan(b,'poll',{game:'poll-test'})).mine,null);
+ await q("reset role;update public.matches set status='finished' where id='poll-test'");
+ await session(a,user);await assert.rejects(fan(a,'vote',{game:'poll-test',choice}),/poll_closed/);
+ assert.equal((await fan(b,'roster',{ids:[f.player]}))[f.player].xp,f.xp);
+ for(const act of ['mute','block','unblock']){
+   await fan(a,act,{other:peer.me,hours:8});
+   await q("reset role;update private.chat_members set last_sent=null");
+   await b.query(post);
+   assert.equal(await scalar("select count(*)::int from private.alert_queue where kind='chat' and state='pending'"),act==='unblock'?1:0);
+   await session(a,user);if(act==='mute')await fan(a,'mute',{hours:0});
+ }
+ console.log('Sondaggio live e filtro notifiche Bar OK');
  console.log('Cron SQL OK (mock Vault, cron and net)');
 }finally{await Promise.allSettled([a.end(),b.end()]);await db.stop()}

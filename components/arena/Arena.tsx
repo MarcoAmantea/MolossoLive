@@ -1,3 +1,5 @@
+import {Daily,DailyLink} from './Daily';
+import {useFan} from '@/lib/fan';
 import { useState,useRef,useCallback,type ReactNode } from 'react';
 import { ActivityIndicator,AppState,Image,Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -14,11 +16,12 @@ import { Penalties } from './Penalties';
 import { Ball } from './Pitch';
 import { Album,Pack } from './Album';
 
-const titles={rigori:'Rigori al San Francesco',pick:'Pronostici',album:'Album rossonero',quiz:'Quiz',history:'Museo'};
+const titles={daily:'Sfide del giorno',rigori:'Rigori al San Francesco',pick:'Pronostici',album:'Album rossonero',quiz:'Quiz',history:'Museo'};
 type Game=keyof typeof titles;
 
 export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
   const {width}=useWindowDimensions();
+  const {change}=useFan();
   const narrow=width<370;
   const [game,open]=useState<Game>();
   const [data,set]=useState<ArenaState>();
@@ -32,7 +35,7 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
     if(!quiet){working(true);tell('')}
     try{
       const next=await arena(action,args);
-      if(token===seq.current){set(next);status(true)}
+      if(token===seq.current){set(next);status(true);if(!quiet||action!=="state")void change()}
       return next;
     }catch(e){
       if(token===seq.current){
@@ -45,7 +48,7 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
     }finally{
       if(token===seq.current){writing.current=false;working(false)}
     }
-  },[]);
+  },[change]);
   useFocusEffect(useCallback(()=>{
     void run('state');
     const sub=AppState.addEventListener('change',next=>{if(next==='active')void run('state',undefined,true)});
@@ -55,10 +58,11 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
   function record(day:string,number:number,shot:Shot){
     set(old=>old?.day===day&&old.shots.length===number-1?{...old,shots:[...old.shots,shot]}:old);
     void run('state',undefined,true);
+    if(number===5)void change();
   }
   function launch(next?:Game){
-    tell('');open(next);
-    if(next!=='quiz'&&next!=='history')void run('state',undefined,online!==undefined);
+    tell('');open(next);if(!next||next==='daily')void change();
+    if(next==='pick'||next==='album'||next==='rigori')void run('state',undefined,online!==undefined);
   }
   const invites=data?.duels.filter(d=>d.incoming&&!d.accepted).length??0;
   const remote=game==='pick'||game==='album'||game==='rigori';
@@ -99,6 +103,7 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
         </LinearGradient>
       </Pressable>
     </View>
+    <DailyLink open={()=>launch('daily')}/>
     {(['quiz','history'] as const).map((id,i)=>{
       const Icon=i?Landmark:Trophy;
       return <Pressable key={id} onPress={()=>launch(id)} accessibilityRole="button" style={[s.row,c.link,narrow&&{paddingHorizontal:10,gap:6}]}>
@@ -122,7 +127,7 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
           </View>
           {!!error&&<Text accessibilityRole="alert" style={a.gold}>{error}</Text>}
           {game==='rigori'&&online===undefined?<ActivityIndicator color={gold}/>:game==='rigori'?<Penalties busy={busy} data={online?data:undefined} run={run} record={record}/>:<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{gap:14,paddingBottom:24}}>
-            {game==='quiz'?quiz:game==='history'?history:online&&props?
+            {game==='daily'?<Daily reload={()=>void run('state',undefined,true)}/>:game==='quiz'?quiz:game==='history'?history:online&&props?
               game==='pick'?<Predictions key={props.data.match?.id} {...props}/>:<Album {...props}/>:busy?<ActivityIndicator color={gold}/>:<View style={a.panel}>
                 <Text style={s.body}>Per giocare qui serve una connessione. Puoi allenarti ai rigori anche offline.</Text>
                 <Action onPress={()=>void run('state')}>Riprova</Action>

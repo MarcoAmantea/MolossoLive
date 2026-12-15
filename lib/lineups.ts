@@ -59,9 +59,11 @@ const plain=(html:string)=>html.replace(/<[^>]*>/g,' ').replace(/&#(\d+);/g,(_,n
 export function readReport(post:Post,game:Match,roster:Player[]):Report|undefined {
   const day=Date.parse(game.kickoff.slice(0,10));
   const delay=Date.parse(post.date.slice(0,10))-day;
-  if(game.status!=='finished'||!Number.isFinite(delay)||delay<0||delay>2*86400000||
+  const official=/(?:formazion[ei]|undici)[-_ ]ufficial[ei]/i.test(post.link+' '+plain(post.content.rendered).slice(0,480));
+  if((game.status!=='finished'&&(!official||delay!==0))||!Number.isFinite(delay)||delay<0||delay>2*86400000||
     /probabil|convocat|pronostic|anteprima|pre-partita|pagelle/i.test(post.link))return;
   const body=plain(post.content.rendered);
+  if(game.status!=='finished'&&/probabil[ei] formazion|ipotetico undici/i.test(body))return;
   const opponent=key(/nocerina/i.test(game.home)?game.away:game.home);
   const section=/\bnocerina\s*(?:\([\d -]+\))?\s*[:–—-]\s*/ig;
   for(const match of body.matchAll(section)){
@@ -92,7 +94,7 @@ export function readReport(post:Post,game:Match,roster:Player[]):Report|undefine
       }
       lines.push(row);
     }
-    if(!valid || !subs.length)continue;
+    if(!valid || (!subs.length&&game.status==='finished'))continue;
     let rows=lines;
     if(lines.length<4){
       const names=lines.flat();

@@ -1,3 +1,6 @@
+import {GoalShow} from '@/components/live/GoalShow';
+import { ClubProvider } from '@/components/Stadium';
+import { FanProvider } from '@/lib/fan';
 import { NotificationInvite } from '@/components/NotificationInvite';
 import 'react-native-reanimated';
 import { useCallback, useState } from 'react';
@@ -18,7 +21,7 @@ export default function RootLayout() {
   useGoalAlerts();
   return (
     <KeyboardProvider preload={false}>
-      <BarPresence>
+      <FanProvider><ClubProvider><BarPresence>
         <StatusBar style="light" />
         <Stack screenOptions={{
           headerShown: false,
@@ -26,11 +29,13 @@ export default function RootLayout() {
         }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="partita" />
+          <Stack.Screen name="profilo" />
           <Stack.Screen name="impostazioni" options={{presentation:'modal',title:'Notifiche'}} />
           <Stack.Screen name="chat" options={{presentation:'modal',title:'Bar del Molosso'}} />
         </Stack>
+        <GoalShow/>
         {opening?<Welcome finish={enter}/>:<NotificationInvite/>}
-      </BarPresence>
+      </BarPresence></ClubProvider></FanProvider>
     </KeyboardProvider>
   );
 }

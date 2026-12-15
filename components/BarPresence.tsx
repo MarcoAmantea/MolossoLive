@@ -1,15 +1,16 @@
-import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
+import { createContext, useContext, useEffect, useState, useRef, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { presenceCount } from '@/lib/chat';
 
 const BarContext = createContext<{
-  count:number|null; active:boolean; setMember:(id:string|null)=>void;
-}>({count:null,active:false,setMember:()=>{}});
+  typing:string[];signal:()=>void;count:number|null; active:boolean; setMember:(id:string|null)=>void;
+}>({typing:[],signal:()=>{},count:null,active:false,setMember:()=>{}});
 export const useBar = ()=>useContext(BarContext);
 
 export function BarPresence({children}:PropsWithChildren) {
+  const [typing,show]=useState<string[]>([]),last=useRef(0);
   const [active,setActive]=useState(AppState.currentState!=='background');
   const [member,setMember]=useState<string|null>(null);
   const [connection,connect]=useState<{channel:RealtimeChannel}>();
@@ -29,14 +30,23 @@ export function BarPresence({children}:PropsWithChildren) {
     const sync=()=>{
       if(alive) setCount(presenceCount(channel.presenceState<{member:string}>()));
     };
-    channel.on('presence',{event:'sync'},sync).subscribe(status=>{
+    const writers=new Map<string,number>();
+    function expire(){
+      const now=Date.now();
+      for(const [id,until] of writers)if(until<now)writers.delete(id);
+      if(alive)show([...writers.keys()]);
+    }
+    const timer=setInterval(()=>{if(writers.size)expire()},1000);
+    channel.on('broadcast',{event:'typing'},({payload})=>{
+      if(typeof payload?.id==='string'&&payload.id.length<=36&&writers.size<100){writers.set(payload.id,Date.now()+3200);expire()}
+    }).on('presence',{event:'sync'},sync).subscribe(status=>{
       if(!alive) return;
       if(status==='SUBSCRIBED') connect({channel});
       else {connect(undefined);setCount(null)}
     });
     return ()=>{
       alive=false;
-      void db.removeChannel(channel);
+      clearInterval(timer);void db.removeChannel(channel);
     };
   },[]);
 
@@ -57,7 +67,12 @@ export function BarPresence({children}:PropsWithChildren) {
     };
   },[active,member,connection]);
 
-  return <BarContext.Provider value={{active,count,setMember}}>{children}</BarContext.Provider>;
+  function signal(){
+    if(!active||!member||!connection||last.current>Date.now()-1600)return;
+    last.current=Date.now();
+    void connection.channel.send({type:'broadcast',event:'typing',payload:{id:member}}).catch(()=>{});
+  }
+  return <BarContext.Provider value={{typing,signal,active,count,setMember}}>{children}</BarContext.Provider>;
 }
 
 export function Online() {

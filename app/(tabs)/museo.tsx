@@ -1,3 +1,5 @@
+import {useEffect} from 'react';
+import {todayRome,useFan} from '@/lib/fan';
 import { useReducer, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,6 +14,8 @@ function Quiz() {
   const [round,dispatch] = useReducer(quizReducer,undefined,newQuiz);
   const {index,choice,score}=round;
   const question = questionAt(round);
+  const {change}=useFan();
+  useEffect(()=>{if(!question)void change('complete',{task:'quiz',day:todayRome()})},[!!question,change]);
   const answered = choice!==null;
   const [failed,setFailed]=useState(false);
   return <LinearGradient colors={['#361117','#1B1316','#151314']} style={[s.card,c.quiz]}>
@@ -100,6 +104,7 @@ function Chapter({event,reverse}:{event:typeof milestones[number];reverse:boolea
 
 export default function Museo() {
   return <Arena quiz={<Quiz/>} history={<>
+    <Anniversary/>
     <View style={c.heading}>
       <Text style={c.kicker}>ARCHIVIO ROSSONERO</Text>
       <Text style={[s.title,c.center]} accessibilityRole="header">Dal 1910 a oggi</Text>
@@ -141,3 +146,19 @@ const c=StyleSheet.create({
   openCard:{backgroundColor:'#37221A',borderColor:'#B78339'},
   detail:{backgroundColor:'#191618',borderColor:'#6C4A32'},
 });
+function Anniversary(){
+  const item=[
+    ['02-01',1910,'https://www.nocerina.it/storia/'],
+    ['11-01',1914,'https://www.nocerina.it/storia/'],
+    ['06-18',1978,'https://www.legapro.it/gemellaggio-tifosi-nocerina-catanzaro/'],
+    ['04-23',2011,'https://www.legapro.it/la-nocerina-espugna-foggia-e-torna-in-b/']
+  ] as const;
+  const found=item.find(e=>e[0]===todayRome().slice(5));
+  const m=milestones.find(m=>m.year===found?.[1]);
+  if(!m||!found)return null;
+  return <Pressable style={s.card} accessibilityRole="link" onPress={()=>void Browser.openBrowserAsync(found[2])}>
+    <Text style={c.kicker}>ACCADDE OGGI  ·  {m.year}</Text>
+    <Text style={s.title}>{m.title}</Text>
+    <Text style={s.body}>{m.text}</Text><Text style={s.gold}>Leggi la fonte ↗</Text>
+  </Pressable>
+}

@@ -66,7 +66,7 @@ export function RatingPitch({lineup,values,open,disabled}:Props) {
     const vote=values[player.id];
     const small=columns>=5 || compact;
     return <Pressable key={player.id} disabled={disabled} onPress={()=>open(player)} accessibilityRole="button"
-      accessibilityLabel={'Vota '+player.name+(sub?', entrato per '+sub.out.name:'')+(vote?', voto '+displayRating(vote):'')}
+      accessibilityLabel={(disabled?'':'Vota ')+player.name+(sub?', entrato per '+sub.out.name:'')+(vote?', voto '+displayRating(vote):'')}
       style={({pressed})=>[p.player,pressed&&{opacity:.72,transform:[{scale:.95}]}]}>
       <View>
         {sub?<Kit size={small?38:46} keeper={player.role==='Portiere'}/>:<Footballer small={small} keeper={player.role==='Portiere'}/>} 

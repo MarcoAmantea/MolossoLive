@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radio, Clapperboard, ClipboardList, Megaphone, Gamepad2 } from 'lucide-react-native';
-import { ClubProvider } from '@/components/Stadium';
 import { barHeight, barGap } from '@/components/TabPage';
 import { colors } from '@/constants/theme';
 
@@ -32,7 +31,6 @@ export default function TabLayout() {
   const { width } = useWindowDimensions();
   const margin = Math.max(width < 360 ? 8 : 16, (width - 520) / 2, left, right);
   return (
-    <ClubProvider>
       <Tabs initialRouteName="index" backBehavior="history" safeAreaInsets={{ bottom: 0 }}
         screenOptions={{
           headerShown: false, tabBarHideOnKeyboard: true, tabBarLabelPosition: 'below-icon',
@@ -55,7 +53,6 @@ export default function TabLayout() {
           }} />
         ))}
       </Tabs>
-    </ClubProvider>
   );
 }
 

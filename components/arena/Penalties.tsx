@@ -137,7 +137,7 @@ export function Penalties({data,busy,run,record}:Props){
     </ScrollView>}
   </View>;
 }
-function Celebration(){
+export function Celebration(){
   const fall=useRef(new Animated.Value(0)).current;
   useEffect(()=>{
     const animation=Animated.timing(fall,{toValue:1,duration:1080,easing:Easing.linear,useNativeDriver:true});

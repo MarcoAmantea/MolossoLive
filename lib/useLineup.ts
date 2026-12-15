@@ -6,7 +6,7 @@ import type { Match, Player } from '@/services/club';
 import { readReport, resolveLineup, type Post, type Report } from './lineups';
 
 const archive:Record<string,Report> = archived;
-const feeds=['https://www.nocerinalive.it','https://calciowebpuglia.it'];
+const feeds=['https://www.forzanocerina.it','https://www.nocerinalive.it','https://calciowebpuglia.it'];
 
 async function search(host:string,game:Match,roster:Player[],signal:AbortSignal) {
   const day=game.kickoff.slice(0,10);
@@ -24,7 +24,7 @@ async function search(host:string,game:Match,roster:Player[],signal:AbortSignal)
 }
 
 export function useLineup(game:Match,roster:Player[],local:boolean) {
-  const cacheKey='lineup.v1.'+game.id;
+  const cacheKey=game.status!=='finished'?'starting.v1.'+game.id:'lineup.v1.'+game.id;
   const [report,setReport]=useState<Report|undefined>(archive[game.id]);
   const [loading,setLoading]=useState(!report);
   const [retry,setRetry]=useState(0);
@@ -47,7 +47,7 @@ export function useLineup(game:Match,roster:Player[],local:boolean) {
             if(resolveLineup(parsed,roster)){setReport(parsed);return}
           } catch { /* Re-fetch invalid cache entries. */ }
         }
-        if(local)return;
+        if(local||game.status==='scheduled'&&Date.parse(game.kickoff)-Date.now()>4*3600000)return;
         const results=await Promise.all(feeds.map(host=>search(host,game,roster,controller.signal).catch(()=>undefined)));
         const best=results.filter((r):r is Report=>!!r).sort((a,b)=>b.subs.length-a.subs.length)[0];
         if(active && best){
