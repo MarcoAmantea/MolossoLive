@@ -1,3 +1,4 @@
+import {BarAdmin,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {Image,Animated as Motion,PanResponder} from 'react-native';
 import {useRef} from 'react';
 import {Ellipsis,BellOff} from 'lucide-react-native';
@@ -71,8 +72,8 @@ function Nickname({profile,close,save}:{profile:Profile|null;close:()=>void;save
 
 type Person={avatar?:string;xp:number};
 const emojis=['🔴','⚫','🐶','🔥','😂','👏','😡'];
-function Bubble({item,mine,parent,person,reply,menu,react,mentioned}:{
- item:ChatMessage;mine:boolean;parent?:ChatMessage;person?:Person;reply:()=>void;menu:()=>void;react:(emoji:string)=>void;mentioned:boolean;
+function Bubble({item,mine,owner,parent,person,reply,menu,react,mentioned}:{
+ item:ChatMessage;mine:boolean;owner:boolean;parent?:ChatMessage;person?:Person;reply:()=>void;menu:()=>void;react:(emoji:string)=>void;mentioned:boolean;
 }){
  const last=useRef(0),x=useRef(new Motion.Value(0)).current;
  const reset=()=>Motion.spring(x,{toValue:0,useNativeDriver:false}).start();
@@ -85,7 +86,7 @@ function Bubble({item,mine,parent,person,reply,menu,react,mentioned}:{
  const time=new Date(item.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
  return <Motion.View {...swipe.panHandlers} style={{transform:[{translateX:x}],flexDirection:mine?'row-reverse':'row',alignItems:'flex-end',gap:7}}>
    {!mine&&<Avatar size={32} value={person?.avatar||['🐶','⚽','🔥'][item.author_id.charCodeAt(item.author_id.length-1)%3]}/>}
-   <Pressable accessibilityRole="button" accessibilityLabel={'Messaggio di '+item.nickname+' · '+item.message} accessibilityHint="Tieni premuto per le azioni" style={{maxWidth:'86%'}}
+   <Pressable accessibilityRole="button" accessibilityLabel={'Messaggio di '+item.nickname+(owner?' · Proprietario · Super admin':'')+' · '+item.message} accessibilityHint="Tieni premuto per le azioni" style={{maxWidth:'86%'}}
     onLongPress={menu} onPress={()=>{const now=Date.now();if(now-last.current<320){react('🔥');last.current=0}else last.current=now}}>
     <LinearGradient colors={mine?['#D6193B','#92112C']:['#302932','#211D25']} start={{x:0,y:0}} end={{x:1,y:1}} style={[c.bubble,mine?c.own:c.other,mentioned&&{borderWidth:1,borderColor:'#FFD180'}]}>
       <View style={[s.row,{flexWrap:'wrap',gap:5}]}>
@@ -94,6 +95,7 @@ function Bubble({item,mine,parent,person,reply,menu,react,mentioned}:{
        {!!person&&<Text style={c.small}>Lv {grade(person.xp).level}</Text>}
        {!!item.arena_badge&&<Text style={a.gold}>★ {item.arena_badge}</Text>}
       </View>
+      {owner&&<OwnerBadge/>}
       {!!item.reply_id&&<View style={c.quote}><Text numberOfLines={2} style={a.sub}>{parent?parent.nickname+'  ·  '+parent.message:'Messaggio non disponibile'}</Text></View>}
       <Text style={c.message}>{item.message}</Text>
       <View style={[s.row,{justifyContent:'flex-end',gap:7,flexWrap:'wrap'}]}>
@@ -125,6 +127,7 @@ export default function Chat() {
   const [draft,setDraft]=useState('');
   const [flag,setFlag]=useState<string>();
   const chat=useChat(profile);
+  const role=useBarRole(chat.me);
   const {info,change,error}=useFan(),{typing,signal,active}=useBar(),{data}=useClub();
   const [roster,people]=useState<Record<string,Person>>({}),[action,menu]=useState<ChatMessage>(),[reply,quote]=useState<ChatMessage>();
   const [settings,options]=useState(false),[hidden,ignore]=useState<Record<string,string>>({});
@@ -153,6 +156,7 @@ export default function Chat() {
   },[authors,info?.avatar,chat.me]);
 
   useEffect(()=>{if(reply&&!rows.some(m=>m.id===reply.id))quote(undefined)},[reply,rows]);
+  useEffect(()=>{if(action&&!rows.some(m=>m.id===action.id))menu(undefined)},[action,rows]);
   function respond(m:ChatMessage){quote(m);menu(undefined);setTimeout(()=>input.current?.focus(),140)}
   function doBlock(m:ChatMessage){
     if(supabase)void change('block',{other:m.author_id});
@@ -222,7 +226,7 @@ export default function Chat() {
           renderItem={({item,index})=><View style={{gap:8}}>
             {(!feed[index+1]||barDate(item.created_at)!==barDate(feed[index+1]!.created_at))&&<Text style={c.day}>{barDate(item.created_at)}</Text>}
             {item.author_id==='stadium'?<Text style={[c.day,a.gold]}>{item.message}</Text>:
-              <Bubble item={item} mine={item.author_id===chat.me} parent={rows.find(m=>m.id===item.reply_id)}
+              <Bubble item={item} owner={role?.owner===item.author_id} mine={item.author_id===chat.me} parent={rows.find(m=>m.id===item.reply_id)}
                person={roster[item.author_id]} reply={()=>respond(item)} menu={()=>{Keyboard.dismiss();menu(item)}}
                mentioned={!!profile&&item.message.includes('@'+profile.nickname)}
                react={emoji=>void chat.react(item,emoji)}/>}
@@ -263,8 +267,9 @@ export default function Chat() {
       </ScrollView>
     </Modal>}
     {settings&&<Modal transparent visible animationType="fade" onRequestClose={()=>options(false)}>
-      <ScrollView style={c.shade} contentContainerStyle={c.center}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={c.shade} contentContainerStyle={c.center}>
        <View style={c.box}>
+        {role?.can_manage&&<BarAdmin onCleared={chat.reconnect}/>}
         <Text style={a.heading}>Avvisi del Bar</Text>
         {supabase?<>{mute&&<Text style={a.gold}>{info?.muted_until?.startsWith('9999')?'Silenziati':'Silenziati fino alle '+new Date(info?.muted_until??'').toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</Text>}
         {[1,8,-1,...(mute?[0]:[])].map(h=><Action key={h} onPress={()=>doMute(h)} secondary={!!h}>{h===0?'Rimuovi silenzioso':h===-1?'Silenzia sempre':h===8?'Silenzia per 8 ore':'Silenzia per 1 ora'}</Action>)}</>:<Text style={a.sub}>Avvisi disponibili online</Text>}

@@ -94,6 +94,12 @@ Dalla campanella di Live puoi disattivare l’esultanza in primo piano. Il punte
 
 ## Bar del Molosso
 
+Live mostra l’invito alla chat, le presenze e un indicatore dei messaggi da leggere. Testi e nickname restano dentro il Bar.
+
+Il ruolo Proprietario · Super admin è assegnato dall’amministratore del database in `private.bar_owner` a un singolo account Supabase e alla sua identità Google verificata. Il server ricontrolla entrambi a ogni operazione. Nessun indirizzo email viene inviato ai tifosi.
+
+Dalla Tessera del tifoso o dalla campanella del Bar scegli **Gestisci il Bar**. Verifica il conteggio, digita `SVUOTA` e premi **Svuota chat**. L’eliminazione è definitiva per tutti e comprende messaggi nascosti, reazioni, segnalazioni e relativi avvisi in coda. Restano le tessere, i progressi e i nuovi messaggi inviati dopo il conteggio. Le notifiche già consegnate restano sui dispositivi. Una nuova anteprima sostituisce la precedente. La conferma è monouso e scade dopo cinque minuti.
+
 Scorri verso destra per rispondere. Il doppio tocco aggiunge o rimuove 🔥. Premi a lungo o usa i tre puntini per scegliere una reazione, menzionare, segnalare, bloccare o sfidare. La campanella del Bar consente di silenziare i suoi avvisi per una o otto ore o fino alla riattivazione. Da lì puoi sbloccare gli utenti. Il blocco nasconde i loro messaggi a chi lo ha impostato e ne interrompe gli avvisi. La chat resta uno spazio comune. Il punto dorato segnala nuovi messaggi dalla precedente visita.
 
 

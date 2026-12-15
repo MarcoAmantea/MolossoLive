@@ -1,3 +1,4 @@
+import {BarAdmin,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Image,Linking,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -45,6 +46,7 @@ function World({revision}:{revision:string}){
 }
 export default function Profilo(){
  const {info,change,error,linked}=useFan();
+ const role=useBarRole(info?.player);
  const [name,nick]=useState(''),[badge,sector]=useState<Profile['badge']>('Curva Sud'),[avatar,picture]=useState<string|null>(null);
  const [city,choose]=useState<string|null>(null),[search,find]=useState(''),[editing,edit]=useState(false),[busy,work]=useState(false),[note,tell]=useState('');
  const [recover,confirm]=useState(false),[local,save]=useState<Profile|null>(null);
@@ -90,10 +92,12 @@ export default function Profilo(){
     <View style={s.row}><Avatar value={avatar} size={66}/><View style={s.flex}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={c.name}>{name.trim()||'Il tuo nickname'}</Text>
       <Text style={a.gold}>{badge}{info?'  ·  Dal '+info.joined.slice(0,4):''}</Text></View></View>
+    {role?.can_manage&&<View style={{marginTop:12}}><OwnerBadge/></View>}
     <View style={[s.row,{borderTopWidth:1,borderColor:'#FFE9BD44',paddingTop:14,marginTop:16}]}>
       <Text style={[a.kicker,s.flex]} numberOfLines={1} adjustsFontSizeToFit>★ {title}</Text><Text style={s.label}>Liv. {level}</Text>
     </View>
    </View></View>
+   {role?.can_manage&&<BarAdmin/>}
    {!visible&&!!info?.nickname&&<SharePrint target={pass} name="MolossoLive-Tessera"/>}
    {!!(note||error)&&<Text style={a.gold}>{note||error}</Text>}
    {visible?<View style={a.panel}>

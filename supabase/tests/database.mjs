@@ -21,11 +21,13 @@ try{
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(bucket_id text,name text,primary key(bucket_id,name));
  alter table storage.objects enable row level security; grant select,insert on storage.objects to authenticated;
- create schema auth; create table auth.users(id uuid primary key);
+ create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,deleted_at timestamptz,is_anonymous boolean default false);
+ create table auth.identities(id uuid primary key,user_id uuid,provider text,identity_data jsonb);
+ create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('is_anonymous',coalesce(current_setting('request.jwt.claim.is_anonymous',true),'false')::boolean) $$;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -381,5 +383,50 @@ try{
    await session(a,user);if(act==='mute')await fan(a,'mute',{hours:0});
  }
  console.log('Sondaggio live e filtro notifiche Bar OK');
+ {
+ // The role is bound to an immutable account and a verified Google identity.
+ await q("reset role");
+ const googleID=crypto.randomUUID();
+ await q("update auth.users set email='test@example.invalid',email_confirmed_at=now(),is_anonymous=false where id=$1",[user]);
+ await q("insert into auth.identities values($1,$2,'google',$3)",[googleID,user,{email:'test@example.invalid',email_verified:true}]);
+ await q("insert into private.bar_owner(user_id,google_identity) values($1,$2)",[user,googleID]);
+ const admin=async(db,act,token=null,phrase=null)=>(await db.query("select public.bar_admin($1,$2,$3) as r",[act,token,phrase])).rows[0].r;
+ await q('set role anon');await denied("select bar_admin('status')");
+ await session(a,user);
+ await denied('select * from private.bar_owner');
+ await denied('delete from public.chat_messages');
+ assert.deepEqual(await admin(a,'status'),{owner:initial.me,can_manage:true});
+ assert.deepEqual(await admin(b,'status'),{owner:initial.me,can_manage:false});
+ await assert.rejects(admin(b,'preview'),{code:'42501'});
+ await q("set request.jwt.claim.is_anonymous='true'");await denied("select bar_admin('preview')");
+ await q("set request.jwt.claim.is_anonymous='false'");
+ const cardsBefore=(await play(b,'state')).cards;
+ const barCount=async()=>Number(await scalar('select count(*) from public.chat_messages'));
+ const snapshot=await admin(a,'preview');
+ assert.ok(snapshot.count>0);
+ const fresh=await admin(a,'preview');
+ await assert.rejects(admin(a,'clear',snapshot.ticket,'SVUOTA'),/expired/);
+ await assert.rejects(admin(a,'clear',fresh.ticket,'NO'),/required/);
+ await assert.rejects(admin(b,'clear',fresh.ticket,'SVUOTA'),{code:'42501'});
+ await q('reset role;update private.chat_members set last_sent=null');
+ assert.equal(await barCount(),fresh.count);
+ await session(a,user);const after=(await q(post)).rows[0];
+ const cleared=await admin(a,'clear',fresh.ticket,'SVUOTA');
+ assert.equal(cleared.deleted,fresh.count);assert.equal(await barCount(),1);
+ assert.equal(await scalar('select id from public.chat_messages'),after.id);
+ await assert.rejects(admin(a,'clear',fresh.ticket,'SVUOTA'),/expired/);
+ const second=await admin(a,'preview');
+ await q("reset role;update private.bar_owner set cutoff=now()-interval '6 minutes'");
+ await session(a,user);await assert.rejects(admin(a,'clear',second.ticket,'SVUOTA'),/expired/);
+ const ok=await admin(a,'preview');
+ assert.equal((await admin(a,'clear',ok.ticket,'SVUOTA')).deleted,1);
+ assert.equal(await barCount(),0);
+ assert.equal((await fan(a,'state')).number,f.number);
+ assert.deepEqual((await play(b,'state')).cards,cardsBefore);
+ await q("reset role;delete from auth.identities");await session(a,user);
+ assert.deepEqual(await admin(a,'status'),{owner:null,can_manage:false});
+ await denied("select bar_admin('preview')");
+ console.log('Bar owner: verified identity, privileges, confirmation, expiry, concurrent posts and cleanup OK');
+ }
  console.log('Cron SQL OK (mock Vault, cron and net)');
 }finally{await Promise.allSettled([a.end(),b.end()]);await db.stop()}

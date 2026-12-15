@@ -56,6 +56,9 @@ export function useChat(profile:Profile|null) {
           revision++;
           merge([event.new as ChatMessage]);
         })
+        .on('postgres_changes',{event:'DELETE',schema:'public',table:'chat_messages'},event=>{
+          if(alive&&event.old.id){revision++;hide(event.old.id)}
+        })
         .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages'},event=>{
           if(alive){revision++;merge([event.new as ChatMessage])}
         })
