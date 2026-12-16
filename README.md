@@ -194,3 +194,17 @@ Per aggiornare le icone native occorre ricompilare l'app. Il riavvio di Metro ag
 ### Moderazione di un singolo messaggio
 
 Il proprietario verificato può tenere premuto un messaggio del Bar o toccare i tre puntini, scegliere **Elimina messaggio** e confermare **Elimina per tutti**. Restano le risposte degli altri utenti. La pulizia dell'intera chat rimane separata in **Gestisci il Bar**. Gli avvisi già consegnati al telefono non possono essere ritirati.
+
+### Regia Live del proprietario
+
+Accedi con l'account Google del proprietario, apri **Menu → Regia Live** oppure il profilo e verifica la partita in alto. Il pulsante di aggiornamento rilegge i dati del server e scarta le bozze. Ogni pubblicazione richiede conferma e può produrre avvisi reali in base alle preferenze dei tifosi.
+
+- **Tempo** permette di dare il via da 15 minuti prima della gara fino a 4 ore dopo l'orario previsto. Se la fonte è in ritardo, puoi inserire minuto e secondo. Per aggiungere solo il recupero lascia scorrere i campi del cronometro. Dopo **Intervallo**, seleziona **2° tempo** alla ripresa o torna in automatico. **Finale** chiude la diretta e le radio. Puoi poi correggere risultato e cronaca, ma non riaprire la gara dalla regia.
+- **Risultato** permette di correggere i gol con + e −. Riducendo il punteggio elimini i marcatori in eccesso più recenti di quella squadra.
+- **Cronaca** offre **Gol e +1** per una rete nuova e **Solo marcatore** per completare un gol già conteggiato. Puoi anche inserire cartellini e cambi. Tocca un evento per correggerlo o il cestino per rimuoverlo. Eliminare l'evento lascia invariato il risultato.
+- **Radio** permette di verificare su YouTube e impostare o disattivare le due dirette separatamente. Un link manuale resta visibile anche se il video si interrompe. Disattivalo in quel caso. Le radio appaiono solo nel giorno della gara, da 90 minuti prima a 4 ore dopo il calcio d'inizio previsto, fino al finale.
+- **Avvisi** mostra l'anteprima e il numero di dispositivi iscritti. L'invio è riservato a chi abilita **Avvisi straordinari della regia** in **Impostazioni e notifiche**. Il conteggio indica i dispositivi in coda, non le consegne confermate.
+
+La riga **Manuale** indica cosa stai gestendo. Dopo **Gol e +1** o una correzione del punteggio, la regia protegge il risultato finché la fonte conferma esattamente i gol di entrambe le squadre nella stessa partita. Al primo controllo valido tornano automatici risultato e cronaca, anche con l'app chiusa. Il controllo è programmato ogni due minuti. Il cronometro e le radio impostati a mano restano indipendenti.
+
+Se la fonte salta il punteggio inserito, per esempio passa da 0–0 a 2–0 mentre hai segnato 1–0, verifica la gara e usa **Torna in automatico** oppure **Ripristina tutto in automatico**. Se intervieni solo sulla cronaca senza modificare il risultato, il ripristino resta manuale. Un ripristino esplicito degli eventi sostituisce la cronaca manuale con quella della fonte. Gli avvisi già consegnati non si possono ritirare.

@@ -78,6 +78,7 @@ export default function Profilo(){
    {!visible&&<Pressable accessibilityRole="button" onPress={()=>edit(true)} style={c.edit}>
     <Pencil color={gold} size={17}/><Text style={s.label}>Modifica profilo</Text>
    </Pressable>}
+   {role?.can_manage&&<Action onPress={()=>router.push('/regia')}>Regia Live</Action>}
    {!visible&&role?.can_manage&&<BarAdmin/>}
    {!visible&&!!info?.nickname&&<SharePrint target={pass} name="MolossoLive-Tessera"/>}
    {!!(note||error)&&<Text style={a.gold}>{note||error}</Text>}

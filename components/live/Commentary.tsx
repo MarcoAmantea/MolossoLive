@@ -86,7 +86,7 @@ export function Commentary({game,collapsible=false}:{game:Match;collapsible?:boo
           {club&&<TeamBadge name={club} size={24}/>}
         </View>;
       })}
-      {!!events.length&&<Text style={c.caption}>Solo eventi pubblicati dalle fonti.{events.some(e=>!e.minute)?' Trattino per il minuto non indicato.':''}</Text>}
+      {!!events.length&&<Text style={c.caption}>{events.some(e=>e.source==='regia')?'Cronaca integrata dalla regia.':'Solo eventi pubblicati dalle fonti.'}{events.some(e=>!e.minute)?' Trattino per il minuto non indicato.':''}</Text>}
       {sources.map((url,i)=><Pressable key={url} accessibilityRole="link" style={c.link}
         onPress={()=>{setFailed(false);void Browser.openBrowserAsync(url).catch(()=>setFailed(true))}}>
         <Text style={c.more}>{url.includes('calciowebpuglia.it/')?'CalcioWebPuglia':url.includes('realforio.it/')?'Real Forio':'NocerinaLive'}{sources.length>1?' · '+(i+1):''}</Text>

@@ -11,7 +11,13 @@ export type Commentary = {
   phase?:'first'|'break'|'second'|'end'; minute?:number; added?:number;
   events:Incident[];
 };
+export type Desk = {
+  rev?:string;aligned_from?:string;score?:boolean;events?:boolean;
+  clock?:{phase:'first'|'second'|'break';seconds:number;at:string;added?:number};
+  NocerinaLive?:string;ForzaNocerina?:string;
+};
 export type Match = {
+  desk?:Desk|null;
   live_since?:string|null; commentary?:Commentary|null;
   id: string; kickoff: string; home: string; away: string; competition: string;
   home_score: number | null; away_score: number | null; status: 'scheduled' | 'live' | 'finished';

@@ -17,6 +17,7 @@ const match = [
   ['yellow','Ammonizioni',RectangleVertical,'#FFCC41'],
   ['red','Espulsioni',RectangleVertical,'#FF3F55'],
   ['end','Fine partita',Flag,'#DDCED7'],
+  ['bulletin','Avvisi straordinari della regia',Bell,'#FFD375'],
 ] as const;
 const chat = ['chat','Messaggi del Bar',MessagesSquare,'#FF8C9C'] as const;
 

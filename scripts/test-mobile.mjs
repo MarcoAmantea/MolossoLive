@@ -897,3 +897,26 @@ test('Song proposals enforce valid audio, ask for a private path and never set a
   const [song]=await approvedSongs();
   assert.equal(song.item.file,path);assert.equal(song.item.source,null);
 });
+
+test('Regia Live prioritizes the pinned clock, added time and interval over delayed reports',()=>{
+  const at='2026-12-20T13:30:00Z',now=Date.parse(at);
+  const game={status:'live',kickoff:at,commentary:{status:'live',phase:'break'}};
+  const clock=(phase,seconds,added)=>matchClock({...game,desk:{clock:{phase,at,seconds,added}}},now+12000);
+  assert.equal(clock('first',0),'1° tempo\n00:12');
+  assert.equal(clock('first',2698,3),'Recupero +3′\n45+00:10');
+  assert.equal(clock('break',0),'Intervallo');
+  assert.equal(clock('second',2700),'2° tempo\n45:12');
+  assert.equal(clock('second',5400,5),'Recupero +5′\n90+00:12');
+  assert.equal(matchClock(game,now),'Intervallo');
+});
+test('Regia Live allows a verified YouTube ID for each station only within matchday',()=>{
+  const kickoff='2026-12-20T13:30:00Z',now=Date.parse(kickoff);
+  const game={kickoff,status:'live',home:'Nocerina',away:'Test',desk:{NocerinaLive:'abcdefghijk',ForzaNocerina:'abc12345678'}};
+  const feed={url:'https://www.youtube.com/watch?v=RtPAo0SSz9Q',title:'Diretta Studio Stadio',source:'YouTube · Nocerina Live',
+    published_at:kickoff,live_checked_at:kickoff,is_live:true};
+  assert.deepEqual(radioStations([],now,game).map(v=>v.id),['abcdefghijk','abc12345678']);
+  assert.deepEqual(radioStations([feed],now,{...game,desk:{NocerinaLive:'off'}}),[]);
+  assert.deepEqual(radioStations([],now,{...game,status:'finished'}),[]);
+  assert.deepEqual(radioStations([],now-91*60000,game),[]);
+  assert.deepEqual(radioStations([],now+4*3600000,game),[]);
+});

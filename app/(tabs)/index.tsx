@@ -36,8 +36,7 @@ export default function Live() {
   const game = featuredMatch(data.matches, now);
   useEffect(()=>setReport(true),[game?.id,game?.status]);
   const rank = useMemo(()=>leagueTable(data.teams).find(t=>isClub(t.team)),[data.teams]);
-  const streams = fallbackKeys.includes('articles') || fallbackKeys.includes('matches')
-    ? [] : radioStations(data.articles,now,game);
+  const streams = fallbackKeys.includes('matches') ? [] : radioStations(fallbackKeys.includes('articles')?[]:data.articles,now,game);
   const selectStation=(id:string)=>listen(streams.find(item=>item.id===id)?.station??null);
   const playing=streams.find(item=>item.station===listening);
   const alternate=streams.find(item=>item.station!==listening);

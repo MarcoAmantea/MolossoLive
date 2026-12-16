@@ -1,7 +1,7 @@
 import {router} from 'expo-router';
 import {Pressable} from 'react-native';
 import {ChevronLeft} from 'lucide-react-native';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, Ref } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,12 +10,12 @@ import { colors, gradients, spacing, typography } from '@/constants/theme';
 export const barHeight = 72;
 export const barGap = 10;
 
-export function TabPage({ title, children, back, compact=false, titleSize }: PropsWithChildren<{title:string;back?:boolean;compact?:boolean;titleSize?:number}>) {
+export function TabPage({ title, children, back, compact=false, titleSize, scrollRef }: PropsWithChildren<{title:string;back?:boolean;compact?:boolean;titleSize?:number;scrollRef?:Ref<ScrollView>}>) {
   const { bottom } = useSafeAreaInsets();
   return (
     <LinearGradient colors={gradients.stadium} locations={[0, 0.36, 0.72]} style={styles.page}>
       <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[styles.content,compact&&{gap:12,paddingTop:10}, {
+        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[styles.content,compact&&{gap:12,paddingTop:10}, {
           paddingBottom: bottom + barHeight + barGap + spacing.xl,
         }]} showsVerticalScrollIndicator={false}>
           <View style={styles.heading}>

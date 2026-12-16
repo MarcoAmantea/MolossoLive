@@ -14,15 +14,30 @@ export function awaitingKickoff(game:Match, now:number) {
 // The score feed has no referee stopwatch. Anchor to shared timestamps, never
 // count local ticks, so reopening the app or resuming from sleep stays in sync.
 export function matchClock(game:Match,now:number) {
-  if(game.status==='finished')return 'Finale';
-  if(game.status==='scheduled')return awaitingKickoff(game,now)?'In attesa del calcio d’inizio':'In programma';
+  return clockReading(game,now).text;
+}
+export function clockReading(game:Match,now:number):{text:string;period:number;seconds?:number;extra?:number} {
+  const stopped=(text:string,period=0)=>({text,period});
+  if(game.status==='finished')return stopped('Finale',3);
+  if(game.status==='scheduled')return stopped(awaitingKickoff(game,now)?'In attesa del calcio d’inizio':'In programma');
+  const manual=game.desk?.clock;
+  if(manual?.phase==='break')return stopped('Intervallo',1);
+  if(manual && Number.isFinite(Date.parse(manual.at))){
+    const seconds=manual.seconds+Math.max(0,Math.floor((now-Date.parse(manual.at))/1000));
+    const end=manual.phase==='second'?5400:2700;
+    const label=manual.phase==='second'?'2° tempo':'1° tempo';
+    const display=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+    if(seconds>end+30*60)return stopped('In diretta');
+    const text=seconds>=end?'Recupero'+(manual.added?' +'+manual.added+'′':'')+'\n'+end/60+'+'+display(seconds-end):label+'\n'+display(seconds);
+    return {text,period:manual.phase==='second'?2:0,seconds,extra:manual.added};
+  }
   const report=game.commentary?.status==='live'?game.commentary:undefined;
-  if(report?.phase==='end')return 'In attesa del finale';
-  if(report?.phase==='break')return 'Intervallo';
+  if(report?.phase==='end')return stopped('In attesa del finale',2);
+  if(report?.phase==='break')return stopped('Intervallo',1);
   const scheduled=Date.parse(game.kickoff);
   const seen=Date.parse(game.live_since??'');
   const start=Number.isFinite(seen)&&seen>scheduled+3*60000?seen:scheduled;
-  if(!Number.isFinite(start)||!Number.isFinite(now))return 'In diretta';
+  if(!Number.isFinite(start)||!Number.isFinite(now))return stopped('In diretta');
   const elapsed=Math.max(0,Math.floor((now-start)/1000));
   // Without a phase signal, budget three minutes for first-half stoppage
   // and a 15-minute break. Never label that estimate as a confirmed whistle.
@@ -31,7 +46,7 @@ export function matchClock(game:Match,now:number) {
   const announced=report?.phase==='second';
   const second=announced||elapsed>=pause+900;
   const freshFirst=report?.phase==='first' && now-observed<4*60000 && (report.minute??0)>=45;
-  if(!second && !freshFirst && elapsed>=pause)return '≈ Intervallo';
+  if(!second && !freshFirst && elapsed>=pause)return stopped('≈ Intervallo',1);
   const restart=Date.parse(report?.second_since??'');
   const origin=Number.isFinite(restart)?restart:start+(pause+900)*1000;
   let seconds=second?2700+Math.max(0,Math.floor((now-origin)/1000)):elapsed;
@@ -41,13 +56,14 @@ export function matchClock(game:Match,now:number) {
     const floor=60*(report.minute+(report.added??0)-1);
     seconds=Math.max(seconds,floor+Math.floor((now-observed)/1000));
   }
-  if(seconds>=120*60)return 'In diretta';
+  if(seconds>=120*60)return stopped('In diretta');
   const end=second?5400:2700;
   const extra=second?report?.second_added:report?.first_added;
   const pad=(n:number)=>String(n).padStart(2,'0');
   const display=(n:number)=>pad(Math.floor(n/60))+':'+pad(n%60);
-  if(seconds>=end)return 'Recupero'+(extra?' +'+extra+'′':'')+'\n≈ '+(end/60)+'+'+display(seconds-end);
-  return (second?'2° tempo':'1° tempo')+'\n≈ '+display(seconds);
+  const text=seconds>=end?'Recupero'+(extra?' +'+extra+'′':'')+'\n≈ '+(end/60)+'+'+display(seconds-end):
+    (second?'2° tempo':'1° tempo')+'\n≈ '+display(seconds);
+  return {text,period:second?2:0,seconds,extra};
 }
 
 export function matchIncidents(game:Match) {
@@ -169,6 +185,14 @@ export function radioStations(items:Article[],now:number,game?:Match):Broadcast[
   if(!Number.isFinite(kickoff)||italianDay.format(kickoff)!==italianDay.format(now)||
     now<kickoff-90*60000||now>=kickoff+4*3600000)return [];
   const byName=confirmed(items,now);
+  for(const station of ['NocerinaLive','ForzaNocerina'] as const){
+    const id=game.desk?.[station];
+    if(id==='off')byName.delete(station);
+    else if(id&&/^[\w-]{11}$/.test(id)){
+      for(const [name,item] of byName)if(item.id===id)byName.delete(name);
+      byName.set(station,{id,station,title:game.home+' – '+game.away+' · Regia Live'});
+    }
+  }
   return [byName.get('NocerinaLive'),byName.get('ForzaNocerina')].filter((s):s is Broadcast=>!!s);
 }
 

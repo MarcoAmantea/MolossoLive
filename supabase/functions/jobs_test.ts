@@ -689,3 +689,48 @@ Deno.test("Calendar can confirm half time or the restart without a live blog",()
  assert.equal(next?.phase,"second");
  assert.equal(next?.second_since,new Date(checked).toISOString());
 });
+Deno.test("Owner dispatch requires Vault, respects alert kinds and avoids sports scraping",async()=>{
+ let claimed=false;
+ const sent:string[]=[];
+ const handle=endpoint("sport",env,async(url,init)=>{
+   if(url.includes("/rest/v1/matches?"))return Response.json([]);
+   if(url.endsWith("claim_push"))return Response.json([]);
+   if(url.endsWith("claim_alerts")){
+     if(claimed)return Response.json([]);
+     claimed=true;
+     return Response.json([{id:"x",token:"fixture",kind:"bulletin",detail:"Cambio di orario",match_id:"d-2026-17"}]);
+   }
+   if(url.endsWith("finish_alerts"))return new Response(null);
+   if(url.startsWith("https://exp.host/")){
+     const [message]=JSON.parse(String(init?.body));
+     sent.push(message.title,message.body,message.data.matchId,message.channelId);
+     return Response.json({data:[{status:"ok"}]});
+   }
+   throw Error("Unexpected route");
+ });
+ const job=(token:string)=>new Request("https://stub.invalid",{method:"POST",headers:{"x-molosso-job":"desk","x-cron-secret":token},body:JSON.stringify({match:"d-2026-17"})});
+ assert.equal((await handle(job(""))).status,401);
+ assert.equal((await handle(job(secret))).status,200);
+ assert.deepEqual(sent,["📣 MolossoLive · Avviso","Cambio di orario","d-2026-17","partita"]);
+});
+Deno.test("A score confirmation preserves the owner's scorer until the feed supplies a name", async () => {
+  const leagueData = JSON.parse(league);
+  const kickoff = new Date(Date.now() - 7 * 60000).toISOString();
+  leagueData.rounds[0].matches[0].kickoffAt = kickoff;
+  const goal = {kind:"goal",side:"home",minute:6,player:"Vitelli",source:"regia"};
+  const local = {id:"d-2026-17",kickoff,home:"Nocerina",away:"Ospiti",home_score:1,away_score:0,
+    status:"live",commentary:{home:1,away:0,status:"live",checked:kickoff,events:[goal]}};
+  let synced = false;
+  const reports: unknown[] = [];
+  const handle = endpoint("sport", env, async (url, init) => {
+    if (url === sources.camp) return Response.json(leagueData);
+    if (url === sources.ranking) return new Response(table);
+    if (url.includes("/rest/v1/matches?")) return Response.json([{...local,
+      desk:synced?{rev:"2",aligned_from:"1"}:{rev:"1",score:true,events:true,backup:[]}}]);
+    if (url.endsWith("sync_sport")) synced=true;
+    if (url.endsWith("sync_commentary")) reports.push(JSON.parse(String(init?.body)).p_report.events);
+    return Response.json([]);
+  });
+  assert.equal((await handle(request())).status,200);
+  assert.deepEqual(reports,[[goal]]);
+});

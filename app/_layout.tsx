@@ -34,6 +34,7 @@ export default function RootLayout() {
           <Stack.Screen name="campionato" />
           <Stack.Screen name="gazzetta" />
           <Stack.Screen name="profilo" />
+          <Stack.Screen name="regia" />
           <Stack.Screen name="impostazioni" options={{presentation:'modal',title:'Impostazioni e notifiche'}} />
           <Stack.Screen name="chat" options={{presentation:'modal',title:'Bar del Molosso'}} />
         </Stack>

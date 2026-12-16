@@ -3,7 +3,7 @@ import {Animated,Image,Platform,Pressable,ScrollView,Share,StyleSheet,Text,View,
 import {LinearGradient} from 'expo-linear-gradient';
 import {router} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {Activity,Bell,ChevronRight,ClipboardList,Globe2,Heart,Newspaper,Pencil,Share2,ShieldCheck,X,type LucideIcon} from 'lucide-react-native';
+import {Activity,Bell,Radio,ChevronRight,ClipboardList,Globe2,Heart,Newspaper,Pencil,Share2,ShieldCheck,X,type LucideIcon} from 'lucide-react-native';
 import {Avatar,grade,useFan} from '@/lib/fan';
 import {BarAdmin,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {CreatorSignature} from '@/components/live/CreatorSignature';
@@ -70,6 +70,7 @@ export default function Menu(){
         </View>
         <View style={{paddingHorizontal:16,gap:12}}>
           <View style={[c.group,{backgroundColor:'#391522',borderColor:'#87344B'}]}>
+            {role?.can_manage&&entry(Radio,'Regia Live',()=>router.replace('/regia'))}
             {entry(Pencil,'Modifica profilo',()=>router.replace({pathname:'/profilo',params:{modify:'1'}}))}
             {entry(Bell,'Impostazioni e notifiche',()=>router.replace('/impostazioni'))}
           </View>

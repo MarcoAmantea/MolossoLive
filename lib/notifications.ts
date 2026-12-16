@@ -70,7 +70,7 @@ export async function changeAlerts() {
   } catch { if (revision === accountRevision) publish('error'); }
 }
 
-export const topics=['goal','yellow','red','start','end','chat'] as const;
+export const topics=['goal','yellow','red','start','end','chat','bulletin'] as const;
 export type Topic=typeof topics[number];
 let chatFocused=false;
 export function setChatFocused(value:boolean){chatFocused=value}

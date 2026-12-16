@@ -233,3 +233,16 @@ Il test database crea un’istanza temporanea su loopback con password casuale e
 La funzione sportiva riconosce le fasi comunicate dal calendario e dalla cronaca. Conserva in `matches.commentary` la fase, i minuti annunciati (`first_added`, `second_added`) e il riferimento stimato della ripresa (`second_since`). Il tempo trascorso è calcolato sul dispositivo. I secondi del cronometro non causano scritture sul server. L'ora della ripresa si ricava dalla prima osservazione del secondo tempo e dal minuto indicato, con il ritardo proprio della fonte e del controllo ogni due minuti.
 
 La migrazione `20261216095723_delete_bar_message.sql` aggiunge `delete_bar_message(p_id uuid)`. La funzione privata verifica l'identità tramite `bar_admin('status')` e cancella solo la riga indicata. La cancellazione rimuove le dipendenze in cascata, compresi gli avvisi ancora in coda, e azzera il riferimento nelle risposte. La sessione anonima e gli altri utenti non possono eseguire l'operazione. Le app ricevono l'evento DELETE su `chat_messages`.
+
+## Regia Live del proprietario
+
+Applicare `20261216125246_owner_live_desk.sql` prima di aggiornare `sync-match-and-notify` e distribuire i client. Per un nuovo database la stessa modifica è inclusa in `schema.sql`. Non eseguire entrambi sullo stesso schema.
+
+- `public.live_desk` passa il controllo alla funzione privata che verifica la sessione e l'identità Google del singolo proprietario tramite `bar_admin`. Le sessioni anonime e gli altri tifosi non possono modificare i dati. Nessuna chiave privilegiata è inclusa nell'app.
+- `matches.desk` è pubblico in lettura come la partita. Contiene revisione, controlli manuali, eventuale riferimento temporale, ID video e una copia degli eventi automatici. Non inserire dati personali o credenziali. Il trigger preserva i campi bloccati durante la sincronizzazione. La funzione rifiuta modifiche basate su risultati superati e controlla la lista eventi prima di correggerla.
+- La chiamata interna `x-molosso-job: desk` usa il segreto cron già presente in Vault. Dopo il commit la funzione serve le code di notifiche senza interrogare fonti sportive. Il processo periodico riprende le richieste pendenti. Il topic opzionale `bulletin` è disattivato per impostazione predefinita. Il server accetta una riga di 3–180 caratteri, impone 30 secondi tra invii e blocca lo stesso testo per 10 minuti.
+- Per le prove usare `supabase/tests/database.mjs`, `supabase/functions/jobs_test.ts` e `npm run test:mobile`. Le simulazioni usano dati locali. In produzione, la sola verifica `x-molosso-job: check` controlla fonti e canali senza scrivere risultati o inviare avvisi.
+
+### Conferma automatica del risultato
+
+La migrazione `20261216130556_auto_resume_score.sql` aggiorna `sync_sport`. Per una partita bloccata dalla regia, una rilevazione successiva a `observed_at` con lo stesso ID, squadre, orario e identico punteggio rimuove i vincoli su risultato e cronaca. Non servono interventi del telefono. Una revisione nuova invalida i comandi ancora aperti e `aligned_from` indica alla regia quale intervento è stato confermato. Nella stessa sincronizzazione il servizio rilegge la cronaca pubblicata prima di unire i dati della fonte, così una lista di marcatori incompleta non cancella il nome appena inserito. La conferma non aumenta il punteggio e non genera una seconda notifica gol.

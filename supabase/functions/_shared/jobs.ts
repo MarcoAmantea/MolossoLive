@@ -68,7 +68,7 @@ export function withScorer(row: Push, snapshot?: Snapshot): Push {
 type Alert = {
   id: string;
   token: string;
-  kind: "start" | "end" | "red" | "yellow" | "chat";
+  kind: "start" | "end" | "red" | "yellow" | "chat" | "bulletin";
   match_id: string | null;
   message_id: string | null;
   nickname: string | null;
@@ -80,6 +80,7 @@ function alertPayload(r: Alert) {
     end: "🏁 Risultato finale",
     yellow: "🟨 Ammonizione",
     red: "🟥 Espulsione",
+    bulletin: "📣 MolossoLive · Avviso",
     chat: "Bar del Molosso · " + r.nickname,
   }[r.kind];
   return {
@@ -258,6 +259,69 @@ export function endpoint(
       }
       return count;
     }
+    async function dispatchGoals(
+      snapshots: Map<string, Snapshot>,
+      reports: Promise<unknown>,
+    ) {
+      const totals: Record<string, number> = {};
+      for (let i = 0; i < 10; i++) {
+        const rows: Push[] = await rpc("claim_push");
+        if (!rows.length) break;
+        // Allow a short window for the parallel commentary fetch, once per batch run.
+        if (i === 0) await Promise.race([reports, sleep(1800)]);
+        const enriched = rows.map((row) =>
+          withScorer(row, snapshots.get(row.match_id))
+        );
+        const results = await sendBatch(
+          enriched,
+          http,
+          env("EXPO_ACCESS_TOKEN"),
+        );
+        for (const r of results) totals[r.result] = (totals[r.result] ?? 0) + 1;
+        await rpc("finish_push", { p_results: results });
+        if (rows.length < 100) break;
+        await sleep(250);
+      }
+      return totals;
+    }
+    // A verified owner write schedules this request through Vault after commit.
+    if (job === "sport" && req.headers.get("x-molosso-job") === "desk") {
+      try {
+        const id = (await req.json()).match;
+        if (typeof id !== "string" || !/^[a-z0-9-]{3,80}$/.test(id)) {
+          return new Response(null, { status: 400 });
+        }
+        const snapshots = new Map<string, Snapshot>();
+        const details = (async () => {
+          const res = await http(
+            base + "/rest/v1/matches?id=eq." + id +
+              "&select=id,home,away,home_score,away_score,commentary,desk",
+            {
+              redirect: "error",
+              signal: AbortSignal.timeout(1800),
+              headers: {
+                apikey: key,
+                ...(key.startsWith("sb_secret_")
+                  ? {}
+                  : { Authorization: "Bearer " + key }),
+              },
+            },
+          );
+          if (!res.ok) return;
+          const game = (await res.json())[0];
+          if (game?.commentary?.events) {
+            snapshots.set(id, { game, report: game.commentary });
+          }
+        })().catch(() => {});
+        const [alerts, goals] = await Promise.all([
+          dispatchAlerts(),
+          dispatchGoals(snapshots, details),
+        ]);
+        return Response.json({ alerts, goals });
+      } catch {
+        return Response.json({ error: "dispatch" }, { status: 500 });
+      }
+    }
     // Same Vault authentication as the scheduled sync, without any sports fetch.
     if (job === "sport" && req.headers.get("x-molosso-job") === "alerts") {
       try {
@@ -345,12 +409,19 @@ export function endpoint(
           warnings,
         });
       }
-      type Saved = Game & { commentary: ReturnType<typeof readCommentary> };
+      type Saved = Game & {
+        desk?: {
+          score?: boolean;
+          events?: boolean;
+          backup?: Snapshot["report"]["events"];
+        };
+        commentary: ReturnType<typeof readCommentary>;
+      };
       const current = async (): Promise<Saved[]> => {
         const url = new URL(base + "/rest/v1/matches");
         url.searchParams.set(
           "select",
-          "id,kickoff,status,home,away,home_score,away_score,commentary",
+          "id,kickoff,status,home,away,home_score,away_score,commentary,desk",
         );
         url.searchParams.set(
           "kickoff",
@@ -376,15 +447,33 @@ export function endpoint(
         return rows;
       };
       const stored = (!matches || matches.some((g) =>
-          dueForReport(g, observed)
+          dueForReport(g, observed) || radioWindow(g, now)
         ))
         ? await current().catch(() => {
           warnings.push("snapshot");
           return [] as Saved[];
         })
         : [];
-      const fixtures = matches ?? stored;
-      const game = fixtures.find((g) => radioWindow(g, now));
+      const fixtures = matches?.map((g) => {
+        const local = stored.find((m) =>
+          m.id === g.id && Date.parse(m.kickoff) === Date.parse(g.kickoff)
+        );
+        if (!local?.desk || !local.status) {
+          return g;
+        }
+        if (
+          local.status === "finished" ||
+          (g.status === "scheduled" && local.status === "live")
+        ) {
+          return local;
+        }
+        return local.desk.score
+          ? { ...g, home_score: local.home_score, away_score: local.away_score }
+          : g;
+      }) ?? stored;
+      const game = fixtures.find((g) =>
+        radioWindow(g, now)
+      );
       const opponent = game?.home === "Nocerina" ? game.away : game?.home;
       async function radio(
         channel: typeof nocerinaChannel | typeof forzaChannel,
@@ -434,10 +523,30 @@ export function endpoint(
         fixtures.filter((g) => dueForReport(g, observed)).map(
           async (fixture) => {
             try {
-              const previous = stored.find((g) =>
+              let saved = stored.find((g) =>
                 g.id === fixture.id &&
                 Date.parse(g.kickoff) === Date.parse(fixture.kickoff)
-              )?.commentary;
+              );
+              // sync_sport may just have released the score and timeline. Use the
+              // committed timeline, not its pre-goal backup, for the first merge.
+              if (
+                saved?.desk?.score && saved.desk.events &&
+                matches?.some((g) =>
+                  g.id === fixture.id && g.home_score === fixture.home_score &&
+                  g.away_score === fixture.away_score &&
+                  g.status !== "scheduled"
+                )
+              ) {
+                saved = (await current()).find((g) =>
+                  g.id === fixture.id &&
+                  Date.parse(g.kickoff) === Date.parse(fixture.kickoff)
+                );
+                if (!saved) return;
+              }
+              // Never merge owner edits into the feed restored by "Torna in automatico".
+              const previous = saved?.desk?.events && saved.commentary
+                ? { ...saved.commentary, events: saved.desk.backup ?? [] }
+                : saved?.commentary;
               const incoming = await collectCommentary(fixture, observed, http)
                 .catch(() => {
                   warnings.push("commentary");
@@ -454,7 +563,9 @@ export function endpoint(
                 return;
               }
               const merged = preserveEvents(previous ?? null, report);
-              snapshots.set(fixture.id, { game: fixture, report: merged });
+              if (!saved?.desk?.events) {
+                snapshots.set(fixture.id, { game: fixture, report: merged });
+              }
               if (
                 merged.events.filter((e) => e.kind === "goal").length <
                   (fixture.home_score ?? 0) + (fixture.away_score ?? 0)
@@ -470,25 +581,7 @@ export function endpoint(
           },
         ),
       );
-      const totals: Record<string, number> = {};
-      for (let i = 0; i < 10; i++) {
-        const rows: Push[] = await rpc("claim_push");
-        if (!rows.length) break;
-        // Allow a short window for the parallel commentary fetch, once per batch run.
-        if (i === 0) await Promise.race([reports, sleep(1800)]);
-        const enriched = rows.map((row) =>
-          withScorer(row, snapshots.get(row.match_id))
-        );
-        const results = await sendBatch(
-          enriched,
-          http,
-          env("EXPO_ACCESS_TOKEN"),
-        );
-        for (const r of results) totals[r.result] = (totals[r.result] ?? 0) + 1;
-        await rpc("finish_push", { p_results: results });
-        if (rows.length < 100) break;
-        await sleep(250);
-      }
+      const totals = await dispatchGoals(snapshots, reports);
       await Promise.all([radios, reports]);
       await dispatchAlerts().catch(() => warnings.push("alerts"));
       return Response.json({
