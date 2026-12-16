@@ -1218,3 +1218,113 @@ returns jsonb language sql security invoker set search_path='' as $$
 $$;
 revoke all on function private.bar_admin(text,uuid,text),public.bar_admin(text,uuid,text) from public,anon,authenticated;
 grant execute on function private.bar_admin(text,uuid,text),public.bar_admin(text,uuid,text) to authenticated;
+
+-- A phone keeps its Expo token when a guest restores a Google profile.
+-- The old guest delivery record is retired in the same transaction. Its
+-- pending deliveries cannot follow the token to another account.
+create or replace function private.register_device(p_token text,p_platform text)
+returns void language plpgsql security definer set search_path='' as $$
+declare
+  uid uuid := auth.uid();
+  was_muted boolean;
+begin
+  if uid is null then raise insufficient_privilege; end if;
+  if p_platform is null or p_platform not in ('ios','android') or p_token is null
+     or p_token !~ '^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,255}\]$' then
+    raise check_violation;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_token, 1910));
+  if exists (select from public.push_tokens where token=p_token and owner_id<>uid) then
+    -- Limit handover to the same token/platform, from a guest to a verified
+    -- Google account. Never displace another linked profile or reveal its id.
+    delete from public.push_tokens t using auth.users guest
+      where t.token=p_token and t.platform=p_platform and t.owner_id<>uid
+        and guest.id=t.owner_id and guest.is_anonymous is true
+        and (auth.jwt()->>'is_anonymous')='false'
+        and exists (
+          select from auth.users u join auth.identities i on i.user_id=u.id
+          where u.id=uid and u.is_anonymous is false and u.deleted_at is null
+            and u.email_confirmed_at is not null and i.provider='google'
+            and i.identity_data->>'email_verified'='true'
+            and lower(i.identity_data->>'email')=lower(u.email)
+        )
+      returning t.muted into was_muted;
+    if not found then
+      raise exception 'device_already_linked' using errcode='P0001';
+    end if;
+  end if;
+  -- Keep the destination account's preferences. On first registration,
+  -- respect a goal opt-out and require fresh consent for chat previews.
+  insert into public.push_tokens as t(owner_id,token,platform,muted,enabled)
+    values(uid,p_token,p_platform,coalesce(was_muted,false),not coalesce(was_muted,false))
+    on conflict(owner_id) do update set token=excluded.token,platform=excluded.platform,
+      enabled=not t.muted or cardinality(t.topics)>0,updated_at=now();
+end $$;
+revoke all on function private.register_device(text,text) from public,anon;
+grant execute on function private.register_device(text,text) to authenticated;
+
+-- Only the match aggregate is public. One cooldown record per account and game.
+create table public.curva_heat (
+ match_id text primary key references public.matches(id) on delete cascade,
+ energy numeric not null check(energy between 0 and 100),
+ cheers bigint not null check(cheers>0),
+ updated_at timestamptz not null
+);
+create table private.curva_cooldowns (
+ match_id text references public.matches(id) on delete cascade,
+ supporter uuid references auth.users(id) on delete cascade,
+ last_tap timestamptz not null,
+ primary key(match_id,supporter)
+);
+alter table public.curva_heat enable row level security;
+alter table private.curva_cooldowns enable row level security;
+revoke all on public.curva_heat,private.curva_cooldowns from public,anon,authenticated;
+grant select on public.curva_heat to anon,authenticated;
+create policy read_temperature on public.curva_heat for select to anon,authenticated using (true);
+alter publication supabase_realtime add table public.curva_heat;
+
+create function private.cheer(p_match text) returns public.curva_heat
+language plpgsql security definer set search_path='' as $$
+declare
+ uid uuid:=auth.uid();
+ stamp timestamptz;
+ result public.curva_heat;
+begin
+ if uid is null then raise insufficient_privilege; end if;
+ perform 1 from public.matches where id=p_match and status='live' for share;
+ if not found then raise exception 'not_live'; end if;
+ stamp:=clock_timestamp();
+ insert into private.curva_cooldowns as c values(p_match,uid,stamp)
+ on conflict(match_id,supporter) do update set last_tap=excluded.last_tap
+ where c.last_tap<=excluded.last_tap-interval '3 seconds';
+ if not found then raise exception 'wait_cheer'; end if;
+ insert into public.curva_heat as h values(p_match,6,1,stamp)
+ on conflict(match_id) do update set
+   energy=least(100,6+greatest(0,h.energy-greatest(0,extract(epoch from excluded.updated_at-h.updated_at)))),
+   updated_at=greatest(h.updated_at,excluded.updated_at),cheers=h.cheers+1
+ returning * into result;
+ return result;
+end $$;
+create function public.cheer(p_match text) returns jsonb
+language sql security invoker set search_path='' as $$select to_jsonb(private.cheer(p_match))$$;
+revoke all on function private.cheer(text),public.cheer(text) from public,anon,authenticated;
+grant execute on function private.cheer(text),public.cheer(text) to authenticated;
+
+-- Owner-only moderation. The UUID is a single message, never a cutoff or a bulk ticket.
+create function private.delete_bar_message(p_id uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or
+     (private.bar_admin('status',null,null)->>'can_manage') is distinct from 'true'
+  then raise insufficient_privilege; end if;
+  if p_id is null then raise exception 'bar_message_required'; end if;
+  delete from public.chat_messages where id=p_id;
+  return found;
+end $$;
+
+create function public.delete_bar_message(p_id uuid)
+returns boolean language sql security invoker set search_path='' as $$
+  select private.delete_bar_message(p_id)
+$$;
+revoke all on function private.delete_bar_message(uuid),public.delete_bar_message(uuid) from public,anon,authenticated;
+grant execute on function private.delete_bar_message(uuid),public.delete_bar_message(uuid) to authenticated;

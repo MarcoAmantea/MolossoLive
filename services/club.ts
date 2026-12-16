@@ -7,6 +7,7 @@ export type Incident = {
 };
 export type Commentary = {
   checked:string; status:'live'|'finished'; home:number; away:number;
+  first_added?:number; second_added?:number; second_since?:string;
   phase?:'first'|'break'|'second'|'end'; minute?:number; added?:number;
   events:Incident[];
 };
@@ -91,7 +92,7 @@ export async function submitRatings(matchId: string, ratings: Ballot) {
 export async function registerToken(token: string, platform: string) {
   await identify();
   const { error } = await client().rpc('register_device',{p_token:token,p_platform:platform});
-  if (error) throw error;
+  if (error) throw Error(error.message === 'device_already_linked' ? 'device_already_linked' : 'registration_failed');
 }
 
 export async function goalAlerts(enabled: boolean | null = null) {
@@ -104,6 +105,7 @@ export async function goalAlerts(enabled: boolean | null = null) {
 export async function notificationTopics(topics:import('@/lib/notifications').Topic[]|null=null) {
   await identify();
   const {data,error}=await client().rpc('notification_topics',{p_topics:topics});
+  if(!error && data == null)throw Error('device_missing');
   if(error||!Array.isArray(data))throw Error('Impostazioni non disponibili');
   return data as import('@/lib/notifications').Topic[];
 }

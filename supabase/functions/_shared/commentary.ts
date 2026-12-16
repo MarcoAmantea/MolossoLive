@@ -1,6 +1,7 @@
 import { load } from "npm:cheerio@1.2.0/slim";
 
-type Game = {
+export type Game = {
+  period?: "first" | "break" | "second";
   id: string;
   kickoff: string;
   home: string;
@@ -87,15 +88,52 @@ function when(raw: string, half = false) {
   if (value > 130) return;
   return { minute: value, added: extra, rest: raw.slice(m[0].length).trim() };
 }
+// Announced minimum is distinct from an event at 45+N or 90+N.
+function extraTime(text: string) {
+  const words: Record<string, number> = {
+    un: 1,
+    uno: 1,
+    due: 2,
+    tre: 3,
+    quattro: 4,
+    cinque: 5,
+    sei: 6,
+    sette: 7,
+    otto: 8,
+    nove: 9,
+    dieci: 10,
+  };
+  const m = text.toLowerCase().match(
+    /\b(\d{1,2}|un|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)\s*(?:minut[oi]|min\.?|')\s*(?:di\s+)?recupero\b/,
+  ) ??
+    text.toLowerCase().match(
+      /\brecupero\s*(?:di|:)?\s*\+?\s*(\d{1,2}|un|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)\b/,
+    );
+  if (!m) return;
+  const n = words[m[1]] ?? Number(m[1]);
+  if (n > 0 && n <= 20) return n;
+}
 function goalList(text: string, g: Game, source: string) {
   const events: Event[] = [];
   let h = 0, a = 0;
   for (const item of text.split(/[,;]\s*/)) {
-    const at = when(item.trim());
+    // Some match sheets use "Gigliotti 30 st" rather than "30' st Gigliotti".
+    const tail = item.trim().match(
+      /^([\p{L} '-]+?)\s+(\d{1,2})'?\s*([ps])\.?t\.?$/iu,
+    );
+    const at = when(
+      tail ? tail[2] + "' " + tail[3] + "t " + tail[1] : item.trim(),
+    );
     if (!at) continue;
     const { minute, added, rest } = at;
-    const player = rest.replace(/^(?:aut\.|rig\.)\s*/i, "").match(person)?.[1];
-    if (!player) continue;
+    const player = rest.replace(
+      /^(?:aut\.|rig\.|deviazione di|autorete di)\s*/i,
+      "",
+    ).match(person)?.[1];
+    if (
+      !player || same(player, g.home) || same(player, g.away) ||
+      /da confermare|da verificare|sconosciuto|annullat/i.test(rest)
+    ) continue;
     const pair = rest.match(/\((\d+)\s*-\s*(\d+)\)/);
     const code = rest.match(/\(([A-Za-z. ]{1,8})\)/)?.[1];
     let side = code ? team(g, code) : undefined;
@@ -109,7 +147,7 @@ function goalList(text: string, g: Game, source: string) {
     if (!side && (g.home_score === 0) !== (g.away_score === 0)) {
       side = g.home_score ? "home" : "away";
     }
-    const note = /\baut\./i.test(rest)
+    const note = /\baut\.|deviazione di|autorete di/i.test(rest)
       ? " (aut.)"
       : /rigore|rig\./i.test(rest)
       ? " (rig.)"
@@ -127,14 +165,21 @@ function goalList(text: string, g: Game, source: string) {
 }
 
 // Store discrete facts only. Never copy article text or link to a third-party host.
-export function readCommentary(g: Game, posts: Entry[], checked: string) {
+export function readCommentary(
+  g: Game,
+  posts: Entry[],
+  checked: string,
+): Report | null {
   if (
     g.status === "scheduled" || g.home_score == null || g.away_score == null
   ) return null;
   const date = day(g);
+  const twoDaysLater = new Date(Date.parse(date) + 2 * 86400000).toISOString()
+    .slice(0, 10);
   let goals: Event[] = [], events: Event[] = [];
   const explicitGoals: Event[] = [];
   let phase: "first" | "break" | "second" | "end" | undefined;
+  let first_added: number | undefined, second_added: number | undefined;
   let clock: { minute: number; added: number } | undefined;
   const people = new Map<string, Side | null>();
   function remember(player: string, side: Side) {
@@ -165,7 +210,9 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
       !/^https:\/\/(?:www\.nocerinalive\.it|calciowebpuglia\.it)\//.test(
         source,
       ) ||
-      post.date?.slice(0, 10) !== date ||
+      !post.date || post.date.slice(0, 10) < date ||
+      post.date.slice(0, 10) >
+        (g.status === "finished" ? twoDaysLater : date) ||
       typeof post.content?.rendered !== "string" ||
       /pagelle|pronostici|probabili-formazioni|radiocronaca|highlights|conferenza-stampa/i
         .test(source)
@@ -175,6 +222,27 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
       !/nocerina/i.test(post.content.rendered)
     ) continue;
     const rows = lines(post.content.rendered);
+    // A delayed league recap contains several matches. Only inspect the
+    // scorers immediately after the exact pair and confirmed result.
+    if (/girone-h-replay|risultati-e-tabellini/i.test(source)) {
+      if (!g.id.startsWith("d-")) continue;
+      const round = source.match(/(\d+)(?:a|%c2%aa)-giornata/i);
+      if (round && +round[1] !== +g.id.split("-").at(-1)!) continue;
+      for (let i = 0; i < rows.length; i++) {
+        const match = rows[i].match(
+          /^([\p{L}.' ]+?)\s*-\s*([\p{L}.' ]+?)\s+(\d+)\s*-\s*(\d+)\s*(.*)$/u,
+        );
+        if (
+          !match || !same(match[1], g.home) || !same(match[2], g.away) ||
+          +match[3] !== g.home_score || +match[4] !== g.away_score
+        ) continue;
+        const summary = (match[5] || rows[i + 1] || "").match(
+          /^(?:marcator[ei]|reti)\s*[:-]\s*(.+)/i,
+        );
+        if (summary) accept(goalList(summary[1], g, source), 2);
+      }
+      continue;
+    }
     // The round roundup includes other fixtures. Require the exact pair, order and score.
     for (const row of rows) {
       const match = row.match(
@@ -186,6 +254,13 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
       if (+match[3] === g.home_score && +match[4] === g.away_score) {
         accept(goalList(match[5], g, source));
       }
+    }
+    if (
+      post.date.slice(0, 10) !== date &&
+      !source.startsWith("https://www.nocerinalive.it/")
+    ) continue;
+    if (/girone-h-i-risultati|altri-campi|giornata-del-girone/.test(source)) {
+      continue;
     }
     const slug = key(source.split("/").filter(Boolean).pop() ?? "");
     const opponent = g.home === "Nocerina" ? g.away : g.home;
@@ -212,7 +287,15 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
     });
     const paired = sections.some((x) => x.side === "home") &&
       sections.some((x) => x.side === "away");
-    if (!linked && !paired) continue;
+    const exactScore = rows.some((row) => {
+      const score = row.match(
+        /^([\p{L}.' ]+?)\s*-\s*([\p{L}.' ]+?)\s*:?\s+(\d+)\s*-\s*(\d+)$/u,
+      );
+      return score && same(score[1], g.home) && same(score[2], g.away) &&
+        +score[3] === g.home_score && +score[4] === g.away_score;
+    });
+    if (!linked && !paired && !exactScore) continue;
+    if (post.date.slice(0, 10) !== date && !paired) continue;
     if (
       source.startsWith("https://calciowebpuglia.it/") && (!paired || haveSheet)
     ) continue;
@@ -221,9 +304,6 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
       key(opponent) === "francavilla" &&
       /virtusfrancavilla|vfrancavilla/.test(slug)
     ) continue;
-    if (/girone-h-i-risultati|altri-campi|giornata-del-girone/.test(source)) {
-      continue;
-    }
     texts.push({ source, rows });
     for (const { side, body } of sections) {
       const squad = body.split(
@@ -253,7 +333,7 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
     }
   }
   for (const { source, rows } of texts) {
-    let half = false, relative = false;
+    let half = false, relative = false, firstSection = false;
     // Some live blogs put the second half first and the most recent minute at the top.
     const marker = (line: string) =>
       /^(?:primo tempo|secondo tempo|ripresa)\s*[:\-]?$/i.test(line);
@@ -278,11 +358,11 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
       }
     }
     for (const row of ordered) {
-      const recap = row.match(/(?:^|\s)(?:marcatori|reti)\s*[:-]\s*(.+)/i);
+      const recap = row.match(/(?:^|\s)(?:marcator[ei]|reti)\s*[:-]\s*(.+)/i);
       if (recap) {
         accept(
           goalList(recap[1].split(/arbitro|ammoniti|espulsi/i)[0], g, source),
-          source.includes("nocerinalive.it/") ? 2 : 1,
+          source.includes("nocerinalive.it/") ? 3 : 1,
         );
       }
       for (
@@ -331,39 +411,74 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
         }
       }
       if (
-        !/live|diretta-testuale|cronaca-in-diretta/i.test(
+        !/live|^ft-|diretta-testuale|cronaca-in-diretta/i.test(
           source.split(".it/")[1] ?? "",
         )
       ) continue;
-      if (/^(?:⏸\s*)?intervallo\b/i.test(row)) {
+      const notice = row.replace(/^[^\p{L}\d]+/u, "").trim();
+      if (
+        /^(?:intervallo\b|fine (?:del )?primo tempo\b|termina il primo tempo\b|duplice fischio\b)/i
+          .test(notice)
+      ) {
         phase = "break";
         continue;
       }
-      if (marker(row) && /^(secondo tempo|ripresa)\b/i.test(row)) {
+      if (
+        /^(?:triplice fischio|fine (?:della )?partita|finisce (?:la gara|la partita))\b/i
+          .test(notice)
+      ) {
+        phase = "end";
+        continue;
+      }
+      if (
+        (marker(row) && /^(secondo tempo|ripresa)\b/i.test(row)) ||
+        /^(?:inizia|al via|comincia) (?:il secondo tempo|la ripresa)/i.test(
+          notice,
+        )
+      ) {
         half = true;
         relative = true;
+        firstSection = false;
+        clock = undefined;
         phase = "second";
         continue;
       }
       if (marker(row) && /^primo tempo\b/i.test(row)) {
+        firstSection = true;
         phase = "first";
         continue;
       }
-      const raw = row.replace(/^[^\p{L}\d]+/u, "");
+      const raw = row.replace(/^[^\p{L}\d]+/u, "")
+        .replace(/^minuto\s+(\d{1,3}(?:\+\d+)?)\s*:\s*/i, "$1' ");
       if (
         half && /^(?:4[6-9]|[5-9]\d)'/.test(raw) &&
         (!clock || clock.minute <= 46 || phase === "break")
       ) relative = false;
       const at = when(raw, relative);
-      if (!at) continue;
+      if (!at) {
+        const extra = extraTime(notice);
+        if (extra && clock && clock.minute >= 43) {
+          if (half || clock.minute >= 88) second_added = extra;
+          else first_added = extra;
+        }
+        continue;
+      }
       const { minute, added, rest } = at;
       const text = rest.replace(/^\|[^|]*?\d+\s*-\s*\d+\s*/, "");
+      const second = half ||
+        (!firstSection &&
+          (minute >= 55 || (minute >= 46 && phase === "break"))) ||
+        /inizia (?:il secondo tempo|la ripresa)/i.test(text);
+      const extra = extraTime(text);
+      if (extra) {
+        if (second && minute >= 88) second_added = extra;
+        else if (!second && minute >= 43) first_added = extra;
+      }
       const interval =
-        /(termina|fine|finisce|chiude).*primo tempo|si va (?:all'intervallo|negli spogliatoi)/i
+        /(termina|fine|finisce|chiude).*primo tempo|si va (?:all'intervallo|negli spogliatoi)|duplice fischio|^intervallo\b/i
           .test(text);
       if (interval) {
         phase = "break";
-        continue;
       }
       if (
         /(?:termina|finisce).*(?:gara|incontro|partita)|triplice fischio/i.test(
@@ -371,12 +486,9 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
         )
       ) {
         phase = "end";
-        continue;
+      } else if (!interval) {
+        phase = second ? "second" : "first";
       }
-      phase = half || minute > 46 ||
-          /inizia (?:il secondo tempo|la ripresa)/i.test(text)
-        ? "second"
-        : "first";
       clock = { minute, added };
       const score = text.match(
         /(?:^|\s)(?:gol (?:di|del(?:la)? [\p{L} ]+ di)|rete di|segna)\s+/iu,
@@ -399,20 +511,65 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
           });
         }
       }
+      // Common match blogs announce the team first, then the scorer.
+      const lead = text.match(/^([\p{L} ']+?)\s+in vantaggio\s*:\s*(.+)$/iu) ??
+        text.match(
+          /^(?:pareggio|gol|raddoppio) (?:del(?:la)?|dell')\s*([\p{L} ']+?)\s*:\s*(.+)$/iu,
+        );
+      if (!score && lead && !/annullat|sfiora|quasi|occasion/i.test(text)) {
+        const side = team(g, lead[1].replace(/\s+di nuovo$/i, ""));
+        const detail = lead[2].replace(
+          /^(?:dagli undici metri|su rigore|direttamente su punizione|ancora)\s+/i,
+          "",
+        );
+        const scorer = detail.match(
+          new RegExp(
+            "^(" + name +
+              ")\\s+(?:su |di |dopo |spiazza|batte|trasforma|segna|insacca|firma|con |vince |lanciato |mette |entra |che |la pareggia)",
+            "u",
+          ),
+        ) ??
+          detail.match(
+            new RegExp(
+              "(?:è |colpo di testa di |trovano il pari con |concludono l'azione con |si trova )(" +
+                name + ") (?:ad? |che )",
+              "u",
+            ),
+          ) ??
+          detail.match(new RegExp("(" + name + ") di testa insacca", "u"));
+        if (
+          side && scorer && !same(scorer[1], g.home) && !same(scorer[1], g.away)
+        ) {
+          explicitGoals.push({
+            kind: "goal",
+            player: scorer[1] +
+              (/undici metri|su rigore/i.test(text) ? " (rig.)" : ""),
+            side,
+            minute,
+            added,
+            source,
+          });
+        }
+      }
       const card = text.match(
-        /(?:ammonit[oa]|espuls[oa]|(?:giallo|rosso) per)\s+(?:nuovamente\s+|ancora\s+)?/i,
+        /(?:ammonit[oa]|espuls[oa]|(?:ammonizione|espulsione|giallo|rosso) per)\s+(?:nuovamente\s+|ancora\s+)?/i,
       );
-      if (card) {
+      if (
+        card &&
+        !/non (?:viene )?(?:ammonit|espuls)|rischia|revocat|annullat|chiede (?:il )?(?:rosso|giallo)/i
+          .test(text)
+      ) {
         const idx = card.index ?? 0;
         const before = text.slice(0, idx).replace(/\s+(?:viene|è)\s*$/i, "")
           .trim();
         const after = text.slice(idx + card[0].length);
-        const player = after.match(person)?.[1] ?? before.match(person)?.[1];
-        if (player) {
+        const player = after.match(person)?.[1] ??
+          (before.match(person)?.[1] === before ? before : undefined);
+        if (player && !same(player, g.home) && !same(player, g.away)) {
           const side = team(g, after.match(/\(([^)]+)\)/)?.[1] ?? "") ??
             people.get(key(player)) ?? undefined;
           const kind =
-            /espuls|rosso|doppia ammonizione|secondo giallo/i.test(text)
+            /espuls|\brosso\b|doppia ammonizione|secondo giallo/i.test(text)
               ? "red"
               : "yellow";
           events.push({ kind, player, side, minute, added, source });
@@ -455,37 +612,50 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
           }
         }
       }
-      const swap = text.replace(/^Entra/, "entra").replace(/^Esce/, "esce")
-        .match(
-          new RegExp(
-            "(entra|esce) (" + name + ")[, ]+(?:al posto di|per|esce|entra) (" +
-              name + ")",
-            "u",
-          ),
-        );
-      if (swap) {
+      const swaps = text.replace(
+        /\b(Entra|Esce)\b/g,
+        (verb) => verb.toLowerCase(),
+      ).matchAll(
+        new RegExp(
+          "\\b(entra|esce) (?:il bomber )?(" + name +
+            ")[, ]+(?:al posto di|per|esce|entra) (" + name + ")",
+          "gu",
+        ),
+      );
+      for (const swap of swaps) {
         const [out, player] = swap[1] === "entra"
           ? [swap[3], swap[2]]
           : [swap[2], swap[3]];
-        events.push({
-          kind: "sub",
-          player,
-          out,
-          minute,
-          added,
-          side: people.get(key(out)) ?? undefined,
-          source,
-        });
+        const context = text.slice(0, swap.index);
+        const club = [
+          ...context.matchAll(
+            /\bper (?:la |il |l')?([\p{L} ']{2,36}?)\s+(?=entra\b|esce\b|$)/giu,
+          ),
+        ].at(-1)?.[1];
+        const side = team(g, club ?? "") ?? people.get(key(out)) ?? undefined;
+        events.push({ kind: "sub", player, out, minute, added, side, source });
       }
     }
   }
-  if (!goals.length) accept(explicitGoals);
+  accept(explicitGoals, 0);
+  for (const goal of goals) {
+    const player = goal.player.split(" (")[0];
+    const side = people.get(key(player));
+    if (g.home_score && g.away_score && side && !goal.side) {
+      goal.side = goal.player.includes("(aut.)")
+        ? (side === "home" ? "away" : "home")
+        : side;
+    }
+  }
   // A clean sheet also disambiguates a scorer when there is no lineup yet.
   if ((g.home_score === 0) !== (g.away_score === 0)) {
     for (const goal of goals) goal.side ??= g.home_score ? "home" : "away";
   }
   for (const event of events) {
-    if (event.kind === "sub" && event.side) remember(event.player, event.side);
+    if (event.kind === "sub" && event.side) {
+      remember(event.player, event.side);
+      if (event.out) remember(event.out, event.side);
+    }
   }
   // Prefer timed reports over the undated card summary. Never infer a player from the score.
   const unique = new Map<string, Event>();
@@ -512,6 +682,8 @@ export function readCommentary(g: Game, posts: Entry[], checked: string) {
     away: g.away_score,
     checked,
     phase,
+    first_added,
+    second_added,
     ...clock,
     events,
   };
@@ -521,17 +693,25 @@ export async function collectCommentary(
   g: Game,
   checked: string,
   http: (url: string, init?: RequestInit) => Promise<Response>,
+  historical = false,
 ) {
   const age = Date.parse(checked) - Date.parse(g.kickoff);
-  if (g.status === "scheduled" || age < -15 * 60000 || age > 5 * 3600000) {
+  if (
+    g.status === "scheduled" || age < -15 * 60000 ||
+    (!historical && age > (g.status === "finished" ? 72 : 5) * 3600000)
+  ) {
     return;
   }
   const date = day(g);
+  const until =
+    g.status === "finished" && day({ ...g, kickoff: checked }) > date
+      ? new Date(Date.parse(date) + 2 * 86400000).toISOString().slice(0, 10)
+      : date;
   const hosts = ["https://www.nocerinalive.it", "https://calciowebpuglia.it"];
   const results = await Promise.allSettled(hosts.map(async (host) => {
     const term = host === hosts[0] ? "" : "&search=nocerina";
     const url = host + "/wp-json/wp/v2/posts?after=" + date +
-      "T00:00:00&before=" + date +
+      "T00:00:00&before=" + (host === hosts[0] ? until : date) +
       "T23:59:59&per_page=50&_fields=link,date,content,modified" + term;
     const response = await http(url, {
       redirect: "error",
@@ -548,10 +728,99 @@ export async function collectCommentary(
   if (results.every((r) => r.status === "rejected")) {
     throw Error("No commentary service");
   }
-  // If the main publication is unreachable, keep the last live snapshot.
-  if (results[0].status === "rejected" && g.status === "live") {
-    throw Error("Commentary temporarily unavailable");
-  }
   const posts = results.flatMap((r) => r.status === "fulfilled" ? r.value : []);
   return readCommentary(g, posts, checked);
+}
+/** Keep the two-minute poll during play. Recheck late reports once per hour. */
+export function dueForReport(g: Game, checked: string) {
+  const age = Date.parse(checked) - Date.parse(g.kickoff);
+  if (g.status === "scheduled" || age < -15 * 60000) return false;
+  return age <= 5 * 3600000 ||
+    (g.status === "finished" && age <= 72 * 3600000 &&
+      new Date(checked).getUTCMinutes() < 2);
+}
+
+type Report = {
+  status: string;
+  home: number;
+  away: number;
+  checked: string;
+  events: Event[];
+  phase?: "first" | "break" | "second" | "end";
+  minute?: number;
+  added?: number;
+  first_added?: number;
+  second_added?: number;
+  second_since?: string;
+};
+
+// Persist a shared restart estimate across polls and devices. A missing
+// article cannot demote a confirmed break or a second half to the first.
+export function syncPeriod(
+  g: Game,
+  checked: string,
+  previous: Report | null,
+  incoming: Report | null | undefined,
+): Report | null {
+  if (g.status !== "live" || g.home_score == null || g.away_score == null) {
+    return incoming ?? null;
+  }
+  const old = previous?.status === "live" ? previous : null;
+  if (!incoming && !g.period && !old) return null;
+  const base = incoming ??
+    {
+      status: g.status,
+      home: g.home_score,
+      away: g.away_score,
+      checked,
+      events: [],
+    };
+  const report: Report = { ...base };
+  const order = { first: 1, break: 2, second: 3, end: 4 };
+  let phase = incoming?.phase;
+  if (g.period && (!phase || order[g.period] > order[phase])) phase = g.period;
+  if (old?.phase && (!phase || order[old.phase] > order[phase])) {
+    phase = old.phase;
+  }
+  report.phase = phase;
+  report.first_added = incoming?.first_added ?? old?.first_added;
+  report.second_added = incoming?.second_added ?? old?.second_added;
+  if (phase !== incoming?.phase) {
+    report.minute = old?.phase === phase ? old?.minute : undefined;
+    report.added = old?.phase === phase ? old?.added : undefined;
+  }
+  if (phase === "second") {
+    const played = Math.max(0, (report.minute ?? 46) - 46);
+    report.second_since = old?.second_since ??
+      new Date(Date.parse(checked) - played * 60000).toISOString();
+  }
+  return report;
+}
+
+/** Avoid erasing a confirmed list when only a partial source is reachable.
+ * A score correction invalidates all earlier goals. */
+export function preserveEvents(previous: Report | null, report: Report) {
+  if (!Array.isArray(previous?.events)) return report;
+  const sameScore = previous.home === report.home &&
+    previous.away === report.away;
+  const priorGoals = previous.events.filter((e) => e.kind === "goal");
+  const keepGoals = sameScore &&
+    priorGoals.length > report.events.filter((e) => e.kind === "goal").length;
+  const events = report.events.filter((e) => !keepGoals || e.kind !== "goal");
+  if (keepGoals) events.push(...priorGoals);
+  const updatedSources = new Set(report.events.map((e) => e.source));
+  for (const old of previous.events) {
+    if (old.kind === "goal" || updatedSources.has(old.source)) continue;
+    const index = events.findIndex((e) =>
+      e.kind === old.kind && key(e.player) === key(old.player)
+    );
+    if (index < 0) events.push(old);
+    else if (!events[index].minute && old.minute) events[index] = old;
+  }
+  return {
+    ...report,
+    events: events.sort((a, b) =>
+      (b.minute ?? -1) - (a.minute ?? -1) || (b.added ?? 0) - (a.added ?? 0)
+    ).slice(0, 100),
+  };
 }

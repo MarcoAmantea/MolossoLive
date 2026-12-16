@@ -1,3 +1,4 @@
+import {temperature} from '../lib/heat.ts';
 import { grade as fanGrade } from '../lib/fanGrade.ts';
 import { aimAt,albumCounts,practiceShot,tally,duelResult,field,cards,rarity } from '../lib/arena.ts';
 import { readReport, resolveLineup, surname } from '../lib/lineups.ts';
@@ -10,7 +11,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
 import base64 from 'base64-js';
 import { createClient } from '@supabase/supabase-js';
-import { remaining, chooseMatch, awaitingKickoff, matchClock, matchIncidents, leagueTable, activeStream, radioStations, radioAudioUrl, zone, youtubeId, finishedGames } from '../lib/matchday.ts';
+import { remaining, chooseMatch, featuredMatch, frontPage, awaitingKickoff, matchClock, matchIncidents, leagueTable, activeStream, radioStations, radioAudioUrl, zone, youtubeId, finishedGames } from '../lib/matchday.ts';
 import { seasonRoster, summarize, personalTotals, validRating, displayRating } from '../lib/ratings.ts';
 import { frameNames, matchStamp, photoMatch } from '../lib/curva.ts';
 import { asProfile, messageError, visibleMessages, presenceCount, cooldownMs, exampleMessages } from '../lib/chat.ts';
@@ -217,6 +218,38 @@ test('One authenticated RPC sends all intentional ratings and propagates save fa
   client.rpc=async()=>({error:new Error('failed')});
   await assert.rejects(submitRatings('test',ratings),/failed/);
 });
+test('Heat decays and caps without inventing contributions',()=>{
+ const now=Date.now(),h={energy:100,updated_at:new Date(now).toISOString(),cheers:50};
+ assert.equal(temperature(h,now-2000).value,100);
+ assert.deepEqual([0,20,60,90,120].map(n=>temperature(h,now+n*1000).label),['INFERNO ROSSONERO','Bolgia','Curva calda','Riscaldamento','Silenzio']);
+ assert.equal(temperature(undefined,now).value,0);
+});
+test('Home keeps results for 12 hours from kickoff, yielding to a new live match or imminent kickoff',()=>{
+ const now=Date.now(),last={home:'Test',away:'Nocerina',kickoff:new Date(now-7200000).toISOString(),status:'finished',home_score:0,away_score:2};
+ const next={...last,status:'scheduled',kickoff:new Date(now+86400000).toISOString()};
+ assert.equal(featuredMatch([last,next],now),last);
+ assert.equal(featuredMatch([last,next],now+11*3600000),next);
+ assert.equal(featuredMatch([last,{...next,status:'live'}],now).status,'live');
+ assert.equal(featuredMatch([last,{...next,kickoff:new Date(now+60000).toISOString()}],now).status,'scheduled');
+});
+test('Archived scorer lists reproduce both sides of each documented final score',()=>{
+ const games=offline.matches.filter(game=>game.status==='finished'&&game.kickoff.startsWith('2026-')&&game.kickoff<'2026-12-14');
+ assert.equal(games.length,17);
+ for(const game of games){
+   assert.equal(frontPage(game).missing,false,game.id);
+   const goals=matchIncidents(game).filter(e=>e.kind==='goal');
+   for(const side of ['home','away'])assert.equal(goals.filter(e=>e.side===side).length,game[side+'_score'],game.id);
+   assert.ok(goals.every(e=>e.player&&e.source.startsWith('https://')));
+ }
+ assert.deepEqual(frontPage(games.find(g=>g.id==='d-2026-16')).goals,['60′ Vitelli (Nocerina)','75′ Edera (Nocerina)']);
+});
+test('Gazzetta matches home and away outcomes and suppresses scorers after corrections',()=>{
+ const game={home:'Test',away:'Nocerina',status:'finished',home_score:0,away_score:1,commentary:{home:0,away:1,events:[{kind:'goal',player:'Esempio',minute:90,added:3,side:'away'}]}};
+ assert.deepEqual(frontPage(game),{headline:'Ruggito molosso!',goals:['90+3′ Esempio (Nocerina)'],missing:false});
+ assert.deepEqual(frontPage({...game,home_score:1}),{headline:'Finisce in parità',goals:[],missing:true});
+ assert.equal(frontPage({...game,home:'Nocerina',away:'Test'}).headline,'Nocerina battuta');
+ assert.throws(()=>frontPage({...game,status:'live'}));
+});
 test('Matchday prioritises live matches and otherwise selects the next valid Nocerina fixture',()=>{
   const now=Date.parse(offline.date);
   const next=chooseMatch(offline.matches,now);
@@ -245,13 +278,32 @@ test('Official updates, half time, estimated minutes and score corrections stay 
   const start=Date.parse('2026-12-20T14:30:00+01:00');
   const now=start+30*60000;
   const game={status:'live',kickoff:new Date(start).toISOString(),live_since:new Date(start+10*60000).toISOString(),home_score:1,away_score:0};
-  assert.equal(matchClock(game,now),'≈ 21′');
+  assert.equal(matchClock(game,now),'1° tempo\n≈ 20:00');
   const commentary={status:'live',home:1,away:0,checked:new Date(now).toISOString(),phase:'first',minute:45,added:2,events:[{kind:'goal'},{kind:'yellow'}]};
-  assert.match(matchClock({...game,commentary},now),/45\+2′/);
+  assert.equal(matchClock({...game,commentary},now),'Recupero\n≈ 45+01:00');
   assert.equal(matchClock({...game,commentary:{...commentary,phase:'break'}},now),'Intervallo');
-  assert.equal(matchClock({...game,commentary},now+7*60000),'≈ 28′');
+  assert.equal(matchClock(game,now+7*60000),'1° tempo\n≈ 27:00');
   assert.equal(matchIncidents({...game,commentary}).length,2);
   assert.deepEqual(matchIncidents({...game,home_score:0,commentary}),[{kind:'yellow'}]);
+});
+test('Live clock ticks through both stoppage periods and holds a confirmed break',()=>{
+ const t=Date.parse('2026-12-20T13:30:00Z'), iso=s=>new Date(t+s*1000).toISOString();
+ const base={status:'live',kickoff:iso(0),live_since:iso(0)};
+ const clock=(sec,fields={})=>matchClock({...base,commentary:{status:'live',checked:iso(0),...fields}},t+sec*1000);
+ assert.equal(clock(0),'1° tempo\n≈ 00:00');
+ assert.equal(clock(666),'1° tempo\n≈ 11:06');
+ assert.equal(clock(667),'1° tempo\n≈ 11:07');
+ assert.equal(clock(2701),'Recupero\n≈ 45+00:01');
+ assert.equal(clock(2810,{first_added:4}),'Recupero +4′\n≈ 45+01:50');
+ assert.equal(clock(2970),'≈ Intervallo');
+ assert.equal(clock(4050,{phase:'break'}),'Intervallo');
+ const resumed={phase:'second',second_since:iso(3940)};
+ assert.equal(clock(3940,resumed),'2° tempo\n≈ 45:00');
+ assert.equal(clock(4042,resumed),'2° tempo\n≈ 46:42');
+ assert.equal(clock(6640,resumed),'Recupero\n≈ 90+00:00');
+ assert.equal(clock(6801,{...resumed,second_added:6}),'Recupero +6′\n≈ 90+02:41');
+ assert.equal(clock(6900,{phase:'end'}),'In attesa del finale');
+ assert.equal(matchClock({...base,status:'finished'},t+7000000),'Finale');
 });
 test('Countdown clamps to zero, handles elapsed time and Italian daylight saving',()=>{
   const start='2026-12-20T14:30:00+01:00';
@@ -350,6 +402,11 @@ async function setup({url = 'https://test.invalid', key = jwt('anon'), platform 
   };
   const db = {
     auth: {
+      onAuthStateChange(fn) {
+        handlers.auth=fn;
+        fn('INITIAL_SESSION',{user:{id:'local-user',is_anonymous:true}});
+        return {data:{subscription:{unsubscribe:()=>delete handlers.auth}}};
+      },
       getSession: async () => ({data:{session:null}}),
       signInAnonymously: async () => ({data:{user:{id:'local-user'}}}),
     },
@@ -663,6 +720,67 @@ test('Retry after failed RPC and route only one valid tap',async()=>{
   }
   assert.deepEqual(routes,['d-2026-7']);
 });
+test('Google recovery registers an unchanged Expo token again, without prompting or losing categories',async()=>{
+  const {handlers,alerts,calls,writes}=await setup({initialTopics:['goal','chat']});
+  const signedIn={user:{id:'google',is_anonymous:false}};
+  handlers.auth('SIGNED_IN',signedIn);
+  assert.equal(alerts.getAlertStatus(),'busy');
+  assert.equal(alerts.getTopics(),undefined);
+  await flush();
+  assert.equal(writes.length,2);
+  assert.deepEqual(writes[1],writes[0]);
+  assert.deepEqual([...alerts.getTopics()],['goal','chat']);
+  handlers.auth('TOKEN_REFRESHED',signedIn);handlers.auth('SIGNED_IN',signedIn);
+  await flush();
+  assert.equal(writes.length,2);
+  assert.ok(!calls.includes('permission'));
+  await alerts.saveTopics(['red','chat','start']);
+  assert.deepEqual([...alerts.getTopics()],['red','chat','start']);
+});
+test('Stale guest registration cannot hide a successful Google recovery',async()=>{
+  const {handlers,alerts,client}=await setup();
+  const rpc=client.rpc;
+  let release;
+  client.rpc=(name,args)=>name==='register_device'?new Promise(resolve=>{release=resolve}):rpc(name,args);
+  handlers.rotate({data:'inFlightToken'});
+  await flush();
+  handlers.auth('SIGNED_IN',{user:{id:'google',is_anonymous:false}});
+  client.rpc=rpc;release({error:{message:'failure'}});
+  await flush();
+  assert.equal(alerts.getAlertStatus(),'on');
+  assert.deepEqual([...alerts.getTopics()],['goal']);
+});
+test('Another linked account shows an actionable error and retry restores choices',async()=>{
+  const {handlers,alerts,client}=await setup();
+  const rpc=client.rpc;
+  client.rpc=async()=>({error:{message:'device_already_linked'}});
+  handlers.rotate({data:'blockedToken'});await flush();
+  assert.equal(alerts.getAlertStatus(),'error');
+  assert.match(alerts.getAlertProblem(),/Recupera la tessera/);
+  client.rpc=rpc;await alerts.changeAlerts();
+  assert.equal(alerts.getAlertStatus(),'on');
+  assert.equal(alerts.getAlertProblem(),'');
+});
+test('Session loss clears the previous profile and a fresh sign-in restores settings',async()=>{
+  const {handlers,alerts,writes}=await setup({initialTopics:['red','chat']});
+  handlers.auth('SIGNED_OUT',null);
+  assert.equal(alerts.getTopics(),undefined);
+  assert.equal(alerts.getAlertStatus(),'error');
+  handlers.auth('SIGNED_IN',{user:{id:'recovered',is_anonymous:false}});
+  await flush();
+  assert.equal(writes.length,2);
+  assert.deepEqual([...alerts.getTopics()],['red','chat']);
+});
+test('Missing device registration can be repaired from settings',async()=>{
+  const {alerts,client,writes}=await setup();
+  const rpc=client.rpc;
+  client.rpc=async()=>({data:null,error:null});
+  await assert.rejects(alerts.saveTopics(['red']),/device_missing/);
+  assert.equal(alerts.getAlertStatus(),'error');
+  client.rpc=rpc;await alerts.changeAlerts();
+  assert.equal(writes.length,2);
+  assert.equal(alerts.getAlertStatus(),'on');
+});
 test('Bell respects the server preference through token rotation',async()=>{
   const {alerts,handlers}=await setup();
   assert.equal(alerts.getAlertStatus(),'on');
@@ -676,9 +794,12 @@ test('Bell respects the server preference through token rotation',async()=>{
 });
 test('Five tab routes and separate match detail',()=>{
   const files = readdirSync(new URL('../app/(tabs)/',import.meta.url));
-  assert.deepEqual(files.sort(),['_layout.tsx','curva.tsx','index.tsx','media.tsx','museo.tsx','pagelle.tsx']);
+  assert.deepEqual(files.sort(),['_layout.tsx','bar.tsx','curva.tsx','index.tsx','media.tsx','museo.tsx']);
   const layout = read('app/(tabs)/_layout.tsx');
-  assert.deepEqual([...layout.matchAll(/title: '([^']+)', Icon:/g)].map(m=>m[1]),['Live','Media','Pagelle','Curva','Arena']);
+  assert.match(read('app/pagelle.tsx'),/RatingBoard/);
+  assert.match(layout,/router.push\('\/chat'\)/);
+  assert.match(read('app/_layout.tsx'),/Stack.Screen name="partita"/);
+  assert.deepEqual([...layout.matchAll(/title: '([^']+)', Icon:/g)].map(m=>m[1]),['Live','Media','Bar','Curva','Arena']);
 });
 
 test('Arena coordinates, misses, keeper, duels and album',()=>{
@@ -702,7 +823,6 @@ test('Arena coordinates, misses, keeper, duels and album',()=>{
   assert.equal(album.owned,3);
   assert.equal(album.missing.length,21);
   assert.deepEqual(album.doubles,[1,23]);
-  assert.match(read('app/_layout.tsx'),/Stack.Screen name="partita"/);
 });
 test('Every completed fixture has a unique starting eleven and only named substitutes',()=>{
   const reports=JSON.parse(read('constants/lineups.json'));

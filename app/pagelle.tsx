@@ -24,10 +24,11 @@ export default function Pagelle() {
   const team = useMemo(()=>game ? seasonRoster(game,source.players) : [],[game,source.players]);
   const local = (missing && !lastOnline) || !team.length;
   const roster = useMemo(()=>team.length || !game ? team : seasonRoster(game,offline.players),[team,game]);
-  return <TabPage title="Pagelle">
+  return <TabPage title="Pagelle" back>
     {missing && !!error && <Pressable onPress={update} accessibilityRole="button"><Text style={s.gold}>
       {lastOnline ? 'Ultimi dati disponibili. Tocca per aggiornare.' : error}
     </Text></Pressable>}
+    {game&&<Pressable style={s.line} accessibilityRole="button" onPress={()=>router.push({pathname:'/gazzetta',params:{id:game.id}})}><Text style={s.gold}>Gazzetta del Molosso  ›</Text></Pressable>}
     {game ? <RatingBoard key={game.id+String(local)} game={game} roster={roster} local={local}/>
       : <Text style={s.body}>Le pagelle apriranno al termine della prima partita.</Text>}
     {!!past.length && <View style={s.card}>

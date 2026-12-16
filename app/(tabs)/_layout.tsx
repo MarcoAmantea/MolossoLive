@@ -1,16 +1,17 @@
-import { Tabs } from 'expo-router';
+import {BarTab} from '@/components/BarTab';
+import { Tabs, router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Radio, Clapperboard, ClipboardList, Megaphone, Gamepad2 } from 'lucide-react-native';
+import { Radio, Clapperboard, MessagesSquare, Megaphone, Gamepad2 } from 'lucide-react-native';
 import { barHeight, barGap } from '@/components/TabPage';
 import { colors } from '@/constants/theme';
 
 const sections = [
   { name: 'index', title: 'Live', Icon: Radio },
   { name: 'media', title: 'Media', Icon: Clapperboard },
-  { name: 'pagelle', title: 'Pagelle', Icon: ClipboardList },
+  { name: 'bar', title: 'Bar', Icon: MessagesSquare },
   { name: 'curva', title: 'Curva', Icon: Megaphone },
   { name: 'museo', title: 'Arena', Icon: Gamepad2 },
 ] as const;
@@ -43,9 +44,11 @@ export default function TabLayout() {
           sceneStyle: { backgroundColor: colors.background },
         }}>
         {sections.map(({ name, title, Icon }) => (
-          <Tabs.Screen key={name} name={name} options={{
-            title, tabBarAccessibilityLabel: title,
-            tabBarIcon: ({ focused, color }) => (
+          <Tabs.Screen key={name} name={name} listeners={name==='bar'?{
+            tabPress:event=>{event.preventDefault();router.push('/chat')},
+          }:undefined} options={{
+            title, tabBarAccessibilityLabel: name==='bar'?'Bar del Molosso, chat live':title,
+            tabBarIcon: ({ focused, color }) => name==='bar'?<BarTab/>:(
               <View style={[styles.icon, focused && styles.selected]}>
                 <Icon color={color} size={21} strokeWidth={focused ? 2.5 : 1.8} />
               </View>

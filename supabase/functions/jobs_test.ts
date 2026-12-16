@@ -1,6 +1,6 @@
-import { forzaChannel, readForza, radioWindow } from "./_shared/forza.ts";
+import { nocerinaChannel, matchBroadcast, forzaChannel, readForza, radioWindow } from "./_shared/forza.ts";
 import assert from "node:assert/strict";
-import { collectCommentary, readCommentary } from "./_shared/commentary.ts";
+import { syncPeriod, dueForReport, preserveEvents, collectCommentary, readCommentary } from "./_shared/commentary.ts";
 import {
   calendar,
   media,
@@ -8,7 +8,7 @@ import {
   standings,
   stream,
 } from "./_shared/parsers.ts";
-import { authentic, endpoint, sendBatch } from "./_shared/jobs.ts";
+import { authentic, endpoint, sendBatch, withScorer } from "./_shared/jobs.ts";
 
 const league = JSON.stringify({
   season: "2026/2027",
@@ -507,4 +507,185 @@ Deno.test("ForzaNocerina only accepts an active match broadcast on its own chann
   assert.equal(readForza(player)?.title,title);
   assert.equal(readForza(player.replace("true","false")),null);
   assert.equal(readForza(player.replace(forzaChannel,"other")),null);
+});
+Deno.test("Italian summaries accept either order, a single scorer and second-half timestamps",()=>{
+  const game={...fixture,home_score:2};
+  const post=blog("<p>Nardò – Nocerina: 2 – 2</p><p>Reti: Rossi 5 pt; Cardella 16 pt; Cardella 29 pt; Rossi 30 st</p>","due-doppiette");
+  assert.deepEqual(readCommentary(game,[post],checked)?.events.map(e=>e.minute),[75,29,16,5]);
+  assert.equal(readCommentary({...fixture,away_score:1},[blog("Marcatore: 77′ Sosa (Noc).")],checked)?.events[0].player,"Sosa");
+  assert.equal(readCommentary(fixture,[blog("Marcatori: 2′ Nocerina (marcatore da confermare)")],checked),null);
+});
+Deno.test("Delayed recap only uses this fixture, never goals from another game",()=>{
+  const game={...fixture,id:"d-2026-16",status:"finished"};
+  const post={...blog("<h2>Nardò-Nocerina 0-2</h2><p>Marcatori: 60′ Vitelli, 75′ Edera.</p><h2>Martina-Turris 0-2</h2><p>Marcatori: 20′ Rossi, 52′ Verdi.</p>","girone-h-replay-della-16a-giornata"),date:"2026-12-15T12:15:00"};
+  assert.deepEqual(readCommentary(game,[post],checked)?.events.map(e=>e.player),["Edera","Vitelli"]);
+  assert.equal(readCommentary({...game,id:"d-2026-15"},[post],checked),null);
+  assert.ok(dueForReport(game,"2026-12-15T10:00:00Z"));
+  assert.ok(!dueForReport(game,"2026-12-15T10:02:00Z"));
+  assert.ok(!dueForReport(game,"2026-12-16T14:00:00Z"));
+});
+Deno.test("Partial news outage keeps confirmed facts and accepts a fresh red card",async()=>{
+  const previous=readCommentary(fixture,[blog("Reti: 60′ Vitelli, 75′ Edera")],checked)!;
+  const report=await collectCommentary(fixture,checked,(url)=>{
+    if(url.includes("nocerinalive"))return Promise.reject(Error("down"));
+    return Promise.resolve(Response.json([{...blog("<p>Nardò: Rossi, B, C, D, E, F, G</p><p>Nocerina: Vitelli, B, C, D, E, F, G</p><p>Espulsi: 43′ st Rossi (Nar)</p>"),link:"https://calciowebpuglia.it/2026/12/13/123"}]));
+  });
+  assert.ok(report);
+  assert.deepEqual(preserveEvents(previous,report).events.map(e=>e.player),["Rossi","Edera","Vitelli"]);
+  assert.equal(preserveEvents(previous,{...report,away:1}).events.length,1);
+});
+Deno.test("Two simultaneous live channels sync independently when the website is offline",async()=>{
+  const data=JSON.parse(league);
+  const match=data.rounds[0].matches[0];
+  match.kickoffAt=new Date().toISOString();
+  match.away.name="Francavilla";
+  const urls:string[]=[];
+  const handle=endpoint("sport",env,async(url,init)=>{
+    if(url===sources.camp)return Response.json(data);
+    if(url===sources.ranking)return new Response(table);
+    if(url===sources.live)return Response.json({live:false});
+    if(url.startsWith("https://www.youtube.com/channel/")){
+      const channelId=url.split("/")[4];
+      const first=channelId===nocerinaChannel;
+      const title=first?"DIRETTA STUDIO STADIO | Nocerina - Francavilla":"NOCERINA-FRANCAVILLA, la diretta";
+      return new Response("var ytInitialPlayerResponse = "+JSON.stringify({videoDetails:{title,videoId:first?"aaaaaaaaaaa":"bbbbbbbbbbb",channelId,isLive:true},playabilityStatus:{status:"OK"}})+";</script>");
+    }
+    if(url.endsWith("sync_stream")){
+      const {p_stream:row}=JSON.parse(String(init?.body));
+      urls.push((row.station==="forza"?row.video:row).url);
+      return new Response(null);
+    }
+    return Response.json([]);
+  });
+  assert.equal((await handle(request())).status,200);
+  assert.deepEqual(urls.sort(),["https://www.youtube.com/watch?v=aaaaaaaaaaa","https://www.youtube.com/watch?v=bbbbbbbbbbb"]);
+  assert.ok(!matchBroadcast("Nocerina - V. Francavilla","Francavilla"));
+  assert.ok(!matchBroadcast("Nardò - Nocerina, la diretta","Francavilla"));
+  assert.ok(!matchBroadcast("Il post gara di Nocerina-Francavilla","Francavilla"));
+  assert.ok(matchBroadcast("DIRETTA STUDIO STADIO | Nocerina - R. Aversa","Real Normanna"));
+});
+Deno.test("Push scorer matches side, goal index, score and complete attribution",()=>{
+  const report=readCommentary(fixture,[blog("Reti: 60′ Vitelli, 75′ Edera")],checked)!;
+  const row={id:"test",token:"dummy",match_id:fixture.id,goal:2,score:"Nardò 0–2 Nocerina"};
+  const snapshot={game:fixture,report};
+  assert.equal(withScorer(row,snapshot).score,"Nardò 0–2 Nocerina · 75′ Edera");
+  assert.equal(withScorer({...row,goal:1},snapshot).score,"Nardò 0–2 Nocerina · 60′ Vitelli");
+  assert.equal(withScorer({...row,goal:-1},snapshot).score,row.score);
+  assert.equal(withScorer(row).score,row.score);
+  assert.equal(withScorer({...row,score:"Nardò 0–1 Nocerina"},snapshot).score,"Nardò 0–1 Nocerina");
+  assert.equal(withScorer({...row,goal:1},{game:fixture,report:{...report,events:report.events.slice(0,1)}}).score,row.score);
+  const awayGame={...fixture,home:"Nocerina",away:"Nardò"};
+  const other={...row,goal:-2,score:"Nocerina 0–2 Nardò"};
+  assert.equal(withScorer(other,{game:awayGame,report}).score,"Nocerina 0–2 Nardò · 75′ Edera");
+});
+Deno.test("Real blog formats report multiple changes, a card and a goal at the interval",()=>{
+  const game={...fixture,away_score:1};
+  const source=blog("<p>MINUTO 35: Ammonizione per Romano dei rossoneri</p><p>45′ PAREGGIO DELLA NOCERINA: cross di Vitelli e colpo di testa di Cardella che mette in rete. Termina il primo tempo.</p>");
+  const first=readCommentary(game,[source],checked)!;
+  assert.equal(first.phase,"break");
+  assert.deepEqual(first.events.map(e=>[e.player,e.kind,e.minute]),[["Cardella","goal",45],["Romano","yellow",35]]);
+  const subs=readCommentary(game,[blog("<p>MINUTO 61: Cambi per la Nocerina esce Rossi entra Romano, esce Neri entra Lombardo. Per il Nardò esce Bianchi entra Russo.</p>")],checked)!;
+  assert.deepEqual(subs.events.map(e=>[e.side,e.out,e.player]),[["away","Rossi","Romano"],["away","Neri","Lombardo"],["home","Bianchi","Russo"]]);
+});
+Deno.test("A corrected result never reuses a cancelled goal",()=>{
+  const before=readCommentary(fixture,[blog("Reti: 60′ Vitelli, 75′ Edera")],checked)!;
+  const after=readCommentary({...fixture,away_score:1},[blog("<p>60′ Gol di Vitelli</p><p>75′ Gol di Edera annullato</p><p>80′ Non viene ammonito Russo</p>")],checked)!;
+  assert.deepEqual(preserveEvents(before,after).events.map(e=>e.player),["Vitelli"]);
+});
+Deno.test("Matchday replay: pregame, two stations, goal push, cards, outage and final whistle",async()=>{
+ const data=JSON.parse(league);
+ const match=data.rounds[0].matches[0];
+ const now=new Date();
+ const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(now);
+ match.kickoffAt=now.toISOString();
+ match.away.name="Francavilla";
+ let period=0;
+ const stations:Record<string,string|null>={};
+ const sent:string[]=[];
+ let last:any=null;
+ let claimed=false;
+ const run=endpoint("sport",env,async(url,init)=>{
+   const payload=init?.body?JSON.parse(String(init.body)):null;
+   if(url===sources.camp)return Response.json(data);
+   if(url===sources.ranking)return new Response(table);
+   if(url===sources.live)return Response.json({live:false});
+   if(url.includes("/rest/v1/matches?"))return Response.json([{...match,id:"d-2026-17",kickoff:match.kickoffAt,commentary:last}]);
+   if(url.startsWith("https://www.youtube.com/channel/")){
+     const channelId=url.split("/")[4],first=channelId===nocerinaChannel;
+     const title=first?"DIRETTA STUDIO STADIO: Nocerina - Francavilla":"NOCERINA-FRANCAVILLA, la diretta";
+     const isLive=period===1 || (!first&&period===2);
+     return new Response("var ytInitialPlayerResponse = "+JSON.stringify({videoDetails:{title,videoId:first?"aaaaaaaaaaa":"bbbbbbbbbbb",channelId,isLive},playabilityStatus:{status:"OK"}})+";</script>");
+   }
+   if(url.endsWith("sync_stream")){
+     const row=payload.p_stream;
+     stations[row?.station??"nli"]=(row?.station?row.video:row)?.url??null;
+     return new Response(null);
+   }
+   if(url.includes("/wp-json/wp/v2/posts?")){
+     if(!url.includes("nocerinalive"))return Response.json([]);
+     const detail=period===1?"<p>10′ Gol di Vitelli</p>":"<p>10′ Gol di Vitelli</p><p>21′ Ammonito Rossi (F)</p><p>41′ Espulso Russo (N)</p><p>42′ Esce Edera entra Verdi</p>";
+     return Response.json([{...blog(detail,"live-nocerina-francavilla"),date}]);
+   }
+   if(url.endsWith("sync_commentary"))last=payload.p_report;
+   if(url.endsWith("claim_push")&&period===1&&!claimed){
+      claimed=true;
+      return Response.json([{...push,score:"Nocerina 1–0 Francavilla",goal:1}]);
+   }
+   if(url.startsWith("https://exp.host/")){
+     sent.push(payload[0].body);
+     return Response.json({data:[{status:"ok",id:"fake-ticket"}]});
+   }
+   return Response.json([]);
+ });
+ for(period=0;period<4;period++){
+   match.isLive=period===1||period===2;
+   match.isFinal=period===3;
+   assert.equal((await run(request())).status,200);
+   assert.equal(!!stations.nli,period===1);
+   assert.equal(!!stations.forza,period===1||period===2);
+   if(period===0)assert.equal(last,null);
+   if(period===2)assert.deepEqual(last.events.map((e:{kind:string})=>e.kind),["sub","red","yellow","goal"]);
+ }
+ assert.equal(last.status,"finished");
+ assert.deepEqual(sent,["Nocerina 1–0 Francavilla · 10′ Vitelli"]);
+});
+Deno.test("Announced stoppage time, break and restart are distinct and durable",()=>{
+ const initial=blog("<p>Primo tempo</p><p>45′ concessi quattro minuti di recupero</p><p>45′+2 Ammonito Rossi</p>");
+ const one=readCommentary(fixture,[initial],checked)!;
+ assert.equal(one.first_added,4);
+ assert.equal(one.phase,"first");
+ assert.equal(one.added,2);
+ const interval=readCommentary(fixture,[blog(initial.content.rendered+"<p>49′ termina il primo tempo</p>")],checked)!;
+ assert.equal(interval.phase,"break");
+ assert.equal(syncPeriod(fixture,checked,interval,one)?.phase,"break");
+ assert.equal(syncPeriod(fixture,checked,interval,null)?.phase,"break");
+ const two=readCommentary(fixture,[blog("<p>SECONDO TEMPO</p><p>1′ si riparte</p>")],checked);
+ const restarted=syncPeriod(fixture,checked,interval,two)!;
+ assert.equal(restarted.second_since,new Date(checked).toISOString());
+ assert.equal(restarted.phase,"second");
+ assert.equal(restarted.first_added,4);
+ const later="2026-12-13T15:50:00Z";
+ const added=readCommentary(fixture,[blog("<p>Secondo tempo</p><p>45′ l’arbitro concede 5 minuti di recupero</p>")],later);
+ const stop=syncPeriod(fixture,later,restarted,added)!;
+ assert.equal(stop.second_added,5);
+ assert.equal(stop.second_since,new Date(checked).toISOString());
+ assert.equal(stop.minute,90);
+ assert.equal(readCommentary(fixture,[blog("<p>90+4′ Espulso Russo</p>")],later)?.second_added,undefined);
+ assert.equal(readCommentary(fixture,[blog("<p>Intervallo</p>")],checked)?.phase,"break");
+ assert.equal(readCommentary(fixture,[blog("<p>Triplice fischio</p>")],checked)?.phase,"end");
+});
+Deno.test("Calendar can confirm half time or the restart without a live blog",()=>{
+ const data=JSON.parse(league);
+ const raw=data.rounds[0].matches[0];
+ raw.isLive=false;
+ raw.phase="HT";
+ const game=calendar(JSON.stringify(data),checked)[0];
+ assert.equal(game.status,"live");
+ const pause=syncPeriod(game,checked,null,null);
+ assert.equal(pause?.phase,"break");
+ raw.phase="second_half";
+ const second=calendar(JSON.stringify(data),checked)[0];
+ const next=syncPeriod(second,checked,pause,null);
+ assert.equal(next?.phase,"second");
+ assert.equal(next?.second_since,new Date(checked).toISOString());
 });

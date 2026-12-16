@@ -1,11 +1,12 @@
-import {BarAdmin,OwnerBadge,useBarRole} from '@/components/BarAdmin';
+import {BarAdmin,DeleteMessage,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {Image,Animated as Motion,PanResponder} from 'react-native';
 import {useRef} from 'react';
 import {Ellipsis,BellOff} from 'lucide-react-native';
 import {useFan,grade,supporter,Avatar} from '@/lib/fan';
 import {useBar} from '@/components/BarPresence';
 import {useClub} from '@/components/Stadium';
-import {matchIncidents,matchClock} from '@/lib/matchday';
+import {MatchClock} from '@/components/live/MatchClock';
+import {matchIncidents} from '@/lib/matchday';
 import type {Match} from '@/services/club';
 import {a,Action} from '@/components/arena/Common';
 import { arena } from '@/services/arena';
@@ -18,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { setChatFocused } from '@/lib/notifications';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Bell, ChevronLeft, MessagesSquare, Pencil, Send, X } from 'lucide-react-native';
+import { Bell, ChevronLeft, MessagesSquare, Pencil, Send, Trash2, X } from 'lucide-react-native';
 import { Online } from '@/components/BarPresence';
 import { s } from '@/components/Stadium';
 import { colors, gradients, surfaces } from '@/constants/theme';
@@ -125,6 +126,7 @@ export default function Chat() {
   const [profile,setProfile]=useState<Profile|null>(null);
   const [editing,edit]=useState(false);
   const [draft,setDraft]=useState('');
+  const [deleting,setDeleting]=useState<string>();
   const [flag,setFlag]=useState<string>();
   const chat=useChat(profile);
   const role=useBarRole(chat.me);
@@ -217,7 +219,7 @@ export default function Chat() {
           chat.status==='retry' ? <Pressable accessibilityRole="button" onPress={chat.reconnect}><Text style={c.demo}>Connessione interrotta. Tocca per riconnetterti.</Text></Pressable> :
           chat.status==='loading' && <Text style={c.demo}>Connessione al Bar…</Text>}
         {game&&<Pressable onPress={()=>router.push({pathname:'/partita',params:{id:game.id}})} style={[s.row,{backgroundColor:'#7D1128',padding:small?7:12},small&&{flexDirection:'column',gap:2}]}>
-          <Text style={a.gold}>{matchClock(game,now)}</Text>
+          <MatchClock game={game} style={[a.gold,{fontSize:12}]}/>
           <Text numberOfLines={2} adjustsFontSizeToFit style={[!small&&s.flex,s.label,{textAlign:'center'}]}>{game.home}   {game.home_score} – {game.away_score}   {game.away}  ›</Text>
         </Pressable>}
         <FlatList data={feed} keyExtractor={item=>item.id} inverted style={s.flex}
@@ -227,7 +229,7 @@ export default function Chat() {
             {(!feed[index+1]||barDate(item.created_at)!==barDate(feed[index+1]!.created_at))&&<Text style={c.day}>{barDate(item.created_at)}</Text>}
             {item.author_id==='stadium'?<Text style={[c.day,a.gold]}>{item.message}</Text>:
               <Bubble item={item} owner={role?.owner===item.author_id} mine={item.author_id===chat.me} parent={rows.find(m=>m.id===item.reply_id)}
-               person={roster[item.author_id]} reply={()=>respond(item)} menu={()=>{Keyboard.dismiss();menu(item)}}
+               person={roster[item.author_id]} reply={()=>respond(item)} menu={()=>{Keyboard.dismiss();setDeleting(undefined);menu(item)}}
                mentioned={!!profile&&item.message.includes('@'+profile.nickname)}
                react={emoji=>void chat.react(item,emoji)}/>}
           </View>}/>
@@ -255,6 +257,13 @@ export default function Chat() {
       <ScrollView style={c.shade} contentContainerStyle={c.center}>
         <View style={c.box}>
         <Text style={a.gold} numberOfLines={2}>{action.nickname} · {action.message}</Text>
+        {role?.can_manage&&deleting===action.id?<DeleteMessage key={action.id} id={action.id}
+          onCancel={()=>setDeleting(undefined)}
+          onDone={removed=>{
+            chat.hide(action.id);
+            chat.setNotice(removed?'Messaggio eliminato per tutti.':'Il messaggio era già stato eliminato.');
+            menu(current=>current?.id===action.id?undefined:current);
+          }}/> : <>
         <View style={{flexDirection:'row',justifyContent:'space-between',flexWrap:'wrap'}}>{emojis.map(v=><Pressable key={v} accessibilityLabel={'Reagisci '+v} onPress={()=>{void chat.react(action,v);menu(undefined)}} style={{paddingVertical:8,paddingHorizontal:3}}><Text style={{fontSize:24}}>{v}</Text></Pressable>)}</View>
         <Action onPress={()=>respond(action)}>Rispondi</Action>
         {!own&&<>
@@ -262,7 +271,12 @@ export default function Chat() {
         {!!supabase&&<Action secondary onPress={()=>{menu(undefined);selectRival(action)}}>Sfida ai rigori</Action>}
         <Action secondary disabled={chat.reported.has(action.id)} onPress={()=>{menu(undefined);setFlag(action.id)}}>{chat.reported.has(action.id)?'Segnalato':'Segnala messaggio'}</Action>
         <Action secondary onPress={()=>{doBlock(action);menu(undefined)}}>{'Blocca '+action.nickname}</Action></>}
+        {role?.can_manage&&<Pressable accessibilityRole="button" onPress={()=>setDeleting(action.id)}
+          style={[s.row,{minHeight:46,justifyContent:'center',borderRadius:14,backgroundColor:'#39151E'}]}>
+          <Trash2 color="#FF8396" size={18}/><Text style={[s.label,{color:'#FF9BAA'}]}>Elimina messaggio</Text>
+        </Pressable>}
         <Pressable style={c.cancel} onPress={()=>menu(undefined)}><Text style={a.sub}>Chiudi</Text></Pressable>
+        </>}
         </View>
       </ScrollView>
     </Modal>}
@@ -273,7 +287,7 @@ export default function Chat() {
         <Text style={a.heading}>Avvisi del Bar</Text>
         {supabase?<>{mute&&<Text style={a.gold}>{info?.muted_until?.startsWith('9999')?'Silenziati':'Silenziati fino alle '+new Date(info?.muted_until??'').toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</Text>}
         {[1,8,-1,...(mute?[0]:[])].map(h=><Action key={h} onPress={()=>doMute(h)} secondary={!!h}>{h===0?'Rimuovi silenzioso':h===-1?'Silenzia sempre':h===8?'Silenzia per 8 ore':'Silenzia per 1 ora'}</Action>)}</>:<Text style={a.sub}>Avvisi disponibili online</Text>}
-        <Action secondary onPress={()=>{options(false);router.push('/impostazioni')}}>Impostazioni notifiche</Action>
+        <Action secondary onPress={()=>{options(false);router.push('/impostazioni')}}>Impostazioni e notifiche</Action>
         {Object.entries(ignored).map(([id,n])=><Action key={id} secondary onPress={()=>{if(supabase)void change('unblock',{other:id});else ignore(v=>Object.fromEntries(Object.entries(v).filter(([k])=>k!==id)))}}>{'Sblocca '+n}</Action>)}
         <Action onPress={()=>options(false)}>Chiudi</Action>
        </View>

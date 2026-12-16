@@ -1,5 +1,18 @@
-import { fetchForza, radioWindow } from "./forza.ts";
-import { collectCommentary } from "./commentary.ts";
+import {
+  fetchChannel,
+  forzaChannel,
+  matchBroadcast,
+  nocerinaChannel,
+  radioWindow,
+} from "./forza.ts";
+import {
+  collectCommentary,
+  dueForReport,
+  type Game,
+  preserveEvents,
+  type readCommentary,
+  syncPeriod,
+} from "./commentary.ts";
 import {
   calendar,
   media,
@@ -18,18 +31,69 @@ type Push = {
   token: string;
   score: string;
 };
-type Alert = {
-  id:string; token:string; kind:"start"|"end"|"red"|"yellow"|"chat";
-  match_id:string|null; message_id:string|null; nickname:string|null; detail:string;
+// The queue uses +n for Nocerina's nth goal and -n for the opponents'.
+// Never attach a name to an incomplete sequence or a different scoreboard.
+type Snapshot = {
+  game: Game;
+  report: NonNullable<ReturnType<typeof readCommentary>>;
 };
-function alertPayload(r:Alert) {
+export function withScorer(row: Push, snapshot?: Snapshot): Push {
+  if (!snapshot) return row;
+  const { game, report } = snapshot;
+  if (
+    row.match_id !== game.id || game.home_score !== report.home ||
+    game.away_score !== report.away ||
+    row.score !==
+      game.home + " " + report.home + "–" + report.away + " " + game.away
+  ) return row;
+  const side = (game.home === "Nocerina") === (row.goal > 0) ? "home" : "away";
+  const goals = report.events.filter((e) =>
+    e.kind === "goal" && e.side === side
+  ).reverse();
+  if (goals.length !== report[side]) return row;
+  const event = goals[Math.abs(row.goal) - 1];
+  if (
+    !event?.minute ||
+    goals.some((e) =>
+      e !== event && e.minute === event.minute &&
+      (e.added ?? 0) === (event.added ?? 0)
+    )
+  ) return row;
+  return {
+    ...row,
+    score: row.score + " · " + event.minute +
+      (event.added ? "+" + event.added : "") + "′ " + event.player,
+  };
+}
+type Alert = {
+  id: string;
+  token: string;
+  kind: "start" | "end" | "red" | "yellow" | "chat";
+  match_id: string | null;
+  message_id: string | null;
+  nickname: string | null;
+  detail: string;
+};
+function alertPayload(r: Alert) {
   const title = {
-    start:"⚽ Calcio d’inizio", end:"🏁 Risultato finale",
-    yellow:"🟨 Ammonizione", red:"🟥 Espulsione", chat:"Bar del Molosso · "+r.nickname,
+    start: "⚽ Calcio d’inizio",
+    end: "🏁 Risultato finale",
+    yellow: "🟨 Ammonizione",
+    red: "🟥 Espulsione",
+    chat: "Bar del Molosso · " + r.nickname,
   }[r.kind];
-  return {to:r.token,title,body:r.detail,sound:"default",priority:"high",
-    channelId:r.kind==="chat"?"bar":"partita",ttl:600,
-    data:r.kind==="chat"?{kind:r.kind,messageId:r.message_id}:{kind:r.kind,matchId:r.match_id}};
+  return {
+    to: r.token,
+    title,
+    body: r.detail,
+    sound: "default",
+    priority: "high",
+    channelId: r.kind === "chat" ? "bar" : "partita",
+    ttl: 600,
+    data: r.kind === "chat"
+      ? { kind: r.kind, messageId: r.message_id }
+      : { kind: r.kind, matchId: r.match_id },
+  };
 }
 type Ticket = { status: string; id?: string; details?: { error?: string } };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,7 +117,11 @@ async function get(source: Source, http: Fetcher) {
   throw Error(source);
 }
 
-export async function sendBatch(rows: (Push|Alert)[], http: Fetcher, access?: string) {
+export async function sendBatch(
+  rows: (Push | Alert)[],
+  http: Fetcher,
+  access?: string,
+) {
   let tickets: Ticket[] = [];
   let limited = false;
   try {
@@ -66,20 +134,24 @@ export async function sendBatch(rows: (Push|Alert)[], http: Fetcher, access?: st
         ...(access ? { Authorization: "Bearer " + access } : {}),
       },
       body: JSON.stringify(
-        rows.map((r) => 'kind' in r ? alertPayload(r) : ({
-          to: r.token,
-          title: r.goal < 0 ? "😩 Mannaggia! Gol avversario" : "🔴⚫ Gol della Nocerina!",
-          body: r.score,
-          channelId: "gol",
-          sound: "default",
-          priority: "high",
-          ttl: 900,
-          data: {
-            matchId: r.match_id,
-            goal: Math.abs(r.goal),
-            side: r.goal < 0 ? "opponent" : "nocerina",
-          },
-        })),
+        rows.map((r) =>
+          "kind" in r ? alertPayload(r) : ({
+            to: r.token,
+            title: r.goal < 0
+              ? "😩 Mannaggia! Gol avversario"
+              : "🔴⚫ Gol della Nocerina!",
+            body: r.score,
+            channelId: "gol",
+            sound: "default",
+            priority: "high",
+            ttl: 900,
+            data: {
+              matchId: r.match_id,
+              goal: Math.abs(r.goal),
+              side: r.goal < 0 ? "opponent" : "nocerina",
+            },
+          })
+        ),
       ),
     });
     limited = res.status === 429;
@@ -174,22 +246,25 @@ export function endpoint(
     }
     const warnings: string[] = [];
     async function dispatchAlerts() {
-      let count=0;
-      for(let i=0;i<10;i++){
-        const rows:Alert[]=await rpc("claim_alerts");
-        if(!rows?.length)break;
-        const results=await sendBatch(rows,http,env("EXPO_ACCESS_TOKEN"));
-        await rpc("finish_alerts",{p_results:results});
-        count+=rows.length;
-        if(rows.length<100)break;
+      let count = 0;
+      for (let i = 0; i < 10; i++) {
+        const rows: Alert[] = await rpc("claim_alerts");
+        if (!rows?.length) break;
+        const results = await sendBatch(rows, http, env("EXPO_ACCESS_TOKEN"));
+        await rpc("finish_alerts", { p_results: results });
+        count += rows.length;
+        if (rows.length < 100) break;
         await sleep(250);
       }
       return count;
     }
     // Same Vault authentication as the scheduled sync, without any sports fetch.
-    if(job==="sport" && req.headers.get("x-molosso-job")==="alerts"){
-      try { return Response.json({processed:await dispatchAlerts()}); }
-      catch { return Response.json({error:"dispatch"},{status:500}); }
+    if (job === "sport" && req.headers.get("x-molosso-job") === "alerts") {
+      try {
+        return Response.json({ processed: await dispatchAlerts() });
+      } catch {
+        return Response.json({ error: "dispatch" }, { status: 500 });
+      }
     }
     async function read<T>(
       source: Source,
@@ -205,16 +280,23 @@ export function endpoint(
     }
     try {
       if (job === "media") {
-        const [first, second, videos, forzaVideos, players] = await Promise.all([
-          read("rss", (s) => media(s, "rss")),
-          read("rss2", (s) => media(s, "rss2")),
-          read("yt", (s) => media(s, "yt")),
-          read("yt2", (s) => media(s, "yt2")),
-          read("squad", roster),
-        ]);
+        const [first, second, videos, forzaVideos, players] = await Promise.all(
+          [
+            read("rss", (s) => media(s, "rss")),
+            read("rss2", (s) => media(s, "rss2")),
+            read("yt", (s) => media(s, "yt")),
+            read("yt2", (s) => media(s, "yt2")),
+            read("squad", roster),
+          ],
+        );
         const items = [
           ...new Map(
-            [...(first ?? []), ...(second ?? []), ...(videos ?? []), ...(forzaVideos ?? [])].map(
+            [
+              ...(first ?? []),
+              ...(second ?? []),
+              ...(videos ?? []),
+              ...(forzaVideos ?? []),
+            ].map(
               (item) => [item.url, item],
             ),
           ).values(),
@@ -224,58 +306,191 @@ export function endpoint(
           items: items.length,
           players: players?.length ?? 0,
           warnings,
-        }, { status: !first && !second && !videos && !forzaVideos ? 502 : 200 });
+        }, {
+          status: !first && !second && !videos && !forzaVideos ? 502 : 200,
+        });
       }
       const observed = new Date().toISOString();
-      // The stream is independent of score ingestion and push delivery.
-      const radar = read("live", stream).then(async (video) => {
-        if (video !== undefined) {
-          await rpc("sync_stream", { p_stream: video, p_checked: observed });
-        }
-      }).catch(() => {
-        warnings.push("sync_stream");
-      });
+      const now = Date.parse(observed);
       const [matches, table] = await Promise.all([
         read("camp", (s) => calendar(s, observed), "results"),
         read("ranking", standings, "table"),
       ]);
-      // Only poll the public channel around kickoff. Allow independent outages,
-      // and leave the last confirmed row to expire if a source is unreachable.
-      const forza = (async () => {
-        if (!matches) return;
-        const inWindow = matches.some(game => radioWindow(game, Date.parse(observed)));
-        const video = inWindow ? await fetchForza(http) : null;
-        await rpc("sync_stream", {p_stream:{station:"forza",video}, p_checked:observed});
-      })().catch(() => { warnings.push("forza_radio"); });
+      // Authenticated, read-only smoke test. Never sync, claim or send notifications.
+      if (req.headers.get("x-molosso-job") === "check") {
+        const last = matches?.filter((m) => m.status === "finished").sort((
+          a,
+          b,
+        ) => Date.parse(b.kickoff) - Date.parse(a.kickoff))[0];
+        const channels = await Promise.all(
+          ([nocerinaChannel, forzaChannel] as const).map(async (id) => {
+            try {
+              return { id, onAir: !!(await fetchChannel(id, http)) };
+            } catch {
+              return { id, error: "channel unavailable" };
+            }
+          }),
+        );
+        const latest = last
+          ? await collectCommentary(last, observed, http, true).catch(() =>
+            null
+          )
+          : null;
+        return Response.json({
+          channels,
+          match: last?.id,
+          goals: latest?.events.filter((e) => e.kind === "goal").map((e) =>
+            e.player
+          ),
+          warnings,
+        });
+      }
+      type Saved = Game & { commentary: ReturnType<typeof readCommentary> };
+      const current = async (): Promise<Saved[]> => {
+        const url = new URL(base + "/rest/v1/matches");
+        url.searchParams.set(
+          "select",
+          "id,kickoff,status,home,away,home_score,away_score,commentary",
+        );
+        url.searchParams.set(
+          "kickoff",
+          "gte." + new Date(now - 72 * 3600000).toISOString(),
+        );
+        url.searchParams.append(
+          "kickoff",
+          "lte." + new Date(now + 90 * 60000).toISOString(),
+        );
+        const res = await http(url.href, {
+          redirect: "error",
+          signal: AbortSignal.timeout(6000),
+          headers: {
+            apikey: key,
+            ...(key.startsWith("sb_secret_")
+              ? {}
+              : { Authorization: "Bearer " + key }),
+          },
+        });
+        if (!res.ok) throw Error("Match snapshot");
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw Error("Match snapshot");
+        return rows;
+      };
+      const stored = (!matches || matches.some((g) =>
+          dueForReport(g, observed)
+        ))
+        ? await current().catch(() => {
+          warnings.push("snapshot");
+          return [] as Saved[];
+        })
+        : [];
+      const fixtures = matches ?? stored;
+      const game = fixtures.find((g) => radioWindow(g, now));
+      const opponent = game?.home === "Nocerina" ? game.away : game?.home;
+      async function radio(
+        channel: typeof nocerinaChannel | typeof forzaChannel,
+      ) {
+        if (!matches && !game) return;
+        const forza = channel === forzaChannel;
+        let video: ReturnType<typeof stream> | { url: string; title: string } =
+          null;
+        if (game) {
+          const direct = fetchChannel(channel, http, opponent).catch(() => {
+            warnings.push(forza ? "forza_youtube" : "nocerina_youtube");
+            return undefined;
+          });
+          const feed = forza ? undefined : await read("live", stream);
+          const youtube = await direct;
+          if (youtube === undefined && feed === undefined) return; // keep last confirmation until it expires
+          video = youtube ?? (feed && matchBroadcast(feed.title, opponent) &&
+              (!feed.published_at ||
+                (Date.parse(feed.published_at) <= now + 60000 &&
+                  Date.parse(feed.published_at) >=
+                    Date.parse(game.kickoff) - 3 * 3600000))
+            ? feed
+            : null);
+        }
+        await rpc("sync_stream", {
+          p_stream: forza ? { station: "forza", video } : video,
+          p_checked: observed,
+        });
+      }
+      const radios = Promise.all(
+        ([nocerinaChannel, forzaChannel] as const).map((channel) =>
+          radio(channel).catch(() =>
+            warnings.push(
+              channel === forzaChannel ? "forza_radio" : "sync_stream",
+            )
+          )
+        ),
+      );
       if (matches || table) {
         await rpc("sync_sport", {
           p_matches: matches ?? [],
           p_table: table ?? [],
         });
       }
+      const snapshots = new Map<string, Snapshot>();
+      const reports = Promise.all(
+        fixtures.filter((g) => dueForReport(g, observed)).map(
+          async (fixture) => {
+            try {
+              const previous = stored.find((g) =>
+                g.id === fixture.id &&
+                Date.parse(g.kickoff) === Date.parse(fixture.kickoff)
+              )?.commentary;
+              const incoming = await collectCommentary(fixture, observed, http)
+                .catch(() => {
+                  warnings.push("commentary");
+                  return null;
+                });
+              const report = syncPeriod(
+                fixture,
+                observed,
+                previous ?? null,
+                incoming,
+              );
+              if (!report) {
+                warnings.push("commentary_pending");
+                return;
+              }
+              const merged = preserveEvents(previous ?? null, report);
+              snapshots.set(fixture.id, { game: fixture, report: merged });
+              if (
+                merged.events.filter((e) => e.kind === "goal").length <
+                  (fixture.home_score ?? 0) + (fixture.away_score ?? 0)
+              ) warnings.push("scorers_pending");
+              await rpc("sync_commentary", {
+                p_id: fixture.id,
+                p_kickoff: fixture.kickoff,
+                p_report: merged,
+              });
+            } catch {
+              warnings.push("commentary");
+            }
+          },
+        ),
+      );
       const totals: Record<string, number> = {};
       for (let i = 0; i < 10; i++) {
         const rows: Push[] = await rpc("claim_push");
         if (!rows.length) break;
-        const results = await sendBatch(rows, http, env("EXPO_ACCESS_TOKEN"));
+        // Allow a short window for the parallel commentary fetch, once per batch run.
+        if (i === 0) await Promise.race([reports, sleep(1800)]);
+        const enriched = rows.map((row) =>
+          withScorer(row, snapshots.get(row.match_id))
+        );
+        const results = await sendBatch(
+          enriched,
+          http,
+          env("EXPO_ACCESS_TOKEN"),
+        );
         for (const r of results) totals[r.result] = (totals[r.result] ?? 0) + 1;
         await rpc("finish_push", { p_results: results });
         if (rows.length < 100) break;
         await sleep(250);
       }
-      // Keep match reporting independent from the score, alerts and radio.
-      await Promise.all((matches ?? []).map(async (game) => {
-        try {
-          const report = await collectCommentary(game, observed, http);
-          if (report) await rpc("sync_commentary", {
-            p_id: game.id, p_kickoff: game.kickoff, p_report: report,
-          });
-        } catch {
-          warnings.push("commentary");
-        }
-      }));
-      await dispatchAlerts().catch(()=>warnings.push("alerts"));
-      await Promise.all([radar,forza]);
+      await Promise.all([radios, reports]);
+      await dispatchAlerts().catch(() => warnings.push("alerts"));
       return Response.json({
         matches: matches?.length ?? 0,
         teams: table?.length ?? 0,

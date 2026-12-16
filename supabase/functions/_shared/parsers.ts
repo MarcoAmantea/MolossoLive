@@ -1,4 +1,4 @@
-import { forzaChannel } from "./forza.ts";
+import { forzaChannel, nocerinaChannel } from "./forza.ts";
 // Standalone npm specifier keeps both deployed entrypoints independent of CLI import maps.
 // deno-lint-ignore no-import-prefix
 import { load } from "npm:cheerio@1.2.0/slim";
@@ -12,8 +12,7 @@ export const sources = {
   squad: "https://www.nocerinalive.it/rosa-nocerina/",
   rss: "https://www.nocerinalive.it/feed/",
   rss2: "https://www.forzanocerina.it/feed/",
-  yt:
-    "https://www.youtube.com/feeds/videos.xml?channel_id=UCnQGBCOWu-Zk9QLcgrElTlA",
+  yt: "https://www.youtube.com/feeds/videos.xml?channel_id=" + nocerinaChannel,
   yt2: "https://www.youtube.com/feeds/videos.xml?channel_id=" + forzaChannel,
 };
 const club = "Nocerina";
@@ -28,6 +27,7 @@ function fixture(
   final: boolean,
   observed_at: string,
   competition = league,
+  period?: "first" | "break" | "second",
 ) {
   const pair = score.trim().match(/^(\d{1,2})\s*[-–:]\s*(\d{1,2})$/);
   const status = live ? "live" : final ? "finished" : "scheduled";
@@ -43,6 +43,7 @@ function fixture(
     competition,
     status,
     observed_at,
+    ...(period ? { period } : {}),
     home_score: status === "scheduled" ? null : Number(pair![1]),
     away_score: status === "scheduled" ? null : Number(pair![2]),
   };
@@ -86,6 +87,15 @@ export function calendar(body: string, observed = new Date().toISOString()) {
     const year = seasonYear(data.season);
     const add = (m: RawMatch, key: string, competition?: string) => {
       if (![m.home.name, m.away.name].includes(club)) return;
+      const phase = (m.phase ?? "").toLowerCase().trim().replace(/[-_ ]/g, "");
+      const period = /^(ht|halftime|intervallo|break)$/.test(phase)
+        ? "break"
+        : /^(secondhalf|secondotempo|ripresa|2h|2t)$/.test(phase)
+        ? "second"
+        : /^(firsthalf|primotempo|1h|1t)$/.test(phase)
+        ? "first"
+        : undefined;
+      const ended = m.isFinal || m.phase === "final";
       matches.push(
         fixture(
           key,
@@ -93,10 +103,11 @@ export function calendar(body: string, observed = new Date().toISOString()) {
           m.home.name,
           m.away.name,
           m.score,
-          m.isLive || m.phase === "live",
-          m.isFinal || m.phase === "final",
+          !ended && (m.isLive || m.phase === "live" || !!period),
+          ended,
           observed,
           competition,
+          ended ? undefined : period,
         ),
       );
     };
@@ -279,7 +290,9 @@ export function media(
       ? "conferenza"
       : /intervist|ai microfoni|post[ -]?gara/i.test(title)
       ? "intervista"
-      : video ? "video" : "articolo";
+      : video
+      ? "video"
+      : "articolo";
     if (
       !video &&
       !/nocerin|moloss|rossoner|serie d|girone h/i.test(
@@ -314,7 +327,9 @@ export function media(
       kind,
       title,
       source: video
-        ? (key === "yt2" ? "YouTube · ForzaNocerina" : "YouTube · Nocerina Live")
+        ? (key === "yt2"
+          ? "YouTube · ForzaNocerina"
+          : "YouTube · Nocerina Live")
         : key === "rss"
         ? "NocerinaLive"
         : "ForzaNocerina",

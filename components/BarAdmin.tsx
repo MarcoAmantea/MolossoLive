@@ -44,6 +44,34 @@ export function OwnerBadge() {
   </View>;
 }
 
+export function DeleteMessage({id,onDone,onCancel}:{id:string;onDone:(deleted:boolean)=>void;onCancel:()=>void}){
+ const busy=useRef(false);
+ const [pending,setPending]=useState(false);
+ const [failed,setFailed]=useState(false);
+ async function confirm(){
+   if(busy.current)return;
+   busy.current=true;setPending(true);setFailed(false);
+   const request=new AbortController();
+   const timer=setTimeout(()=>request.abort(),15000);
+   try{
+     const {data,error}=await client().rpc('delete_bar_message',{p_id:id}).abortSignal(request.signal);
+     if(error||typeof data!=='boolean')throw Error('delete_failed');
+     onDone(data);
+   }catch{setFailed(true)}
+   finally{clearTimeout(timer);busy.current=false;setPending(false)}
+ }
+ return <>
+   <Text style={a.heading}>Eliminare questo messaggio per tutti?</Text>
+   <Text style={a.sub}>Le risposte restano nel Bar. L’eliminazione è definitiva.</Text>
+   {failed&&<Text accessibilityRole="alert" style={s.gold}>Eliminazione non confermata. Controlla la connessione e i permessi.</Text>}
+   <Pressable disabled={pending} accessibilityRole="button" onPress={confirm}
+     style={{backgroundColor:'#BC203B',padding:14,alignItems:'center',borderRadius:14}}>
+     <Text style={s.label}>{pending?'Eliminazione…':'Elimina per tutti'}</Text>
+   </Pressable>
+   <Action secondary disabled={pending} onPress={onCancel}>Annulla</Action>
+ </>;
+}
+
 export function BarAdmin({ onCleared }: { onCleared?: () => void }) {
   const [preview, setPreview] = useState<Preview>();
   const [phrase, setPhrase] = useState('');

@@ -10,7 +10,7 @@ App React Native con TypeScript in modalità strict, Expo Router e tema Dark Sta
 | --- | --- |
 | Live | Match Center, calendario e classifica |
 | Media | Notizie, interviste, conferenze e highlights |
-| Pagelle | Voti a mezzi punti, medie dei tifosi, Molosso del Match e grafica da condividere |
+| Bar | Chat live a schermo intero, raggiungibile dal pulsante centrale |
 | Curva | Foto Matchday con quattro cornici, canzoniere, sette suoni e condivisione del logo |
 | Arena | Rigori, pronostici, figurine, quiz di 30 domande e Museo dal 1910 |
 
@@ -80,21 +80,23 @@ La scheda Live legge gli incontri, la classifica e i contenuti da Supabase. Il c
 
 La card privilegia la gara in diretta. Allo zero mantiene per un massimo di quattro ore la gara in attesa di conferma. Se non ci sono incontri in corso o in attesa mostra la prossima gara, altrimenti l’ultimo risultato disponibile. Per la Nocerina in casa mostra il [San Francesco](https://www.nocerina.it/stadio/). In trasferta evita di attribuire uno stadio non verificato. I tempi sono calcolati dagli orari assoluti e visualizzati in ora italiana. La classifica del [girone H](https://www.nocerinalive.it/classifica-nocerina/) evidenzia i posti dal 2° al 5° per i playoff e dal 13° al 16° per i playout su 18 squadre.
 
-Tocca **Cronaca** nella scheda della gara per leggere gli eventi in ordine dal più recente. «Ultimo agg.» indica il minuto dell’ultima azione riportata dalla diretta testuale. Il simbolo ≈ indica una stima basata sull'orario della gara, sull'eventuale conferma tardiva e su un intervallo ipotetico di 15 minuti. Il trattino indica un evento senza minuto pubblicato. Il dettaglio della singola partita conserva la cronaca anche a gara conclusa, se disponibile.
+I marcatori confermati compaiono sotto il punteggio e nella Gazzetta. Se il risultato arriva prima del nome, la scheda mostra che la conferma è in arrivo. La notifica gol include minuto e marcatore quando sono già disponibili e attribuibili alla rete con certezza. Non viene inviata una seconda notifica per il nome.
 
-In **Live**, la riga **Radiocronaca** mostra solo “Offline” senza collegamenti quando nessuna delle due emittenti è in diretta. Puoi scegliere tra [NocerinaLive](https://www.nocerinalive.it/diretta-nocerina/) e [ForzaNocerina](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA/streams) quando entrambe sono in onda. Se è disponibile una sola fonte, tocca il nome per ascoltarla. Passando all'altra emittente si chiude il lettore precedente. La conferma deve essere recente, entro sei minuti, nella giornata italiana della gara, da 90 minuti prima a quattro ore dopo l'orario previsto e comunque prima dello stato finale. Il player YouTube resta visibile sopra le schede durante lo scorrimento. Si chiude con la X, al cambio scheda, quando l’app passa in background o quando scade la conferma. Se il canale impedisce l’incorporamento si può aprire YouTube. Cronaca, classifica e calendario si espandono uno alla volta.
+Tocca **Cronaca** nella scheda della gara per leggere gli eventi in ordine dal più recente. Il cronometro scorre ogni secondo e il simbolo ≈ indica un tempo stimato. Quando la cronaca conferma l'intervallo, la scritta rimane fino alla ripresa o al finale. In assenza di una fase confermata, la stima prevede il recupero del primo tempo comunicato dalla fonte (tre minuti se manca) e una pausa di 15 minuti. In recupero il numero accanto al titolo appare solo se annunciato. Il tempo dopo il segno + nel cronometro indica invece quanto recupero è trascorso. Il trattino indica un evento senza minuto pubblicato. Il dettaglio della singola partita conserva la cronaca anche a gara conclusa, se disponibile.
+
+In **Live**, la riga **Radiocronaca** mostra solo “Offline” senza collegamenti quando nessuna delle due emittenti è in diretta. Puoi scegliere tra [NocerinaLive](https://www.nocerinalive.it/diretta-nocerina/) e [ForzaNocerina](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA/streams) quando entrambe sono in onda. Se è disponibile una sola fonte, tocca il nome per ascoltarla. Passando all'altra emittente si chiude il lettore precedente. Se la stessa emittente cambia video durante la diretta e il nuovo collegamento è confermato, il lettore segue il nuovo video. La conferma deve essere recente, entro sei minuti, nella giornata italiana della gara, da 90 minuti prima a quattro ore dopo l'orario previsto e comunque prima dello stato finale. Il player YouTube resta visibile sopra le schede durante lo scorrimento. Si chiude con la X, al cambio scheda, quando l’app passa in background o quando scade la conferma. Se il canale impedisce l’incorporamento si può aprire YouTube. Cronaca, classifica e calendario si espandono uno alla volta.
 
 Per il solo audio serve un flusso HTTPS separato fornito dall’emittente. Se disponibile, configura `EXPO_PUBLIC_NOCERINALIVE_AUDIO_URL` o `EXPO_PUBLIC_FORZANOCERINA_AUDIO_URL` con l’URL pubblico del flusso, senza credenziali, prima della build. L’app lo propone durante le radiocronache confermate e permette di passare a YouTube. Lascia vuota la variabile se la fonte trasmette solo su YouTube. Il lettore rispetta le [regole di riproduzione di YouTube](https://developers.google.com/youtube/terms/developer-policies) e i [requisiti per i player incorporati](https://developers.google.com/youtube/terms/required-minimum-functionality).
 
 ## Giorno della partita
 
-Durante la diretta tocca Matchday e apri **Formazione e voto in diretta**. La formazione viene mostrata quando è disponibile un tabellino esplicitamente ufficiale e sono riconoscibili undici titolari. In attesa delle conferme il sondaggio usa la rosa della stagione. Puoi cambiare voto durante la partita. I conteggi vengono riletti ogni 20 secondi. Il sondaggio è separato dalle pagelle. Dal calendario apri una partita conclusa per salvare o condividere la grafica finale.
+Durante la diretta tocca Matchday per espandere o chiudere la cronaca. Quando è aperta, seleziona **Formazione e voto in diretta**. La formazione viene mostrata quando è disponibile un tabellino esplicitamente ufficiale e sono riconoscibili undici titolari. In attesa delle conferme il sondaggio usa la rosa della stagione. Puoi cambiare voto durante la partita. I conteggi vengono riletti ogni 20 secondi. Il sondaggio è separato dalle pagelle. Dal calendario apri una partita conclusa per salvare o condividere la grafica finale.
 
-Dalla campanella di Live puoi disattivare l’esultanza in primo piano. Il punteggio iniziale non attiva effetti. Un gol successivo della Nocerina attiva un breve boato, la vibrazione dove disponibile e i coriandoli se il dispositivo consente le animazioni.
+Da **Live → Menu → Impostazioni e notifiche → Dentro l’app** puoi disattivare l’esultanza in primo piano. Il punteggio iniziale non attiva effetti. Un gol successivo della Nocerina attiva un breve boato, la vibrazione dove disponibile e i coriandoli se il dispositivo consente le animazioni.
 
 ## Bar del Molosso
 
-Live mostra l’invito alla chat, le presenze e un indicatore dei messaggi da leggere. Testi e nickname restano dentro il Bar.
+Il pulsante centrale mostra un pallino verde quando ci sono tifosi connessi e uno dorato se ci sono nuovi messaggi dopo l’ultima lettura. Testi e nickname restano dentro il Bar.
 
 Il ruolo Proprietario · Super admin è assegnato dall’amministratore del database in `private.bar_owner` a un singolo account Supabase e alla sua identità Google verificata. Il server ricontrolla entrambi a ogni operazione. Nessun indirizzo email viene inviato ai tifosi.
 
@@ -103,7 +105,7 @@ Dalla Tessera del tifoso o dalla campanella del Bar scegli **Gestisci il Bar**. 
 Scorri verso destra per rispondere. Il doppio tocco aggiunge o rimuove 🔥. Premi a lungo o usa i tre puntini per scegliere una reazione, menzionare, segnalare, bloccare o sfidare. La campanella del Bar consente di silenziare i suoi avvisi per una o otto ore o fino alla riattivazione. Da lì puoi sbloccare gli utenti. Il blocco nasconde i loro messaggi a chi lo ha impostato e ne interrompe gli avvisi. La chat resta uno spazio comune. Il punto dorato segnala nuovi messaggi dalla precedente visita.
 
 
-La chat si apre dall’intestazione Live. Al primo ingresso scegli nickname e settore. La matita permette di cambiarli in seguito. AsyncStorage conserva il profilo sul dispositivo. I messaggi già pubblicati mantengono il nickname e il settore utilizzati all’invio. Il settore è una preferenza dichiarata dal tifoso.
+La chat si apre dal pulsante Bar. Al primo ingresso scegli nickname e settore. La matita permette di cambiarli in seguito. AsyncStorage conserva il profilo sul dispositivo. I messaggi già pubblicati mantengono il nickname e il settore utilizzati all’invio. Il settore è una preferenza dichiarata dal tifoso.
 
 Il pallino verde indica il numero di identità distinte con il Bar aperto in primo piano. Chi osserva il contatore da Live non viene conteggiato. Il conteggio usa [Supabase Presence](https://supabase.com/docs/guides/realtime/presence). Un’identità corrisponde a una sessione anonima persistente. La stessa persona può avere più identità se usa dispositivi diversi o elimina i dati dell’app.
 
@@ -119,7 +121,13 @@ Media mostra **Tutti**, **Notizie** e **Video**. Con **Tutte le fonti**, la prim
 
 Su Android e iOS il player YouTube usa un modal con WebView. Le notizie si leggono nel browser integrato di expo-web-browser. Sul web si usano il player incorporato e una finestra del browser per gli articoli. La scheda può mostrare i 48 contenuti locali di entrambe le testate con data e orario italiani anche senza Supabase. Il contenuto completo degli articoli e la riproduzione dei video richiedono rete. Expo Image prova la copertina HD, poi i formati ridotti e infine la grafica locale dello stadio.
 
-## Pagelle
+## Temperatura della Curva
+
+Durante una partita live, **Incita** aumenta l’energia di 6 punti, fino a 100. Il server limita ogni account a un tocco ogni tre secondi. L’energia scende di un punto al secondo, con cinque fasce a 0, 1, 30, 65 e 95 punti. Supabase Realtime pubblica solo i totali della partita. L’effetto rosso e nero rispetta la preferenza di riduzione delle animazioni.
+
+## Pagelle e Gazzetta del Molosso
+
+Il Matchday mantiene il risultato finale fino a 12 ore dal calcio d’inizio, salvo un’altra gara live o imminente. Le pagelle si aprono anche da **Menu → Pagelle** e **Calendario → Risultati**. La prima pagina si genera al momento dell’apertura, con titolo e risultato finale, marcatori confermati e migliore media dei tifosi se disponibile. Puoi salvare o condividere il PNG. La condivisione richiede un tocco esplicito.
 
 La scheda apre l’ultima partita conclusa. Tocca un titolare sul campo o una maglia tra i subentrati. Scegli un voto da 4 a 10 a intervalli di mezzo punto e confermalo. Puoi riaprire il voto e annullare una modifica prima dell’invio. I giocatori lasciati senza voto sono esclusi.
 
@@ -152,7 +160,11 @@ Il primo comando installa le dipendenze, crea il lockfile, rigenera i PNG e veri
 
 Il progetto usa Expo SDK 54, React Native 0.81.5, React 19.1 ed Expo Router 6 per includere `expo-av`. Per i test nativi usa una build di sviluppo o una versione di Expo Go compatibile con SDK 54. Per migrare a SDK successivi, sostituisci prima `expo-av` con `expo-audio` e `expo-video`. Consulta le [note di Expo SDK 54](https://expo.dev/changelog/sdk-54).
 
-La campanella di Live e del Bar apre sei scelte indipendenti. Gol di entrambe le squadre, inizio, fine, ammonizioni, espulsioni e chat. Gli avvisi aggiuntivi richiedono una scelta esplicita. Per la chat, il server esclude il mittente e l’app silenzia le notifiche mentre il Bar è aperto in primo piano. Toccando un avviso si apre la chat o la partita corrispondente. La funzione sul server invia il risultato con priorità alta sul canale Android `gol`. Gli avvisi possono arrivare a schermo spento o dopo la chiusura normale. Un arresto forzato dalle impostazioni Android richiede la riapertura dell’app. L’utente controlla la visibilità sulla schermata di blocco tramite le impostazioni del telefono.
+In **Live → Menu → Modifica profilo** puoi personalizzare la tessera. **Impostazioni e notifiche** permette di raggiungere il profilo e gestire le categorie di avvisi. Quando il Bar è silenziato puoi rimuovere il silenzioso dalla sezione Chat live.
+
+Quando recuperi una tessera Google verificata, l’app registra di nuovo il telefono. Se lo stesso token Expo apparteneva a un profilo anonimo sulla stessa piattaforma, il server ritira la registrazione anonima e le sue consegne in coda, conservando i progressi. Ogni account può avere un telefono attivo. Valgono le scelte dell’account recuperato. In assenza di preferenze già salvate, il server rispetta la disattivazione dei gol e richiede di scegliere nuovamente le altre categorie. Non è possibile sostituire la registrazione di un altro account collegato.
+
+Dal Bar o da Live puoi scegliere sei avvisi indipendenti. Gol di entrambe le squadre, inizio, fine, ammonizioni, espulsioni e chat. Gli avvisi aggiuntivi richiedono una scelta esplicita. Per la chat, il server esclude il mittente e l’app silenzia le notifiche mentre il Bar è aperto in primo piano. Toccando un avviso si apre la chat o la partita corrispondente. La funzione sul server invia il risultato con priorità alta sul canale Android `gol`. Gli avvisi possono arrivare a schermo spento o dopo la chiusura normale. Un arresto forzato dalle impostazioni Android richiede la riapertura dell’app. L’utente controlla la visibilità sulla schermata di blocco tramite le impostazioni del telefono.
 
 Le notifiche remote richiedono un telefono fisico, una build nativa con credenziali push e il consenso dell’utente. Il progetto non contiene chiavi Supabase e non richiede un account per mostrare la home.
 
@@ -178,3 +190,7 @@ Il marchio di MolossoLive è in `assets/brand/molosso.png`. Lo stemma della squa
 | favicon.png | 64 × 64 RGB | Browser |
 
 Per aggiornare le icone native occorre ricompilare l'app. Il riavvio di Metro aggiorna le immagini mostrate dentro la home.
+
+### Moderazione di un singolo messaggio
+
+Il proprietario verificato può tenere premuto un messaggio del Bar o toccare i tre puntini, scegliere **Elimina messaggio** e confermare **Elimina per tutti**. Restano le risposte degli altri utenti. La pulizia dell'intera chat rimane separata in **Gestisci il Bar**. Gli avvisi già consegnati al telefono non possono essere ritirati.

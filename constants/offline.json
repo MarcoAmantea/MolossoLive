@@ -10,7 +10,103 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 2,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 2,
+        "away": 1,
+        "checked": "2026-12-16T09:20:28.864Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "home",
+            "minute": 98,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-vittoria-al-fotofinish-cardella-stende-lebolitana-2-1-al-san-francesco/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Cardella",
+            "minute": 98,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/"
+          },
+          {
+            "kind": "sub",
+            "player": "Cipro",
+            "out": "Messina",
+            "minute": 95,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/",
+            "side": "away"
+          },
+          {
+            "kind": "yellow",
+            "player": "Scafetta",
+            "minute": 89,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Vitelli",
+            "minute": 86,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/"
+          },
+          {
+            "kind": "sub",
+            "player": "Diabate",
+            "out": "Bonavita",
+            "minute": 82,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/",
+            "side": "away"
+          },
+          {
+            "kind": "yellow",
+            "player": "Zugaro",
+            "minute": 79,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/"
+          },
+          {
+            "kind": "sub",
+            "player": "Roseti",
+            "out": "Romano",
+            "minute": 79,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Gonnella",
+            "out": "D'Angelo",
+            "minute": 78,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-ebolitana-2-1/",
+            "side": "away"
+          },
+          {
+            "kind": "goal",
+            "player": "Messina",
+            "side": "away",
+            "minute": 47,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-vittoria-al-fotofinish-cardella-stende-lebolitana-2-1-al-san-francesco/"
+          },
+          {
+            "kind": "goal",
+            "player": "Renelus",
+            "side": "home",
+            "minute": 4,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-vittoria-al-fotofinish-cardella-stende-lebolitana-2-1-al-san-francesco/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-2",
@@ -21,7 +117,142 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 2,
-      "away_score": 2
+      "away_score": 2,
+      "commentary": {
+        "status": "finished",
+        "home": 2,
+        "away": 2,
+        "checked": "2026-12-16T09:20:28.916Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Maspero",
+            "out": "La Monica",
+            "minute": 86,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "away"
+          },
+          {
+            "kind": "sub",
+            "player": "Russo",
+            "out": "Vesprini",
+            "minute": 79,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "away"
+          },
+          {
+            "kind": "sub",
+            "player": "Spanò",
+            "out": "Desiato",
+            "minute": 77,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "home"
+          },
+          {
+            "kind": "goal",
+            "player": "Gigliotti",
+            "side": "home",
+            "minute": 75,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-le-doppiette-di-cardella-e-gigliotti-determinano-il-2-2-al-miramare/"
+          },
+          {
+            "kind": "sub",
+            "player": "Sainz Maza",
+            "out": "Orlando",
+            "minute": 69,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Renelus",
+            "out": "Di Nolfo",
+            "minute": 62,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "away"
+          },
+          {
+            "kind": "yellow",
+            "player": "Spinelli",
+            "minute": 61,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/"
+          },
+          {
+            "kind": "sub",
+            "player": "Giacchino",
+            "out": "Nobile",
+            "minute": 51,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Balba",
+            "out": "Di Masa",
+            "minute": 51,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "home"
+          },
+          {
+            "kind": "yellow",
+            "player": "La Monica",
+            "side": "away",
+            "minute": 30,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/"
+          },
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "away",
+            "minute": 29,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-le-doppiette-di-cardella-e-gigliotti-determinano-il-2-2-al-miramare/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Ceparano",
+            "side": "home",
+            "minute": 25,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/"
+          },
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "away",
+            "minute": 16,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-le-doppiette-di-cardella-e-gigliotti-determinano-il-2-2-al-miramare/"
+          },
+          {
+            "kind": "sub",
+            "player": "La Monica",
+            "out": "Scafetta",
+            "minute": 15,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/ft-manfredonia-nocerina-2-2/",
+            "side": "away"
+          },
+          {
+            "kind": "goal",
+            "player": "Gigliotti",
+            "side": "home",
+            "minute": 5,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-le-doppiette-di-cardella-e-gigliotti-determinano-il-2-2-al-miramare/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-3",
@@ -32,7 +263,112 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 3,
-      "away_score": 2
+      "away_score": 2,
+      "commentary": {
+        "status": "finished",
+        "home": 3,
+        "away": 2,
+        "checked": "2026-12-16T09:20:28.931Z",
+        "events": [
+          {
+            "kind": "red",
+            "player": "Gomes",
+            "minute": 89,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/"
+          },
+          {
+            "kind": "sub",
+            "player": "Sparandeo",
+            "out": "Vitelli",
+            "minute": 86,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "goal",
+            "player": "Stefanelli",
+            "side": "home",
+            "minute": 80,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-3-giornata/"
+          },
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "home",
+            "minute": 72,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-3-giornata/"
+          },
+          {
+            "kind": "sub",
+            "player": "Giannone",
+            "out": "La Monica",
+            "minute": 68,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Longo",
+            "out": "Alves Furtado",
+            "minute": 61,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/"
+          },
+          {
+            "kind": "sub",
+            "player": "Mazzacano",
+            "out": "Faella",
+            "minute": 48,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/"
+          },
+          {
+            "kind": "sub",
+            "player": "Romano",
+            "out": "Maspero",
+            "minute": 46,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "goal",
+            "player": "Gningue",
+            "side": "away",
+            "minute": 45,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-3-giornata/"
+          },
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "home",
+            "minute": 43,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-3-giornata/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Malaspina",
+            "minute": 13,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-ischia-0-0-segui-la-diretta-testuale/"
+          },
+          {
+            "kind": "goal",
+            "player": "Montanino",
+            "side": "away",
+            "minute": 8,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-3-giornata/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-4",
@@ -43,7 +379,149 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 3,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 3,
+        "away": 1,
+        "checked": "2026-12-16T09:20:28.955Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Consalvi",
+            "out": "Lopez",
+            "minute": 80,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "sub",
+            "player": "Ievolella",
+            "out": "Hernaiz",
+            "minute": 77,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "sub",
+            "player": "Cifarelli",
+            "out": "Lagonigro",
+            "minute": 74,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "sub",
+            "player": "Martino",
+            "out": "Pinto",
+            "minute": 74,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "goal",
+            "player": "Pinto (aut.)",
+            "side": "away",
+            "minute": 70,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-4-giornata/"
+          },
+          {
+            "kind": "sub",
+            "player": "Santaniello",
+            "out": "Renelus",
+            "minute": 70,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "sub",
+            "player": "Bonnin",
+            "out": "Brunetti",
+            "minute": 66,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "goal",
+            "player": "Pinto",
+            "side": "home",
+            "minute": 52,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-4-giornata/"
+          },
+          {
+            "kind": "sub",
+            "player": "Vesprini",
+            "out": "Stefanelli",
+            "minute": 46,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "sub",
+            "player": "Sparandeo",
+            "out": "Russo",
+            "minute": 46,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "sub",
+            "player": "Giannone",
+            "out": "Maspero",
+            "minute": 46,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "goal",
+            "player": "Taccogna",
+            "side": "home",
+            "minute": 37,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-4-giornata/"
+          },
+          {
+            "kind": "goal",
+            "player": "Daschner",
+            "side": "home",
+            "minute": 33,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-4-giornata/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Sbrissa",
+            "side": "away",
+            "minute": null,
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "yellow",
+            "player": "Sparandeo",
+            "side": "away",
+            "minute": null,
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          },
+          {
+            "kind": "yellow",
+            "player": "Taccogna",
+            "side": "home",
+            "minute": null,
+            "source": "https://calciowebpuglia.it/2026/09/20/635012"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-5",
@@ -54,7 +532,144 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 3,
-      "away_score": 0
+      "away_score": 0,
+      "commentary": {
+        "status": "finished",
+        "home": 3,
+        "away": 0,
+        "checked": "2026-12-16T09:39:26.762Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Santaniello",
+            "side": "home",
+            "minute": 93,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-5-giornata/"
+          },
+          {
+            "kind": "goal",
+            "player": "Romano",
+            "side": "home",
+            "minute": 87,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-5-giornata/"
+          },
+          {
+            "kind": "sub",
+            "player": "Santaniello",
+            "out": "Cardella",
+            "minute": 81,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Vesprini",
+            "out": "Russo",
+            "minute": 79,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Fusco",
+            "out": "Giuliodori",
+            "minute": 79,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Giuliodori",
+            "side": "away",
+            "minute": 75,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Di Nolfo",
+            "out": "Renelus",
+            "minute": 72,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Petrucci",
+            "out": "Cecchi",
+            "minute": 72,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Romano",
+            "out": "Petrosino",
+            "minute": 61,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Lombardo",
+            "out": "Crisci",
+            "minute": 61,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Asencio",
+            "out": "Lucca",
+            "minute": 61,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Giannone",
+            "out": "La Monica",
+            "minute": 61,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "home",
+            "minute": 40,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-5-giornata/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Romano",
+            "side": "home",
+            "minute": 35,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Santarpia",
+            "side": "away",
+            "minute": 32,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-palmese-live-formazioni-ufficiali-e-cronaca-in-diretta-dal-san-francesco/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-6",
@@ -65,7 +680,127 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 0,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 0,
+        "away": 1,
+        "checked": "2026-12-16T09:20:28.992Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Suarez",
+            "out": "Polichetti",
+            "minute": 86,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "La Monica",
+            "out": "Sbrissa",
+            "minute": 84,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Toro",
+            "out": "Pellino",
+            "minute": 78,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Russo",
+            "out": "Vesprini",
+            "minute": 75,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Gaetani",
+            "out": "De Feo",
+            "minute": 69,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Farias",
+            "out": "Persia",
+            "minute": 69,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Dicuonzo",
+            "out": "Fernandez Lautaro",
+            "minute": 61,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Scafetta",
+            "out": "Giannone",
+            "minute": 58,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Petrucci",
+            "out": "Cecchi",
+            "minute": 46,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "sub",
+            "player": "Renelus",
+            "out": "Di Nolfo",
+            "minute": 46,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "goal",
+            "player": "Cardella",
+            "side": "away",
+            "minute": 7,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Barletta",
+            "side": "home",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Tuninetti",
+            "side": "home",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/melfi-nocerina-0-1-basta-cardella-i-molossi-conquistano-il-primo-successo-esterno/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-7",
@@ -76,7 +811,137 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 0,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 0,
+        "away": 1,
+        "checked": "2026-12-16T09:20:29.021Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Kamagate",
+            "out": "Sanchez",
+            "minute": 93,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+          },
+          {
+            "kind": "sub",
+            "player": "Di Nolfo",
+            "out": "Edera",
+            "minute": 92,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+          },
+          {
+            "kind": "sub",
+            "player": "Urain",
+            "out": "Sosa",
+            "minute": 84,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+          },
+          {
+            "kind": "sub",
+            "player": "Vesprini",
+            "out": "Russo",
+            "minute": 80,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+          },
+          {
+            "kind": "goal",
+            "player": "Sosa",
+            "side": "away",
+            "minute": 77,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-sosa-gela-il-san-francesco-la-cronaca-e-il-tabellino-della-sfida/"
+          },
+          {
+            "kind": "sub",
+            "player": "Calvano",
+            "out": "Zenelaj",
+            "minute": 76,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-sosa-gela-il-san-francesco-la-cronaca-e-il-tabellino-della-sfida/"
+          },
+          {
+            "kind": "sub",
+            "player": "Olivieri",
+            "out": "Barbero",
+            "minute": 76,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-sosa-gela-il-san-francesco-la-cronaca-e-il-tabellino-della-sfida/"
+          },
+          {
+            "kind": "sub",
+            "player": "Giannone",
+            "out": "Romano",
+            "minute": 75,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-sosa-gela-il-san-francesco-la-cronaca-e-il-tabellino-della-sfida/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Zenelaj",
+            "side": "away",
+            "minute": 70,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-brindisi-0-0/"
+          },
+          {
+            "kind": "yellow",
+            "player": "De Angelis",
+            "side": "away",
+            "minute": 64,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-brindisi-0-0/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Sanchez",
+            "side": "away",
+            "minute": 56,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-nocerina-brindisi-0-0/"
+          },
+          {
+            "kind": "sub",
+            "player": "Carretta",
+            "out": "Perez Ganfornina",
+            "minute": 52,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-sosa-gela-il-san-francesco-la-cronaca-e-il-tabellino-della-sfida/"
+          },
+          {
+            "kind": "sub",
+            "player": "Scafetta",
+            "out": "La Monica",
+            "minute": 46,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+          },
+          {
+            "kind": "sub",
+            "player": "Renelus",
+            "out": "Vitelli",
+            "minute": 46,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-brindisi-0-1-le-statistiche-della-gara-i-numeri-raccontano-la-serata-difficile-dei-molossi/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-8",
@@ -87,7 +952,72 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 2,
-      "away_score": 0
+      "away_score": 0,
+      "commentary": {
+        "status": "finished",
+        "home": 2,
+        "away": 0,
+        "checked": "2026-12-16T09:20:29.037Z",
+        "events": [
+          {
+            "kind": "yellow",
+            "player": "Petrucci",
+            "side": "away",
+            "minute": 90,
+            "added": 5,
+            "source": "https://www.nocerinalive.it/live-martina-nocerina-formazioni-ufficiali-e-cronaca-in-diretta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Borrelli",
+            "out": "Scafetta",
+            "minute": 83,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/live-martina-nocerina-formazioni-ufficiali-e-cronaca-in-diretta/"
+          },
+          {
+            "kind": "goal",
+            "player": "Diaby",
+            "side": "home",
+            "minute": 78,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-replay-tre-squadre-in-vetta-nocerina-ancora-ko-risultati-e-tabellini-dell8a-giornata/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Fievez",
+            "side": "home",
+            "minute": 44,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-martina-nocerina-formazioni-ufficiali-e-cronaca-in-diretta/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Sparandeo",
+            "side": "away",
+            "minute": 30,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-martina-nocerina-formazioni-ufficiali-e-cronaca-in-diretta/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Berto",
+            "side": "home",
+            "minute": 29,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/live-martina-nocerina-formazioni-ufficiali-e-cronaca-in-diretta/"
+          },
+          {
+            "kind": "goal",
+            "player": "Silvestro (rig.)",
+            "side": "home",
+            "minute": 25,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-replay-tre-squadre-in-vetta-nocerina-ancora-ko-risultati-e-tabellini-dell8a-giornata/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-9",
@@ -98,7 +1028,153 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 1,
-      "away_score": 2
+      "away_score": 2,
+      "commentary": {
+        "status": "finished",
+        "home": 1,
+        "away": 2,
+        "checked": "2026-12-16T09:39:26.856Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Renelus",
+            "side": "home",
+            "minute": 93,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-il-cambio-non-basta-il-gladiator-sbanca-il-san-francesco-2-1/"
+          },
+          {
+            "kind": "sub",
+            "player": "Montuori",
+            "out": "De Gregorio",
+            "minute": 90,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "away"
+          },
+          {
+            "kind": "sub",
+            "player": "Fabiano",
+            "out": "Van Ransbeek",
+            "minute": 85,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "away"
+          },
+          {
+            "kind": "sub",
+            "player": "Iuliano",
+            "out": "Orefice",
+            "minute": 78,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "away"
+          },
+          {
+            "kind": "yellow",
+            "player": "Di Nolfo",
+            "side": "home",
+            "minute": 76,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/"
+          },
+          {
+            "kind": "sub",
+            "player": "La Monica",
+            "out": "Romano",
+            "minute": 70,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Raucci",
+            "out": "Santoro",
+            "minute": 66,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "away"
+          },
+          {
+            "kind": "sub",
+            "player": "Edera",
+            "out": "Sbrissa",
+            "minute": 58,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Santaniello",
+            "out": "Cardella",
+            "minute": 58,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Romano",
+            "out": "Liguori",
+            "minute": 56,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "away"
+          },
+          {
+            "kind": "yellow",
+            "player": "Cassandro",
+            "side": "away",
+            "minute": 46,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/"
+          },
+          {
+            "kind": "sub",
+            "player": "Di Nolfo",
+            "out": "Giannone",
+            "minute": 30,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "sub",
+            "player": "Renelus",
+            "out": "Vitelli",
+            "minute": 30,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-gladiator-la-diretta-testuale/",
+            "side": "home"
+          },
+          {
+            "kind": "goal",
+            "player": "Orefice",
+            "side": "away",
+            "minute": 23,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-il-cambio-non-basta-il-gladiator-sbanca-il-san-francesco-2-1/"
+          },
+          {
+            "kind": "red",
+            "player": "Scafetta",
+            "minute": 5,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-il-cambio-non-basta-il-gladiator-sbanca-il-san-francesco-2-1/"
+          },
+          {
+            "kind": "goal",
+            "player": "Santoro",
+            "side": "away",
+            "minute": 3,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-il-cambio-non-basta-il-gladiator-sbanca-il-san-francesco-2-1/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-10",
@@ -109,7 +1185,53 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 2,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 2,
+        "away": 1,
+        "checked": "2026-12-16T09:20:29.061Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Porzio",
+            "side": "home",
+            "minute": 90,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-replay-la-virtus-allunga-nocerina-ancora-ko-risultati-e-tabellini-della-10a-giornata/"
+          },
+          {
+            "kind": "goal",
+            "player": "Romano",
+            "side": "away",
+            "minute": 80,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-replay-la-virtus-allunga-nocerina-ancora-ko-risultati-e-tabellini-della-10a-giornata/"
+          },
+          {
+            "kind": "goal",
+            "player": "Scaringella",
+            "side": "home",
+            "minute": 5,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-replay-la-virtus-allunga-nocerina-ancora-ko-risultati-e-tabellini-della-10a-giornata/"
+          },
+          {
+            "kind": "red",
+            "player": "Cardella",
+            "side": "away",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/gravina-nocerina-2-1-beffa-al-90-e-doppia-espulsione-romano-non-basta-molossi-sempre-piu-in-crisi/"
+          },
+          {
+            "kind": "red",
+            "player": "Sparandeo",
+            "side": "away",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/gravina-nocerina-2-1-beffa-al-90-e-doppia-espulsione-romano-non-basta-molossi-sempre-piu-in-crisi/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-11",
@@ -120,7 +1242,36 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 1,
-      "away_score": 2
+      "away_score": 2,
+      "commentary": {
+        "status": "finished",
+        "home": 1,
+        "away": 2,
+        "checked": "2026-12-16T09:20:29.073Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Castagna",
+            "side": "away",
+            "minute": 72,
+            "source": "https://www.realforio.it/partite/nocerina-real-forio-2014/"
+          },
+          {
+            "kind": "goal",
+            "player": "Florio",
+            "side": "away",
+            "minute": 51,
+            "source": "https://www.realforio.it/partite/nocerina-real-forio-2014/"
+          },
+          {
+            "kind": "goal",
+            "player": "Santaniello",
+            "side": "home",
+            "minute": 19,
+            "source": "https://www.realforio.it/partite/nocerina-real-forio-2014/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-12",
@@ -131,7 +1282,65 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 1,
-      "away_score": 0
+      "away_score": 0,
+      "commentary": {
+        "status": "finished",
+        "home": 1,
+        "away": 0,
+        "checked": "2026-12-16T09:20:29.079Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Musy Hernandez",
+            "side": "home",
+            "minute": 89,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/fidelis-andria-nocerina-segui-la-diretta-testuale-su-nocerina-live/"
+          },
+          {
+            "kind": "sub",
+            "player": "Sparandeo",
+            "out": "Cardella",
+            "minute": 86,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/fidelis-andria-nocerina-segui-la-diretta-testuale-su-nocerina-live/",
+            "side": "away"
+          },
+          {
+            "kind": "red",
+            "player": "Pretato",
+            "side": "away",
+            "minute": 84,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/fidelis-andria-nocerina-segui-la-diretta-testuale-su-nocerina-live/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Pretato",
+            "side": "away",
+            "minute": 75,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/fidelis-andria-nocerina-segui-la-diretta-testuale-su-nocerina-live/"
+          },
+          {
+            "kind": "sub",
+            "player": "Vitelli",
+            "out": "Renelus",
+            "minute": 74,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/fidelis-andria-nocerina-segui-la-diretta-testuale-su-nocerina-live/",
+            "side": "away"
+          },
+          {
+            "kind": "yellow",
+            "player": "Russo",
+            "side": "home",
+            "minute": 45,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/fidelis-andria-nocerina-segui-la-diretta-testuale-su-nocerina-live/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-13",
@@ -142,7 +1351,31 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 1,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 1,
+        "away": 1,
+        "checked": "2026-12-16T09:20:29.088Z",
+        "events": [
+          {
+            "kind": "goal",
+            "player": "Vesprini (aut.)",
+            "side": "away",
+            "minute": 93,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/scafetta-illude-il-san-francesco-la-capolista-si-salva-al-93%e2%80%b2-nocerina-virtus-francavilla-finisce-1-1/"
+          },
+          {
+            "kind": "goal",
+            "player": "Scafetta",
+            "side": "home",
+            "minute": 33,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/scafetta-illude-il-san-francesco-la-capolista-si-salva-al-93%e2%80%b2-nocerina-virtus-francavilla-finisce-1-1/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-14",
@@ -153,7 +1386,126 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 2,
-      "away_score": 2
+      "away_score": 2,
+      "commentary": {
+        "status": "finished",
+        "home": 2,
+        "away": 2,
+        "checked": "2026-12-16T09:20:29.094Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Lupi",
+            "out": "Marcelli",
+            "minute": 87,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Amoabeng",
+            "out": "Di Corato",
+            "minute": 85,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Vitelli",
+            "out": "Edera",
+            "minute": 79,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Santaniello",
+            "out": "Renelus",
+            "minute": 79,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Scala",
+            "out": "Salzano",
+            "minute": 68,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Petrucci",
+            "out": "Cecchi",
+            "minute": 67,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Stefanelli",
+            "out": "Di Nolfo",
+            "minute": 67,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "sub",
+            "player": "Bangal",
+            "out": "Barone",
+            "minute": 51,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "goal",
+            "player": "Scafetta",
+            "side": "away",
+            "minute": 50,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "goal",
+            "player": "Papasergio",
+            "side": "home",
+            "minute": 40,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "goal",
+            "player": "Di Nolfo",
+            "side": "away",
+            "minute": 37,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "goal",
+            "player": "Salzano",
+            "side": "home",
+            "minute": 7,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Brunetti",
+            "side": "away",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/turris-nocerina-2-2-molossi-mai-domi-di-nolfo-e-scafetta-firmano-la-doppia-rimonta/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-15",
@@ -164,7 +1516,158 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 3,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 3,
+        "away": 1,
+        "checked": "2026-12-16T09:20:29.098Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Kurti",
+            "out": "Prezioso",
+            "minute": 88,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Pretato",
+            "out": "Sparandeo",
+            "minute": 87,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "goal",
+            "player": "Renelus",
+            "side": "home",
+            "minute": 83,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Di Nolfo",
+            "out": "Stefanelli",
+            "minute": 80,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Tursi",
+            "out": "Tarantino",
+            "minute": 79,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Russo",
+            "out": "Vesprini",
+            "minute": 77,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Vitelli",
+            "out": "Edera",
+            "minute": 73,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Faella",
+            "out": "Vono",
+            "minute": 71,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Masala",
+            "out": "Felleca",
+            "minute": 63,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Della Pietra",
+            "out": "Favetta",
+            "minute": 63,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "goal",
+            "player": "Stefanelli",
+            "side": "home",
+            "minute": 50,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "sub",
+            "player": "Petrucci",
+            "out": "Pipitone",
+            "minute": 46,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "goal",
+            "player": "Scafetta",
+            "side": "home",
+            "minute": 34,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "goal",
+            "player": "Vono (rig.)",
+            "side": "away",
+            "minute": 31,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Vono",
+            "side": "away",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Addae",
+            "side": "away",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Prezioso",
+            "side": "away",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/nocerina-scafetta-avvia-la-rimonta-stefanelli-e-renelus-firmano-il-3-1-sulla-real-normanna/"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-16",
@@ -175,7 +1678,128 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 0,
-      "away_score": 2
+      "away_score": 2,
+      "commentary": {
+        "status": "finished",
+        "home": 0,
+        "away": 2,
+        "checked": "2026-12-16T09:20:29.105Z",
+        "events": [
+          {
+            "kind": "sub",
+            "player": "Schito",
+            "out": "Rivadero",
+            "minute": 85,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Casari",
+            "out": "Russo",
+            "minute": 85,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Maspero",
+            "out": "Romano",
+            "minute": 85,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Skorb",
+            "out": "Lugano",
+            "minute": 77,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Diop",
+            "out": "Edera",
+            "minute": 77,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Rizzo",
+            "out": "Dell'Orfanello",
+            "minute": 76,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "goal",
+            "player": "Edera",
+            "side": "away",
+            "minute": 75,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-16-giornata-2/"
+          },
+          {
+            "kind": "sub",
+            "player": "Margheriti",
+            "out": "Dell'Orzo",
+            "minute": 67,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Silano",
+            "out": "Banse",
+            "minute": 67,
+            "added": 0,
+            "side": "home",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "sub",
+            "player": "Stefanelli",
+            "out": "Di Nolfo",
+            "minute": 64,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "goal",
+            "player": "Vitelli",
+            "side": "away",
+            "minute": 60,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/girone-h-i-risultati-in-diretta-della-16-giornata-2/"
+          },
+          {
+            "kind": "sub",
+            "player": "Petrucci",
+            "out": "Cecchi",
+            "minute": 46,
+            "added": 0,
+            "side": "away",
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          },
+          {
+            "kind": "yellow",
+            "player": "Sparandeo",
+            "side": "away",
+            "minute": null,
+            "source": "https://calciowebpuglia.it/2026/12/13/668297"
+          }
+        ]
+      }
     },
     {
       "id": "d-2026-17",
@@ -384,7 +2008,160 @@
       "status": "finished",
       "observed_at": "2026-12-14T18:42:00.574Z",
       "home_score": 1,
-      "away_score": 1
+      "away_score": 1,
+      "commentary": {
+        "status": "finished",
+        "home": 1,
+        "away": 1,
+        "checked": "2026-12-16T09:20:29.010Z",
+        "events": [
+          {
+            "kind": "yellow",
+            "player": "Lupi",
+            "side": "away",
+            "minute": 92,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-turris-0-0/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Loiacono",
+            "side": "away",
+            "minute": 88,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-turris-0-0/"
+          },
+          {
+            "kind": "sub",
+            "player": "Casella",
+            "out": "Dicorato",
+            "minute": 84,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Angrisano",
+            "out": "Petrucci",
+            "minute": 81,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Marcelli",
+            "out": "Vano",
+            "minute": 73,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Sbrissa",
+            "out": "Scafetta",
+            "minute": 72,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Giannone",
+            "out": "Edera",
+            "minute": 72,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Lo Iacono",
+            "out": "Zappettini",
+            "minute": 72,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Casari",
+            "out": "Russo",
+            "minute": 69,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "D'Agostino",
+            "out": "Ragosta",
+            "minute": 64,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Berardocco",
+            "out": "Salzano",
+            "minute": 62,
+            "added": 0,
+            "side": "away",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "sub",
+            "player": "Roseti",
+            "out": "Santaniello",
+            "minute": 60,
+            "added": 0,
+            "side": "home",
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Salzano",
+            "side": "away",
+            "minute": 55,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-turris-0-0/"
+          },
+          {
+            "kind": "goal",
+            "player": "Ragosta",
+            "side": "away",
+            "minute": 41,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "goal",
+            "player": "Santaniello (rig.)",
+            "side": "home",
+            "minute": 28,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Vano",
+            "side": "away",
+            "minute": 17,
+            "added": 0,
+            "source": "https://www.nocerinalive.it/livenocerina-turris-0-0/"
+          },
+          {
+            "kind": "yellow",
+            "player": "Magalotti",
+            "side": "home",
+            "minute": null,
+            "source": "https://www.nocerinalive.it/nocerina-sprecona-la-turris-passa-ai-rigori-coppa-amara-al-san-francesco/"
+          }
+        ]
+      }
     }
   ],
   "teams": [

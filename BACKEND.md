@@ -6,7 +6,9 @@ La migrazione `20261215203237_media_video.sql` abilita la categoria generica `vi
 
 ## Radiocronache
 
-La migrazione `20261215175036_radio_stations.sql` e la versione 5 di `sync-match-and-notify` sono attive. Il ciclo sportivo esistente aggiorna le emittenti separatamente ogni due minuti. La RPC `sync_stream` mantiene gli argomenti precedenti per NocerinaLive. Per ForzaNocerina riceve il campo station con valore forza e il campo video, nullo a fine diretta. Le app possono leggere i dati ma solo il servizio può scrivere.
+La migrazione `20261215175036_radio_stations.sql` e le versioni successive della funzione `sync-match-and-notify` sono attive. Il ciclo sportivo esistente aggiorna le emittenti separatamente ogni due minuti. La RPC `sync_stream` mantiene gli argomenti precedenti per NocerinaLive. Per ForzaNocerina riceve il campo station con valore forza e il campo video, nullo a fine diretta. Le app possono leggere i dati ma solo il servizio può scrivere.
+
+La funzione controlla anche la [scheda Live di Nocerina Live](https://www.youtube.com/channel/UCnQGBCOWu-Zk9QLcgrElTlA/streams) e il suo servizio pubblico. La finestra va da 90 minuti prima a 4 ore dopo l'orario previsto, durante lo stesso giorno italiano e fino allo stato finale. I controlli delle emittenti sono indipendenti. Con l'autenticazione del cron, l'intestazione `x-molosso-job: check` su una POST a `sync-match-and-notify` restituisce in sola lettura lo stato dei canali e i marcatori trovati per l'ultima partita conclusa. Non invia notifiche e non modifica il database.
 
 Il canale di [ForzaNocerina e Nocerina Channel](https://www.forzanocerina.it/2026/09/nocerina-ischia-la-radiocronaca-sui-nostri-canali-5-61615/) usa YouTube. La funzione legge gli indicatori pubblici della [scheda Live](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA/streams) nella finestra della gara. Se la pagina non è leggibile prova la pagina del player del canale. Cambiamenti al formato o restrizioni di YouTube possono impedire il rilevamento. Controllare `forza_radio` in warnings e provare `deno run --allow-net=www.youtube.com,consent.youtube.com check_radio.ts` in supabase/functions. Le prove automatiche verificano i due formati e il rifiuto delle repliche.
 
@@ -31,9 +33,11 @@ Migrazioni `20261215164737_notification_preferences` e `20261215164741_moderated
 
 ## Cronaca e conferma del calcio d’inizio · 15 dicembre 2026
 
-Applicata la migrazione `20261215102439_match_commentary` prima della versione 3 di `sync-match-and-notify`. Negli altri ambienti rispettare questo ordine. La funzione usa lo stesso cron sportivo ogni due minuti. Per le gare confermate in corso o concluse, da 15 minuti prima dell’orario previsto fino a cinque ore dopo, cerca gli articoli del giorno italiano su NocerinaLive e CalcioWebPuglia. La presenza dei dati dipende dalla copertura della singola partita. L’elaborazione del testo è automatica e le fonti potrebbero discordare. In caso di errore di raccolta, controllare `warnings` per la voce `commentary`.
+Applicata la migrazione `20261215102439_match_commentary` prima della versione 3 di `sync-match-and-notify`. Negli altri ambienti rispettare questo ordine. La funzione usa lo stesso cron sportivo ogni due minuti. Per le gare confermate in corso o concluse, da 15 minuti prima dell’orario previsto fino a cinque ore dopo, cerca gli articoli del giorno italiano su NocerinaLive e CalcioWebPuglia. Per le gare concluse riprova poi allo scoccare di ogni ora entro 72 ore dal calcio d'inizio. Legge anche i riepiloghi dei due giorni successivi. La presenza dei dati dipende dalla copertura della singola partita. L’elaborazione del testo è automatica e le fonti potrebbero discordare. In caso di errore di raccolta, controllare `warnings` per la voce `commentary`.
 
-La colonna `live_since` memorizza la prima conferma della diretta. La RPC `sync_commentary` consente solo al servizio di scrivere `matches.commentary` a parità di gara, orario, stato e punteggio. Il campo `checked` data l’ultima variazione del contenuto. Non si aggiornano risultato o coda push con questa procedura. Le app ricevono gli eventi con la pubblicazione Realtime già attiva per `matches`.
+La colonna `live_since` memorizza la prima conferma della diretta. La RPC `sync_commentary` consente solo al servizio di scrivere `matches.commentary` a parità di gara, orario, stato e punteggio. Il campo `checked` data l’ultima variazione del contenuto. L'aggiornamento della cronaca non cambia il punteggio. Il trigger degli avvisi gestisce i cartellini confermati a gara in corso. Il messaggio del gol può includere minuto e giocatore se la cronaca è disponibile entro la breve attesa del primo lotto (1,8 secondi), con la stessa gara, lo stesso risultato e la sequenza completa delle reti della squadra. In caso contrario parte il normale avviso sul risultato. Le diagnostiche `commentary_pending` e `scorers_pending` segnalano rispettivamente cronaca assente e marcatori incompleti. Le app ricevono gli eventi con la pubblicazione Realtime già attiva per `matches`.
+
+Il 16 dicembre 2026 sono stati controllati i risultati di 16 gare di campionato e della gara di Coppa con la Turris. L'archivio in `constants/offline.json` conserva la provenienza di ogni evento. Per Nocerina–Real Forio sono stati usati i minuti e i nomi del [tabellino del Real Forio](https://www.realforio.it/partite/nocerina-real-forio-2014/). I rigori di spareggio restano separati dalle reti di gioco.
 
 ## Gol di entrambe le squadre · 15 dicembre 2026
 
@@ -223,3 +227,9 @@ Pop-Location
 ```
 
 Il test database crea un’istanza temporanea su loopback con password casuale e la arresta al termine. Senza argomento aggiuntivo esegue i casi sintetici. Il controllo delle fonti è di sola lettura e simula le RPC.
+
+## Cronometro e moderazione · 16 dicembre 2026
+
+La funzione sportiva riconosce le fasi comunicate dal calendario e dalla cronaca. Conserva in `matches.commentary` la fase, i minuti annunciati (`first_added`, `second_added`) e il riferimento stimato della ripresa (`second_since`). Il tempo trascorso è calcolato sul dispositivo. I secondi del cronometro non causano scritture sul server. L'ora della ripresa si ricava dalla prima osservazione del secondo tempo e dal minuto indicato, con il ritardo proprio della fonte e del controllo ogni due minuti.
+
+La migrazione `20261216095723_delete_bar_message.sql` aggiunge `delete_bar_message(p_id uuid)`. La funzione privata verifica l'identità tramite `bar_admin('status')` e cancella solo la riga indicata. La cancellazione rimuove le dipendenze in cascata, compresi gli avvisi ancora in coda, e azzera il riferimento nelle risposte. La sessione anonima e gli altri utenti non possono eseguire l'operazione. Le app ricevono l'evento DELETE su `chat_messages`.

@@ -10,18 +10,18 @@ const palette = {
   Promozione:'#70DB98', Playoff:'#5EB7FF', Playout:'#FFB34F', Retrocessione:'#FF4967',
 };
 
-export function League({ teams,expanded,toggle }: { teams: Team[];expanded:boolean;toggle:()=>void }) {
+export function League({ teams,expanded=true,toggle }: { teams: Team[];expanded?:boolean;toggle?:()=>void }) {
   const Arrow=expanded?ChevronUp:ChevronDown;
   const {width,fontScale}=useWindowDimensions();
   const narrow=width<370 || fontScale>1.18;
   const season=teams[0]?.season;
   const team=teams.find(t=>isClub(t.team));
   return <View style={t.box}>
-    <Pressable style={t.heading} accessibilityRole="button" accessibilityState={{expanded}} onPress={toggle}>
+    <Pressable style={t.heading} disabled={!toggle} accessibilityRole={toggle?"button":"header"} accessibilityState={toggle?{expanded}:undefined} onPress={toggle}>
       <Trophy size={20} color={colors.gold} />
       <Text accessibilityRole="header" style={t.title}>Classifica</Text>
       {team && <Text style={t.rank}>{team.position}ª · {team.points} pt</Text>}
-      <Arrow size={19} color="white"/>
+      {toggle&&<Arrow size={19} color="white"/>}
     </Pressable>
     {expanded&&<>
     <Text style={t.subtitle}>Serie D · Girone H{season?'  /  '+season+'–'+String(season+1).slice(-2):''}</Text>

@@ -26,7 +26,7 @@ export function NotificationInvite() {
         <Text accessibilityRole="header" style={styles.title}>Non perderti un gol</Text>
         <Text style={styles.copy}>{settings
           ? 'Le notifiche sono bloccate sul telefono. Apri le impostazioni e consenti le notifiche di MolossoLive.'
-          : 'Ricevi il risultato a ogni gol, anche a schermo spento. Dalla campanella puoi scegliere anche gli avvisi di partita e del Bar.'}</Text>
+          : 'Ricevi il risultato a ogni gol, anche a schermo spento. In “Impostazioni e notifiche” puoi scegliere anche gli avvisi di partita e del Bar.'}</Text>
         {failed && settings && <Text accessibilityRole="alert" style={styles.copy}>Dal telefono vai in Impostazioni → App → MolossoLive → Notifiche.</Text>}
         <View style={{alignSelf:'stretch',marginTop:8}}>
           <Pressable accessibilityRole="button" onPress={()=>void allow()} style={surfaces.action}>

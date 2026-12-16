@@ -15,7 +15,7 @@ export function GoalToggle(){
  useEffect(()=>{void AsyncStorage.getItem(key).then(v=>set(v!=='off')).catch(()=>warn(true))},[]);
  return <View style={a.panel}><View style={s.row}>
    <Text style={[s.flex,s.label]}>Esultanza in app</Text>
-   <Switch accessibilityLabel="Esultanza in app" value={enabled} onValueChange={v=>{
+   <Switch {...(Platform.OS==='web'?{activeThumbColor:'white'}:{})} accessibilityLabel="Esultanza in app" value={enabled} onValueChange={v=>{
      set(v);warn(false);void AsyncStorage.setItem(key,v?'on':'off').catch(()=>{set(!v);warn(true)});
    }} trackColor={{true:'#CB1939',false:'#52454D'}} thumbColor="white"/>
  </View><Text style={a.sub}>{failed?'Preferenza non salvata. Riprova.':'Coriandoli, vibrazione e un breve boato per i gol della Nocerina con l’app aperta.'}</Text></View>

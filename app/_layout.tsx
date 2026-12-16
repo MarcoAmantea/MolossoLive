@@ -28,9 +28,13 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.background },
         }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="menu" options={{presentation:'transparentModal',animation:'fade'}} />
           <Stack.Screen name="partita" />
+          <Stack.Screen name="pagelle" />
+          <Stack.Screen name="campionato" />
+          <Stack.Screen name="gazzetta" />
           <Stack.Screen name="profilo" />
-          <Stack.Screen name="impostazioni" options={{presentation:'modal',title:'Notifiche'}} />
+          <Stack.Screen name="impostazioni" options={{presentation:'modal',title:'Impostazioni e notifiche'}} />
           <Stack.Screen name="chat" options={{presentation:'modal',title:'Bar del Molosso'}} />
         </Stack>
         <GoalShow/>

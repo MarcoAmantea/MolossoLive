@@ -132,5 +132,5 @@ export function useChat(profile:Profile|null) {
     } catch {setNotice('Segnalazione non confermata. Riprova.')}
   }
 
-  return {rows,me,status,reconnect:()=>retry(n=>n+1),notice,setNotice,remaining,send,react,busy,report,reported};
+  return {rows,me,status,hide,reconnect:()=>retry(n=>n+1),notice,setNotice,remaining,send,react,busy,report,reported};
 }

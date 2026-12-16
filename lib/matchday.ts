@@ -11,27 +11,43 @@ export function awaitingKickoff(game:Match, now:number) {
   return game.status==='scheduled' && age>=0 && age<waitWindow;
 }
 
+// The score feed has no referee stopwatch. Anchor to shared timestamps, never
+// count local ticks, so reopening the app or resuming from sleep stays in sync.
 export function matchClock(game:Match,now:number) {
   if(game.status==='finished')return 'Finale';
   if(game.status==='scheduled')return awaitingKickoff(game,now)?'In attesa del calcio d’inizio':'In programma';
-  const report=game.commentary;
-  const age=now-Date.parse(report?.checked??'');
-  if(report?.status==='live' && age>=-60000 && age<20*60000){
-    if(report.phase==='break')return 'Intervallo';
-    if(report.phase==='end')return 'In attesa del finale';
-    if(report.minute && age<6*60000)
-      return 'Ultimo agg. '+report.minute+(report.added?'+'+report.added:'')+'′';
-  }
-  // Source timestamps are observations, never a certified match clock.
+  const report=game.commentary?.status==='live'?game.commentary:undefined;
+  if(report?.phase==='end')return 'In attesa del finale';
+  if(report?.phase==='break')return 'Intervallo';
   const scheduled=Date.parse(game.kickoff);
   const seen=Date.parse(game.live_since??'');
   const start=Number.isFinite(seen)&&seen>scheduled+3*60000?seen:scheduled;
-  const elapsed=Math.max(0,Math.floor((now-start)/60000));
-  if(!Number.isFinite(elapsed)||elapsed>=120)return 'In diretta';
-  if(elapsed<45)return '≈ '+(elapsed+1)+'′';
-  if(elapsed<60)return '≈ 45′+';
-  if(elapsed<105)return '≈ '+(elapsed-14)+'′';
-  return '≈ 90′+';
+  if(!Number.isFinite(start)||!Number.isFinite(now))return 'In diretta';
+  const elapsed=Math.max(0,Math.floor((now-start)/1000));
+  // Without a phase signal, budget three minutes for first-half stoppage
+  // and a 15-minute break. Never label that estimate as a confirmed whistle.
+  const pause=(45+(report?.first_added??3))*60;
+  const observed=Date.parse(report?.checked??'');
+  const announced=report?.phase==='second';
+  const second=announced||elapsed>=pause+900;
+  const freshFirst=report?.phase==='first' && now-observed<4*60000 && (report.minute??0)>=45;
+  if(!second && !freshFirst && elapsed>=pause)return '≈ Intervallo';
+  const restart=Date.parse(report?.second_since??'');
+  const origin=Number.isFinite(restart)?restart:start+(pause+900)*1000;
+  let seconds=second?2700+Math.max(0,Math.floor((now-origin)/1000)):elapsed;
+  // A published minute is a lower bound. Keep it anchored to its first
+  // observation rather than restarting the timer on every score refresh.
+  if(report?.minute && Number.isFinite(observed) && observed<=now && announced===second){
+    const floor=60*(report.minute+(report.added??0)-1);
+    seconds=Math.max(seconds,floor+Math.floor((now-observed)/1000));
+  }
+  if(seconds>=120*60)return 'In diretta';
+  const end=second?5400:2700;
+  const extra=second?report?.second_added:report?.first_added;
+  const pad=(n:number)=>String(n).padStart(2,'0');
+  const display=(n:number)=>pad(Math.floor(n/60))+':'+pad(n%60);
+  if(seconds>=end)return 'Recupero'+(extra?' +'+extra+'′':'')+'\n≈ '+(end/60)+'+'+display(seconds-end);
+  return (second?'2° tempo':'1° tempo')+'\n≈ '+display(seconds);
 }
 
 export function matchIncidents(game:Match) {
@@ -48,6 +64,24 @@ export function chooseMatch(games: Match[], now: number) {
     ?? valid.filter(m=>awaitingKickoff(m,now)).at(-1)
     ?? valid.find(m => m.status === 'scheduled' && Date.parse(m.kickoff) > now)
     ?? valid.reverse().find(m => m.status === 'finished');
+}
+
+// Keep the final score and post-match actions on the home screen for the matchday.
+export function featuredMatch(matches:Match[],now:number) {
+  const next=chooseMatch(matches,now);
+  if(!next||next.status!=='scheduled'||Date.parse(next.kickoff)-now<=90*60000)return next;
+  const last=finishedGames(matches).find(m=>Date.parse(m.kickoff)<=now);
+  return last&&now-Date.parse(last.kickoff)<12*3600000?last:next;
+}
+
+export function frontPage(game:Match){
+  if(game.status!=='finished'||game.home_score==null||game.away_score==null)throw Error('Missing final score');
+  const difference=(game.home_score-game.away_score)*(isClub(game.home)?1:-1);
+  const headline=difference>0?(difference>=3?'Trionfo rossonero!':'Ruggito molosso!')
+    :difference===0?'Finisce in parità':'Nocerina battuta';
+  const goals=matchIncidents(game).filter(e=>e.kind==='goal'&&e.player.trim()).slice().reverse().map(e=>
+    (e.minute==null?'':e.minute+(e.added?'+'+e.added:'')+'′ ')+e.player+(e.side?' ('+game[e.side]+')':''));
+  return {headline,goals,missing:goals.length<game.home_score+game.away_score};
 }
 
 export function remaining(kickoff: string, now: number) {

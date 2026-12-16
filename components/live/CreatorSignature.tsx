@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Browser from 'expo-web-browser';
@@ -7,7 +7,7 @@ import { typography } from '@/constants/theme';
 
 const website = 'marcoamantea.it';
 
-export function CreatorSignature({live, width}: {live: boolean; width: number}) {
+export function CreatorSignature({live, width, trigger}: {live: boolean; width: number;trigger?:ReactNode}) {
   const [visible, setVisible] = useState(false);
   const [failed, setFailed] = useState(false);
   const close = () => setVisible(false);
@@ -21,20 +21,20 @@ export function CreatorSignature({live, width}: {live: boolean; width: number}) 
   }
 
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="MolossoLive, creata da Marco Amantea"
+    <Pressable accessibilityRole="button" accessibilityLabel={trigger?'Chi ha creato MolossoLive':'MolossoLive, creata da Marco Amantea'}
       accessibilityHint="Apri la presentazione dello sviluppatore"
       onPress={() => {setFailed(false); setVisible(true)}}
-      style={({pressed}) => [s.brand, pressed && s.pressed]}>
-      <Text style={[s.logo, live && {fontSize: Math.min(23, Math.max(14, (width-216)/7.6))}]}
+      style={({pressed}) => [!trigger&&s.brand, pressed && s.pressed]}>
+      {trigger??<><Text style={[s.logo, {fontSize:Math.min(23,Math.max(14,(width-186)/7.3))}]}
         numberOfLines={1} adjustsFontSizeToFit>
         MOLOSSO <Text style={{color:'#FF465E'}}>LIVE</Text>
       </Text>
       <View style={s.credit}>
-        <Text style={[s.byline, live && width < 345 && {fontSize:11}]}>
-          {live && width < 375 ? 'di ' : 'Creata da '}<Text style={s.author}>Marco Amantea</Text>
+        <Text style={[s.byline, width < 355 && {fontSize:11}]}>
+          {width < 360 ? 'di ' : 'Creata da '}<Text style={s.author}>Marco Amantea</Text>
         </Text>
         <Info size={13} color="#FFCC88"/>
-      </View>
+      </View></>}
     </Pressable>
     {visible && <Modal transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <View style={s.dim}>

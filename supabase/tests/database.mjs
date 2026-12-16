@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -44,7 +44,7 @@ try{
  await q('rollback');
  for (const migration of parts.slice(2)) await q(migration);
  assert.deepEqual((await q("select tablename from pg_publication_tables where pubname='supabase_realtime' order by tablename")).rows.map(r=>r.tablename),
-   ['chat_hidden','chat_messages','matches','news_videos','players','rating_totals','standings']);
+   ['chat_hidden','chat_messages','curva_heat','matches','news_videos','players','rating_totals','standings']);
  console.log('Migration OK');
  const user=crypto.randomUUID(),other=crypto.randomUUID();
  await q('insert into auth.users values($1),($2)',[user,other]);
@@ -391,7 +391,7 @@ try{
  await q("insert into auth.identities values($1,$2,'google',$3)",[googleID,user,{email:'test@example.invalid',email_verified:true}]);
  await q("insert into private.bar_owner(user_id,google_identity) values($1,$2)",[user,googleID]);
  const admin=async(db,act,token=null,phrase=null)=>(await db.query("select public.bar_admin($1,$2,$3) as r",[act,token,phrase])).rows[0].r;
- await q('set role anon');await denied("select bar_admin('status')");
+ await q('set role anon');await denied("select bar_admin('status')");await denied("select delete_bar_message(gen_random_uuid())");
  await session(a,user);
  await denied('select * from private.bar_owner');
  await denied('delete from public.chat_messages');
@@ -402,6 +402,22 @@ try{
  await q("set request.jwt.claim.is_anonymous='false'");
  const cardsBefore=(await play(b,'state')).cards;
  const barCount=async()=>Number(await scalar('select count(*) from public.chat_messages'));
+ const removeOne=async(db,id)=>(await db.query('select public.delete_bar_message($1) as removed',[id])).rows[0].removed;
+ await q('reset role;update private.chat_members set last_sent=null');
+ await session(a,user);
+ const target=(await b.query(post)).rows[0].id;
+ const response=await fan(a,'reply',{id:target,nickname:'Sud1910',badge:'Curva Sud',message:'Sempre qui!'});
+ const beforeSingle=await barCount();
+ await assert.rejects(removeOne(b,target),{code:'42501'});
+ await q("set request.jwt.claim.is_anonymous='true'");
+ await assert.rejects(removeOne(a,target),{code:'42501'});
+ await q("set request.jwt.claim.is_anonymous='false'");
+ await assert.rejects(removeOne(a,null),/bar_message_required/);
+ assert.equal(await removeOne(a,target),true);
+ assert.equal(await removeOne(a,target),false);
+ assert.equal(await barCount(),beforeSingle-1);
+ assert.equal((await a.query('select reply_id from chat_messages where id=$1',[response.id])).rows[0].reply_id,null);
+ assert.equal(await removeOne(a,response.id),true);
  const snapshot=await admin(a,'preview');
  assert.ok(snapshot.count>0);
  const fresh=await admin(a,'preview');
@@ -427,6 +443,60 @@ try{
  assert.deepEqual(await admin(a,'status'),{owner:null,can_manage:false});
  await denied("select bar_admin('preview')");
  console.log('Bar owner: verified identity, privileges, confirmation, expiry, concurrent posts and cleanup OK');
+ }
+ // Device registration must survive a guest restoring a verified Google account.
+ {
+  const guest=crypto.randomUUID(), linked=crypto.randomUUID(), identity=crypto.randomUUID();
+  await q('reset role');
+  await q("insert into auth.users(id,is_anonymous) values ($1,true),($2,false)",[guest,linked]);
+  const first="select register_device('ExpoPushToken[GuestDevice1910]','android')";
+  const second="select register_device('ExpoPushToken[AnotherPhone1910]','android')";
+  await session(a,guest);await q(first);
+  await q("select notification_topics(array['chat'])");
+  await session(a,linked);
+  await assert.rejects(q(first),/device_already_linked/);
+  await q('reset role');
+  await q("update auth.users set email='member@example.invalid',email_confirmed_at=now() where id=$1",[linked]);
+  await q("insert into auth.identities values($1,$2,'google',$3)",[identity,linked,{email:'member@example.invalid',email_verified:true}]);
+  await session(a,linked);
+  await assert.rejects(q(first.replace('android','ios')),/device_already_linked/);
+  await q("set request.jwt.claim.is_anonymous='true'");
+  await assert.rejects(q(first),/device_already_linked/);
+  await q("set request.jwt.claim.is_anonymous='false'");
+  await session(b,linked);
+  await Promise.all([q(first),b.query(first)]);
+  assert.deepEqual(await scalar("select notification_topics()"),[]);
+  await q("select notification_topics(array['goal','red','chat'])");
+  await session(a,guest);
+  assert.equal(await scalar('select notification_topics()'),null);
+  await assert.rejects(q(first),/device_already_linked/);
+  await q(second);
+  await session(a,linked);await q(second);
+  assert.deepEqual(await scalar('select notification_topics()'),['goal','red','chat']);
+  await q("reset role");
+  assert.equal((await q("select count(*)::int as n from push_tokens where owner_id in ($1,$2)",[guest,linked])).rows[0].n,1);
+  console.log('Google push handover, consent, concurrency and linked account protection OK');
+ }
+ {
+  await q('reset role');
+  await q("insert into public.matches(id,kickoff,home,away,competition,status,home_score,away_score,observed_at) values('heat-test',now(),'Nocerina','Test','Test','live',0,0,now())");
+  const cheer="select public.cheer('heat-test')";
+  await q('set role anon');await denied(cheer);
+  await session(a,user);await session(b,user);
+  await denied('select * from private.curva_cooldowns');
+  await denied('update public.curva_heat set energy=100');
+  const race=await Promise.allSettled([q(cheer),b.query(cheer)]);
+  assert.equal(race.filter(v=>v.status==='fulfilled').length,1);
+  await assert.rejects(q(cheer),/wait_cheer/);
+  const secondFan=crypto.randomUUID();
+  await b.query('reset role');await b.query('insert into auth.users(id) values($1)',[secondFan]);
+  await session(b,secondFan);await b.query(cheer);
+  assert.equal(await scalar('select cheers::int from curva_heat'),2);
+  await q("reset role;update private.curva_cooldowns set last_tap=now()-interval '10 seconds';update public.curva_heat set updated_at=now()-interval '2 minutes'");
+  await session(a,user);assert.equal((await scalar(cheer)).energy,6);
+  await q("reset role;update public.matches set status='finished' where id='heat-test'");
+  await session(a,user);await assert.rejects(q(cheer),/not_live/);
+  console.log('Curva: cooldown, decay, concurrency, live-only and privacy OK');
  }
  console.log('Cron SQL OK (mock Vault, cron and net)');
 }finally{await Promise.allSettled([a.end(),b.end()]);await db.stop()}

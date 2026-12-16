@@ -1,17 +1,15 @@
-import {useBarRole} from '@/components/BarAdmin';
-import {Avatar,useFan,grade} from '@/lib/fan';
+import { MatchClock } from './MatchClock';
 import { CreatorSignature } from './CreatorSignature';
 import { TeamBadge } from '../TeamBadge';
-import { useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Bell, BellOff, ChevronRight, MapPin } from 'lucide-react-native';
-import { getAlertStatus, watchAlertStatus } from '@/lib/notifications';
-import { colors, typography } from '@/constants/theme';
-import { EventSummary } from './Commentary';
-import { awaitingKickoff, matchClock, isClub, remaining } from '@/lib/matchday';
+import { Menu, ChevronRight, MapPin } from 'lucide-react-native';
+import { typography } from '@/constants/theme';
+import { EventSummary, Scorers } from './Commentary';
+import { awaitingKickoff, isClub, remaining } from '@/lib/matchday';
 import type { Match } from '@/services/club';
 import { StadiumLights } from './StadiumLights';
 
@@ -38,22 +36,14 @@ export function Pulse({ children }: PropsWithChildren) {
 
 export function LiveHeader({ live }: { live: boolean }) {
   const {width}=useWindowDimensions();
-  const {info,linked}=useFan();
-  const role=useBarRole(linked?info?.player:undefined);
-  const state=useSyncExternalStore(watchAlertStatus,getAlertStatus,getAlertStatus);
-  const Icon=state==='off'||state==='denied'||state==='later'?BellOff:Bell;
-  return <View style={{gap:12}}>
-    <View style={h.row}>
-      <Pressable onPress={()=>router.push('/profilo')} accessibilityRole="button" accessibilityLabel="Tessera del tifoso">
-        <Avatar value={info?.avatar}/><Text style={{position:'absolute',bottom:-4,right:-4,fontSize:10,fontWeight:'900',color:'#270E16',backgroundColor:'#FFCF80',paddingHorizontal:4,borderRadius:6}}>{info?grade(info.xp,role?.can_manage).level:'+'}</Text>
-      </Pressable>
-      <CreatorSignature live={live} width={width}/>
-      {live && <Pulse><View style={h.badge}><View style={h.dot}/><Text style={h.badgeText}>LIVE</Text></View></Pulse>}
-      <Pressable onPress={()=>router.push('/impostazioni')} accessibilityRole="button"
-        accessibilityLabel="Impostazioni notifiche" style={h.bell}>
-        <Icon size={20} color={state==='on'?colors.gold:'white'}/>
-      </Pressable>
-    </View>
+  return <View style={h.row}>
+    <Image source={require('../../assets/images/crest.png')} resizeMode="contain" style={{width:36,height:44}}/>
+    <CreatorSignature live={live} width={width}/>
+    <Pressable onPress={()=>router.push('/menu')} accessibilityRole="button"
+      accessibilityLabel="Menu" accessibilityHint="Profilo, impostazioni, notifiche e pagelle"
+      style={({pressed})=>[h.menu,pressed&&{opacity:.7}]}>
+      <Menu size={18} color="#FFCE98"/><Text style={h.menuLabel}>Menu</Text>
+    </Pressable>
   </View>;
 }
 
@@ -88,30 +78,38 @@ const dateFormat = new Intl.DateTimeFormat('it-IT',{
   weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome',
 });
 export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:()=>void;now:number;expanded:boolean;onToggle:()=>void}) {
+  const {width,height}=useWindowDimensions();
   const live=game.status==='live';
+  const scoreSize=(game.home_score??0)>=10||(game.away_score??0)>=10?26:width<360?31:39;
+  const compact=live&&(height<760||width<355);
   const waiting=awaitingKickoff(game,now);
   const scheduled=game.status==='scheduled';
   const home=isClub(game.home);
   return <Pressable accessibilityRole="button" accessibilityState={live?{expanded}:undefined} onPress={()=>live?onToggle():router.push({pathname:'/partita',params:{id:game.id}})}>
     <LinearGradient style={h.hero} colors={['#78162B','#471320','#110E14']} locations={[0,0.44,0.75]}>
-      <StadiumLights/>
-      <View style={h.gameContent}>
+      {home?<View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Image source={require('../../assets/matchday/san-francesco-sera.jpg')} resizeMode="cover" style={{width:'100%',height:'100%'}}/>
+        <LinearGradient style={StyleSheet.absoluteFill} colors={['#270713C9','#6D081E63','#150A12E6','#0C0B10']} locations={[0,.36,.72,1]}/>
+      </View>:<StadiumLights/>}
+      <View style={[h.gameContent,compact&&{padding:12,gap:9}]}>
         <View style={h.row}>
-          <Text style={h.heading}>MATCHDAY</Text>
-          <Text style={h.league} numberOfLines={1} adjustsFontSizeToFit>{game.competition}</Text>
+          <Text style={[h.heading,compact&&{fontSize:17}]}>MATCHDAY</Text>
+          {live&&<View style={h.badge}><Pulse><View style={h.dot}/></Pulse><Text style={h.badgeText}>LIVE</Text></View>}
+          <Text style={[h.league,compact&&{fontSize:11}]} numberOfLines={2} adjustsFontSizeToFit>{game.competition}</Text>
           {!live&&<ChevronRight color="white" size={16}/>}
         </View>
-        <View style={h.teams}>
+        <View style={[h.teams,compact&&{minHeight:100,paddingTop:3}]}>
           <Team name={game.home}/>
           <View style={h.score}>
-            <Text style={scheduled?h.versus:h.result} adjustsFontSizeToFit numberOfLines={1}
-              accessibilityLiveRegion="polite">{scheduled?'VS':game.home_score+' – '+game.away_score}</Text>
-            {!scheduled&&<Text style={live?h.minute:h.unit} numberOfLines={2} adjustsFontSizeToFit>{live?matchClock(game,now):'FINALE'}</Text>}
+            <Text style={scheduled?h.versus:[h.result,{fontSize:scoreSize}]} adjustsFontSizeToFit numberOfLines={1}
+              accessibilityLiveRegion="polite">{scheduled?'VS':game.home_score+' – '+game.away_score}</Text>
+            {!scheduled&&<MatchClock game={game} style={live?[h.minute,{fontSize:width<360?11:12}]:h.unit}/>}
           </View>
           <Team name={game.away}/>
         </View>
+        {!scheduled&&<Scorers game={game}/>}
         <View style={h.bottom}>
-          <Text style={h.date}>{dateFormat.format(new Date(game.kickoff))}</Text>
+          {!live&&<Text style={h.date}>{dateFormat.format(new Date(game.kickoff))}</Text>}
           <View style={[h.row,{justifyContent:'center',gap:5}]}>
             <MapPin size={14} color="#EE9CA7" />
             <Text style={h.muted}>{home?"Stadio San Francesco d'Assisi":'In trasferta'}</Text>
@@ -127,20 +125,21 @@ export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:
 
 const h=StyleSheet.create({
   row:{flexDirection:'row',alignItems:'center',gap:9},
-  bell:{width:44,height:44,backgroundColor:'#FFFFFF0C',borderWidth:1,borderColor:'#FFFFFF28',borderRadius:22,alignItems:'center',justifyContent:'center'},
+  menu:{flexDirection:'row',alignItems:'center',gap:6,borderRadius:18,paddingHorizontal:12,minHeight:44,backgroundColor:'#FFFFFF0D',borderWidth:1,borderColor:'#FFFFFF26'},
+  menuLabel:{color:'white',fontSize:13,fontWeight:'800'},
   badge:{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:9,paddingVertical:6,backgroundColor:'#D51034',borderRadius:20},
   dot:{width:6,height:6,borderRadius:3,backgroundColor:'white'},
   badgeText:{fontSize:11,fontWeight:'900',color:'white',letterSpacing:1},
-  hero:{borderRadius:24,borderColor:'#FFFFFF26',borderWidth:1,overflow:'hidden'},
-  gameContent:{padding:16,gap:15},
+  hero:{borderRadius:24,borderColor:'#B23A50',borderWidth:1,overflow:'hidden'},
+  gameContent:{padding:15,gap:13},
   heading:{...typography.display,letterSpacing:-.6,fontSize:21,color:'white',paddingRight:2},
   league:{flex:1,textAlign:'right',fontWeight:'700',fontSize:12,color:'#FFE1E3'},
   teams:{flexDirection:'row',alignItems:'flex-start',paddingTop:10,minHeight:116},
   side:{flex:1,alignItems:'center',gap:6},
-  team:{...typography.label,color:'white'},
-  score:{width:'31%',alignItems:'center',height:80,justifyContent:'center'},
-  versus:{...typography.display,color:'#FFE1D6',fontSize:28,paddingRight:4},
-  result:{...typography.score,fontSize:36,color:'white',letterSpacing:-1},
+  team:{...typography.label,color:'white',fontSize:16,textShadowColor:'#12050A',textShadowRadius:5},
+  score:{width:'34%',alignItems:'center',minHeight:80,justifyContent:'center'},
+  versus:{...typography.display,color:'#FFF2E5',textShadowColor:'#12050A',textShadowRadius:8,fontSize:30,paddingRight:4},
+  result:{...typography.score,fontSize:39,textShadowColor:'#12050A',textShadowRadius:8,color:'white',letterSpacing:-1},
   bottom:{alignItems:'center',gap:5},
   date:{fontSize:14,fontWeight:'800',color:'white',textTransform:'uppercase',letterSpacing:1},
   muted:{fontSize:13,lineHeight:19,color:'#C8BFC4',flexShrink:1},

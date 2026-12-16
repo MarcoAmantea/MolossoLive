@@ -13,8 +13,15 @@ let visitingSettings = false;
 export const getInvitation = () => invitation;
 type AlertState = 'invite' | 'later' | 'unavailable' | 'busy' | 'denied' | 'on' | 'off' | 'error';
 let status: AlertState = 'unavailable';
+let accountRevision = 0;
+let selectedTopics: Topic[] | undefined;
+let problem = '';
+export const getAlertProblem = () => problem;
+export const getTopics = () => selectedTopics;
 const observers = new Set<() => void>();
 function publish(value: AlertState, prompt: Invitation = null) {
+  if (value !== 'error') problem = '';
+  if (value !== 'on' && value !== 'off') selectedTopics = undefined;
   invitation = prompt;
   status = value;
   for (const listener of observers) listener();
@@ -51,9 +58,16 @@ export async function changeAlerts() {
   if (status === 'error') return retry?.();
   if (status !== 'on' && status !== 'off') return;
   const enable = status === 'off';
+  const revision = accountRevision;
   publish('busy');
-  try { publish(await goalAlerts(enable) ? 'on' : 'off'); }
-  catch { publish('error'); }
+  try {
+    await goalAlerts(enable);
+    if (revision !== accountRevision) return;
+    const values = await notificationTopics();
+    if (revision !== accountRevision) return;
+    selectedTopics = values;
+    publish(values.length ? 'on' : 'off');
+  } catch { if (revision === accountRevision) publish('error'); }
 }
 
 export const topics=['goal','yellow','red','start','end','chat'] as const;
@@ -61,9 +75,20 @@ export type Topic=typeof topics[number];
 let chatFocused=false;
 export function setChatFocused(value:boolean){chatFocused=value}
 export async function saveTopics(selected:Topic[]){
-  const result=await notificationTopics(selected);
-  publish(result.length?'on':'off');
-  return result;
+  const revision = accountRevision;
+  try {
+    const result = await notificationTopics(selected);
+    if (revision !== accountRevision) throw Error('account_changed');
+    selectedTopics = result;
+    publish(result.length ? 'on' : 'off');
+    return result;
+  } catch (error) {
+    if (revision === accountRevision && error instanceof Error && error.message === 'device_missing') {
+      problem = 'Ricollega questo telefono per aggiornare le preferenze.';
+      publish('error');
+    }
+    throw error;
+  }
 }
 let last: string | undefined;
 export function useGoalAlerts() {
@@ -90,7 +115,9 @@ export function useGoalAlerts() {
     function canPrompt(p: import('expo-notifications').NotificationPermissionsStatus) {
       return p.canAskAgain && (Platform.OS !== 'android' || Number(Platform.Version) >= 33);
     }
+    let account: string | null | undefined;
     let saved: string | undefined;
+    let reregister = false;
     let pending: import('expo-notifications').DevicePushToken | undefined;
     async function register(ask = false, devicePushToken?: import('expo-notifications').DevicePushToken) {
       if (disposed) return;
@@ -99,6 +126,9 @@ export function useGoalAlerts() {
         return;
       }
       running = true;
+      const revision = accountRevision;
+      const stale = () => disposed || revision !== accountRevision;
+      let stage = 'permission';
       if (ask) remind = false;
       if (ask || (!saved && !invitation && status !== 'later' && status !== 'denied')) publish('busy');
       try {
@@ -111,13 +141,13 @@ export function useGoalAlerts() {
           await N.setNotificationChannelAsync('bar',{name:'Bar del Molosso',importance:N.AndroidImportance.HIGH,sound:'default'});
         }
         let permissions = await N.getPermissionsAsync();
-        if (disposed) return;
+        if (stale()) return;
         if (!permissions.granted || permissions.status === 'denied') {
           saved = undefined;
           if (!canPrompt(permissions)) return settle('denied');
           if (!ask) return settle('later');
           permissions = await N.requestPermissionsAsync();
-          if (disposed) return;
+          if (stale()) return;
           if (!permissions.granted || permissions.status === 'denied') {
             return settle(canPrompt(permissions) ? 'later' : 'denied');
           }
@@ -125,22 +155,35 @@ export function useGoalAlerts() {
         if (saved && !devicePushToken && !ask && (status === 'on' || status === 'off')) {
           return settle(status);
         }
+        stage = 'expo';
         const { data } = await N.getExpoPushTokenAsync({ projectId, devicePushToken });
-        if (disposed) return;
+        if (stale()) return;
         if (!data) throw Error('Token assente');
+        stage = 'device';
         if (data !== saved) await registerToken(data, Platform.OS);
+        if (stale()) return;
         saved = data;
-        // A permission request must preserve previously chosen categories.
-        let enabled = (await notificationTopics()).length>0;
-        if (ask && !enabled) enabled = await goalAlerts(true);
-        settle(enabled ? 'on' : 'off');
-      } catch {
-        // Silent retry on the next foreground transition. Never log a device token.
+        stage = 'topics';
+        let values = await notificationTopics();
+        if (stale()) return;
+        if (ask && !values.length && await goalAlerts(true)) values = ['goal'];
+        if (stale()) return;
+        selectedTopics = values;
+        settle(values.length ? 'on' : 'off');
+      } catch (error) {
+        if (stale()) return;
         saved = undefined;
-        if (!disposed) publish('error');
+        problem = error instanceof Error && error.message === 'device_already_linked'
+          ? 'Telefono già associato a un altro profilo. Recupera la tessera collegata a Google.'
+          : stage === 'permission' ? 'Impossibile leggere i permessi del telefono.'
+          : stage === 'expo' ? 'Il telefono non ha ottenuto il codice per le notifiche. Controlla la rete e riprova.'
+          : stage === 'device' ? 'Impossibile collegare il telefono al profilo. Riprova.'
+          : 'Impossibile leggere le preferenze di questo profilo. Riprova.';
+        publish('error');
       } finally {
         running = false;
-        if (pending && !disposed) {
+        if ((pending || reregister) && !disposed) {
+          reregister = false;
           const next = pending;
           pending = undefined;
           void register(false, next);
@@ -159,6 +202,27 @@ export function useGoalAlerts() {
       last = request.identifier;
       void N.clearLastNotificationResponseAsync().catch(() => undefined);
     }
+    // A restored Google session may keep exactly the same Expo token.
+    // Invalidate any guest request and defer Supabase work until the auth callback exits.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const next = session?.user.id ?? null;
+      const previous = account;
+      account = next;
+      if (disposed || previous === next || event === 'INITIAL_SESSION') return;
+      if (previous == null && !saved && session?.user.is_anonymous && (running || status !== 'error')) return;
+      accountRevision++;
+      saved = undefined;
+      if (!next) {
+        pending = undefined;
+        reregister = false;
+        problem = 'Sessione terminata. Accedi al profilo o riprova.';
+        publish('error');
+        return;
+      }
+      publish('busy');
+      if (running) reregister = true;
+      else void Promise.resolve().then(() => register());
+    });
     const tap = N.addNotificationResponseReceivedListener(open);
     const refresh = N.addPushTokenListener(token => void register(false, token));
     const state = AppState.addEventListener('change', value => {
@@ -169,8 +233,11 @@ export function useGoalAlerts() {
       }
     });
     void N.getLastNotificationResponseAsync().then(open).catch(() => undefined);
-    retry = ask => register(ask);
+    retry = ask => {
+      if (status === 'error') saved = undefined;
+      return register(ask);
+    };
     void register();
-    return () => { disposed = true; retry = undefined; tap.remove(); refresh.remove(); state.remove(); };
+    return () => { disposed = true; subscription.unsubscribe(); retry = undefined; tap.remove(); refresh.remove(); state.remove(); };
   }, []);
 }

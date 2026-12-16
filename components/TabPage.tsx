@@ -1,3 +1,6 @@
+import {router} from 'expo-router';
+import {Pressable} from 'react-native';
+import {ChevronLeft} from 'lucide-react-native';
 import type { PropsWithChildren } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +10,7 @@ import { colors, gradients, spacing, typography } from '@/constants/theme';
 export const barHeight = 72;
 export const barGap = 10;
 
-export function TabPage({ title, children, compact=false, titleSize }: PropsWithChildren<{title:string;compact?:boolean;titleSize?:number}>) {
+export function TabPage({ title, children, back, compact=false, titleSize }: PropsWithChildren<{title:string;back?:boolean;compact?:boolean;titleSize?:number}>) {
   const { bottom } = useSafeAreaInsets();
   return (
     <LinearGradient colors={gradients.stadium} locations={[0, 0.36, 0.72]} style={styles.page}>
@@ -16,6 +19,8 @@ export function TabPage({ title, children, compact=false, titleSize }: PropsWith
           paddingBottom: bottom + barHeight + barGap + spacing.xl,
         }]} showsVerticalScrollIndicator={false}>
           <View style={styles.heading}>
+            {back&&<Pressable accessibilityLabel="Indietro" accessibilityRole="button" hitSlop={10}
+              onPress={()=>router.canGoBack()?router.back():router.replace('/')}><ChevronLeft color="white"/></Pressable>}
             <View style={styles.page}>
               {!compact&&<Text style={styles.brand}>Molosso<Text style={styles.accent}>Live</Text></Text>}
               <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[styles.title,titleSize?{fontSize:titleSize}:undefined]}>

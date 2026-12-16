@@ -1,3 +1,4 @@
+import {Action} from '@/components/arena/Common';
 import {Field,ResultPrint} from '@/components/live/MatchExtras';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
@@ -9,7 +10,7 @@ import offline from '@/constants/offline.json';
 import { s, Score, cached } from '@/components/Stadium';
 import { supabase } from '@/lib/supabase';
 import { Commentary } from '@/components/live/Commentary';
-import { matchClock } from '@/lib/matchday';
+import { MatchClock } from '@/components/live/MatchClock';
 import { RatingBoard } from '@/components/RatingBoard';
 import { seasonRoster } from '@/lib/ratings';
 import { matchById, players, type Match, type Player } from '@/services/club';
@@ -59,11 +60,12 @@ export default function Partita(){
  return <LinearGradient colors={theme.gradients.stadium} style={s.flex}><SafeAreaView style={s.flex}>
    <ScrollView contentContainerStyle={{width:'100%',maxWidth:540,alignSelf:'center',padding:16,gap:20}}>
     <Pressable onPress={()=>router.canGoBack()?router.back():router.replace('/')} accessibilityRole="button"><Text style={s.label}>‹ MolossoLive</Text></Pressable>
+    {game?.status==='finished'&&<Action secondary onPress={()=>router.push({pathname:'/gazzetta',params:{id:game.id}})}>Sfoglia la Gazzetta del Molosso</Action>}
     {game?.status==='finished'&&<Commentary game={game} collapsible/>}
     {game?.status==='finished'
       ? <RatingBoard key={game.id+String(local)} game={game} local={local} roster={roster}/>
       : game ? <View style={s.card}><Text style={s.title}>{game.competition}</Text><Score game={game}/>
-        {(game.status==='live'||Date.parse(game.kickoff)<=now)&&<Text style={s.gold}>{matchClock(game,now)}</Text>}</View>
+        {(game.status==='live'||Date.parse(game.kickoff)<=now)&&<MatchClock game={game} style={s.gold}/>}</View>
       : !error&&<Text style={s.meta}>Caricamento…</Text>}
     {game?.status==='finished'&&<ResultPrint game={game}/>}
     {game&&game.status!=='finished'&&<Field key={game.id} game={game} roster={roster} local={local}/>}
