@@ -1,12 +1,22 @@
 # MolossoLive · Stato del backend
 
+## Calendario e controlli del 17 dicembre 2026
+
+Distribuire prima `sync-match-and-notify` con i comandi separati, poi applicare la migrazione `20261217103812_adaptive_matchday.sql`. Per una nuova installazione configurare Vault e infine eseguire `supabase/cron.sql`. Il job preesistente viene aggiornato senza crearne uno parallelo.
+
+- `private.match_tick()` verifica ogni minuto se c’è una gara imminente. Da 92 minuti prima fino a fine gara passa a un controllo interno ogni 5 secondi. Nessun telefono interroga direttamente i siti.
+- Il punteggio si aggiorna ogni 5 minuti lontano dalla gara, ogni minuto nell’ultima ora e ogni 15 secondi negli ultimi dieci minuti. Dal calcio d’inizio previsto interroga ogni 5 secondi per 15 minuti anche se manca la conferma. In diretta continua ogni 5 secondi, all’intervallo ogni 15. Se la gara non parte, l’attesa rallenta prima a 15 e poi a 60 secondi. La finestra termina dopo 4 ore.
+- La cronaca si controlla circa ogni 10 secondi durante il gioco e al cambio di punteggio o fase. Radio e classifica sono chiamate indipendenti, rispettivamente ogni 30 e 120 secondi nella finestra di gara. Il primo controllo utile dopo il fischio finale riflette la disponibilità dei dati a monte.
+- `private.match_polls` contiene gli ultimi ID di richiesta per `score`, `radio` e `table`. Per verificare gli esiti collegare `request_id` a `net._http_response.id`. Una richiesta ancora in corso fa saltare il giro successivo per quello stesso compito. Errori ripetuti e limiti HTTP riducono la frequenza.
+- Un anticipo o posticipo aggiorna subito il calendario. La notifica `schedule` usa il consenso `start` e parte solo dopo una seconda lettura coerente. Il primo inserimento, le variazioni annullate prima della conferma e le partite già iniziate sono esclusi. Le date sono espresse nel fuso Europe/Rome.
+
 ## Media delle due testate
 
 La migrazione `20261215203237_media_video.sql` abilita la categoria generica `video` per puntate e partite integrali. La versione 3 di `sync-media` sincronizza gli RSS di entrambe le testate e i canali [ForzaNocerina e Nocerina Channel](https://www.youtube.com/channel/UCYCgoqZUMXUGLTb38tpvyUA) e [Nocerina Live](https://www.youtube.com/channel/UCnQGBCOWu-Zk9QLcgrElTlA). Metodo di autenticazione e cadenza oraria invariati. Ogni feed viene letto indipendentemente. In caso di problemi verificare i campi warnings della risposta, in particolare `rss2` e `yt2` per ForzaNocerina. La prima importazione ha letto 48 contenuti senza avvisi e mantenuto l’archivio esistente.
 
 ## Radiocronache
 
-La migrazione `20261215175036_radio_stations.sql` e le versioni successive della funzione `sync-match-and-notify` sono attive. Il ciclo sportivo esistente aggiorna le emittenti separatamente ogni due minuti. La RPC `sync_stream` mantiene gli argomenti precedenti per NocerinaLive. Per ForzaNocerina riceve il campo station con valore forza e il campo video, nullo a fine diretta. Le app possono leggere i dati ma solo il servizio può scrivere.
+La migrazione `20261215175036_radio_stations.sql` e le versioni successive della funzione `sync-match-and-notify` sono attive. Il controllo delle radio è indipendente dal punteggio e si attiva ogni 30 secondi nella finestra della gara. La RPC `sync_stream` mantiene gli argomenti precedenti per NocerinaLive. Per ForzaNocerina riceve il campo station con valore forza e il campo video, nullo a fine diretta. Le app possono leggere i dati ma solo il servizio può scrivere.
 
 La funzione controlla anche la [scheda Live di Nocerina Live](https://www.youtube.com/channel/UCnQGBCOWu-Zk9QLcgrElTlA/streams) e il suo servizio pubblico. La finestra va da 90 minuti prima a 4 ore dopo l'orario previsto, durante lo stesso giorno italiano e fino allo stato finale. I controlli delle emittenti sono indipendenti. Con l'autenticazione del cron, l'intestazione `x-molosso-job: check` su una POST a `sync-match-and-notify` restituisce in sola lettura lo stato dei canali e i marcatori trovati per l'ultima partita conclusa. Non invia notifiche e non modifica il database.
 
@@ -33,7 +43,7 @@ Migrazioni `20261215164737_notification_preferences` e `20261215164741_moderated
 
 ## Cronaca e conferma del calcio d’inizio · 15 dicembre 2026
 
-Applicata la migrazione `20261215102439_match_commentary` prima della versione 3 di `sync-match-and-notify`. Negli altri ambienti rispettare questo ordine. La funzione usa lo stesso cron sportivo ogni due minuti. Per le gare confermate in corso o concluse, da 15 minuti prima dell’orario previsto fino a cinque ore dopo, cerca gli articoli del giorno italiano su NocerinaLive e CalcioWebPuglia. Per le gare concluse riprova poi allo scoccare di ogni ora entro 72 ore dal calcio d'inizio. Legge anche i riepiloghi dei due giorni successivi. La presenza dei dati dipende dalla copertura della singola partita. L’elaborazione del testo è automatica e le fonti potrebbero discordare. In caso di errore di raccolta, controllare `warnings` per la voce `commentary`.
+Applicata la migrazione `20261215102439_match_commentary` prima della versione 3 di `sync-match-and-notify`. Negli altri ambienti rispettare questo ordine. La funzione usa il controllo sportivo a frequenza variabile. Per le gare confermate in corso o concluse, da 15 minuti prima dell’orario previsto fino a cinque ore dopo, cerca gli articoli del giorno italiano su NocerinaLive e CalcioWebPuglia. Per le gare concluse riprova poi allo scoccare di ogni ora entro 72 ore dal calcio d'inizio. Legge anche i riepiloghi dei due giorni successivi. La presenza dei dati dipende dalla copertura della singola partita. L’elaborazione del testo è automatica e le fonti potrebbero discordare. In caso di errore di raccolta, controllare `warnings` per la voce `commentary`.
 
 La colonna `live_since` memorizza la prima conferma della diretta. La RPC `sync_commentary` consente solo al servizio di scrivere `matches.commentary` a parità di gara, orario, stato e punteggio. Il campo `checked` data l’ultima variazione del contenuto. L'aggiornamento della cronaca non cambia il punteggio. Il trigger degli avvisi gestisce i cartellini confermati a gara in corso. Il messaggio del gol può includere minuto e giocatore se la cronaca è disponibile entro la breve attesa del primo lotto (1,8 secondi), con la stessa gara, lo stesso risultato e la sequenza completa delle reti della squadra. In caso contrario parte il normale avviso sul risultato. Le diagnostiche `commentary_pending` e `scorers_pending` segnalano rispettivamente cronaca assente e marcatori incompleti. Le app ricevono gli eventi con la pubblicazione Realtime già attiva per `matches`.
 
@@ -58,7 +68,7 @@ Il progetto [MolossoLive](https://supabase.com/dashboard/project/omchlnwbwvebshc
   - `20261214235452_pagelle.sql`
   - `20261214235455_bar_del_molosso.sql`
 - Le 9 tabelle pubbliche hanno RLS attiva. Le 7 tabelle pubblicate su Realtime sono matches, standings, players, news_videos, rating_totals, chat_messages e chat_hidden.
-- Le Edge Functions sync-match-and-notify e sync-media sono attive. I job molosso-match e molosso-media sono pianificati rispettivamente ogni due minuti e al minuto zero di ogni ora. Le fonti esterne possono introdurre ritardi.
+- Le Edge Functions sync-match-and-notify e sync-media sono attive. Il job molosso-match adatta la frequenza alla gara. Il job molosso-media parte al minuto zero di ogni ora. Le fonti esterne possono introdurre ritardi.
 - Vault contiene molosso_url e molosso_cron. La chiave casuale di 256 bit è stata generata nel database. Per questo progetto il codice delle funzioni verifica l’impronta SHA-256 della chiave dedicata senza includerne il valore. Le richieste senza il segreto ricevono HTTP 401. Non serve impostare CRON_SECRET ora. Se presente, questa variabile Edge ha precedenza e deve coincidere con il valore nel Vault. Per ruotare il segreto, aggiornare anche il verificatore e distribuire nuovamente le funzioni. Limitare gli accessi SQL diretti alla coda interna di pg_net, che contiene le intestazioni durante l’invio.
 - Il collegamento è avvenuto tramite il connettore con accesso al progetto. La CLI sul PC non è autenticata. Docker e Podman risultano assenti. Il login CLI e il motore per i dump sono da predisporre se si usa scripts/deploy-backend.ps1 per interventi futuri.
 
@@ -128,7 +138,7 @@ Alla prima migrazione segue `20261214220530_matchday.sql`. Entrambe sono state p
 
 Per attivare la home sul server dedicato seguire la procedura di collegamento e distribuzione più avanti. Controllare che la pubblicazione `supabase_realtime` esista e includa matches, standings e news_videos. La nuova migrazione aggiunge i campi won, drawn e lost, il ciclo di vita delle dirette, la preferenza privata muted e la RPC goal_alerts. Il consenso del sistema operativo resta necessario. Il codice server conserva la preferenza anche al cambio di token.
 
-Ridistribuire entrambe le funzioni dopo la migrazione. Il job sportivo controlla anche la diretta ogni due minuti. Verificare che sync_stream non compaia negli avvisi. Quando il canale conferma una diretta viene aggiornato live_checked_at. La fine della trasmissione imposta is_live a false e conserva il contenuto. Nessuna diretta viene simulata nell’app offline. Le verifiche locali non coprono l’apertura effettiva del player, i permessi su dispositivo o il collegamento al servizio Realtime ospitato.
+Ridistribuire entrambe le funzioni dopo la migrazione. Il job dedicato alla radio controlla la diretta ogni 30 secondi nella finestra di gara. Verificare che sync_stream non compaia negli avvisi. Quando il canale conferma una diretta viene aggiornato live_checked_at. La fine della trasmissione imposta is_live a false e conserva il contenuto. Nessuna diretta viene simulata nell’app offline. Le verifiche locali non coprono l’apertura effettiva del player, i permessi su dispositivo o il collegamento al servizio Realtime ospitato.
 
 ## Rapporto precedente
 
@@ -149,7 +159,7 @@ SHA-256 del backup `DC22F97D9AD90CF707CCDAA717FD56858C3E6B0177A49C531625865B412D
 | App | TypeScript senza emissione, dipendenze ed Expo Doctor superati | Nessuna build |
 | Database | Migrazione `20261214183755_molossolive.sql` eseguita su PostgreSQL 17.12 temporaneo | Nessuna migrazione applicata |
 | Funzioni | Entrambi i gestori eseguiti con feed reali e trasporto Supabase simulato | Nessuna funzione distribuita |
-| Cron | SQL verificato con sostituti locali di Vault, cron e net | Inattivi. Previsti ogni 2 minuti e allo scoccare di ogni ora |
+| Cron | SQL verificato con sostituti locali di Vault, cron e net | Attivi. Controllo sportivo adattivo e media ogni ora |
 | Push | Registrazione SQL e coda testate, risposte HTTP Expo simulate | Nessun dispositivo registrato o messaggio inviato da questa sessione |
 
 La CLI Supabase 3.6.0 è stata installata nell’area di lavoro. Manca il login CLI. Il connettore Supabase vede soltanto un progetto inattivo di nome diverso, che non è stato modificato. Nessun backup remoto eseguito. Docker non risulta disponibile sul PATH. Il database di prova è temporaneo e non alimenta l’app.
@@ -230,7 +240,7 @@ Il test database crea un’istanza temporanea su loopback con password casuale e
 
 ## Cronometro e moderazione · 16 dicembre 2026
 
-La funzione sportiva riconosce le fasi comunicate dal calendario e dalla cronaca. Conserva in `matches.commentary` la fase, i minuti annunciati (`first_added`, `second_added`) e il riferimento stimato della ripresa (`second_since`). Il tempo trascorso è calcolato sul dispositivo. I secondi del cronometro non causano scritture sul server. L'ora della ripresa si ricava dalla prima osservazione del secondo tempo e dal minuto indicato, con il ritardo proprio della fonte e del controllo ogni due minuti.
+La funzione sportiva riconosce le fasi comunicate dal calendario e dalla cronaca. Conserva in `matches.commentary` la fase, i minuti annunciati (`first_added`, `second_added`) e il riferimento stimato della ripresa (`second_since`). Il tempo trascorso è calcolato sul dispositivo. I secondi del cronometro non causano scritture sul server. L'ora della ripresa si ricava dalla prima osservazione del secondo tempo e dal minuto indicato, con il ritardo proprio della fonte e dell’intervallo di controllo.
 
 La migrazione `20261216095723_delete_bar_message.sql` aggiunge `delete_bar_message(p_id uuid)`. La funzione privata verifica l'identità tramite `bar_admin('status')` e cancella solo la riga indicata. La cancellazione rimuove le dipendenze in cascata, compresi gli avvisi ancora in coda, e azzera il riferimento nelle risposte. La sessione anonima e gli altri utenti non possono eseguire l'operazione. Le app ricevono l'evento DELETE su `chat_messages`.
 

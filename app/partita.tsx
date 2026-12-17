@@ -1,13 +1,13 @@
 import {Action} from '@/components/arena/Common';
 import {Field,ResultPrint} from '@/components/live/MatchExtras';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '@/constants/theme';
 import offline from '@/constants/offline.json';
-import { s, Score, cached } from '@/components/Stadium';
+import { s, Score, useClub } from '@/components/Stadium';
 import { supabase } from '@/lib/supabase';
 import { Commentary } from '@/components/live/Commentary';
 import { MatchClock } from '@/components/live/MatchClock';
@@ -17,9 +17,13 @@ import { matchById, players, type Match, type Player } from '@/services/club';
 
 export default function Partita(){
  const {id}=useLocalSearchParams<{id:string}>();
+ const {data,calendarNote,calendarLoading}=useClub();
+ const calendar=useRef(data.matches);
+ calendar.current=data.matches;
  const [now,setNow]=useState(Date.now);
- const [game,setGame]=useState<Match>();
- const [local,setLocal]=useState(!supabase);
+ const [fetched,setGame]=useState<Match>();
+ const game=fetched??(calendarLoading?undefined:data.matches.find(g=>g.id===id));
+ const [local,setLocal]=useState(true);
  const [roster,setRoster]=useState<Player[]>([]);
  const [error,setError]=useState('');
  useEffect(()=>{
@@ -29,7 +33,7 @@ export default function Partita(){
    const request=++version;
    try{
     const remote=supabase?await matchById(id).catch(()=>undefined):undefined;
-    const g=remote??offline.matches.find(g=>g.id===id) as Match|undefined;
+    const g=remote??calendar.current.find(g=>g.id===id);
     if(!active||request!==version)return;
     const team=g&&remote?await players().catch(()=>[]):[];
     if(!active||request!==version)return;
@@ -42,7 +46,7 @@ export default function Partita(){
     onlineBallot=available.length>0;
     setLocal(!remote||!available.length);
     setRoster(available.length?available:g?seasonRoster(g,offline.players):[]);
-    setGame(g);setError(g?'':'Partita non trovata.');
+    setGame(remote);setError(g?'':'Partita non trovata.');
    }catch{if(active)setError('Connessione non disponibile. Riprova tra poco.')}
   }
   void load();
@@ -56,7 +60,7 @@ export default function Partita(){
     active=false;clearInterval(timer);clearInterval(tick);foreground.remove();
     if(channel&&supabase)void supabase.removeChannel(channel);
   };
- },[id]);
+ },[id,calendarLoading]);
  return <LinearGradient colors={theme.gradients.stadium} style={s.flex}><SafeAreaView style={s.flex}>
    <ScrollView contentContainerStyle={{width:'100%',maxWidth:540,alignSelf:'center',padding:16,gap:20}}>
     <Pressable onPress={()=>router.canGoBack()?router.back():router.replace('/')} accessibilityRole="button"><Text style={s.label}>‹ MolossoLive</Text></Pressable>
@@ -70,7 +74,7 @@ export default function Partita(){
     {game?.status==='finished'&&<ResultPrint game={game}/>}
     {game&&game.status!=='finished'&&<Field key={game.id} game={game} roster={roster} local={local}/>}
     {game?.status==='live'&&<Commentary game={game}/>}
-    {local&&game?.status!=='finished'&&<Text style={s.meta}>{cached}</Text>}
+    {!calendarLoading&&local&&game?.status!=='finished'&&<Text style={s.meta}>{calendarNote}</Text>}
     {!!error&&<Text accessibilityRole="alert" style={s.gold}>{error}</Text>}
    </ScrollView>
  </SafeAreaView></LinearGradient>;

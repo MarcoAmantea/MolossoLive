@@ -1,3 +1,4 @@
+import { validCalendar,readCalendar,bounded } from '../lib/calendarCache.ts';
 import {temperature} from '../lib/heat.ts';
 import { grade as fanGrade } from '../lib/fanGrade.ts';
 import { aimAt,albumCounts,practiceShot,tally,duelResult,field,cards,rarity } from '../lib/arena.ts';
@@ -15,6 +16,54 @@ import { remaining, chooseMatch, featuredMatch, frontPage, awaitingKickoff, matc
 import { seasonRoster, summarize, personalTotals, validRating, displayRating } from '../lib/ratings.ts';
 import { frameNames, matchStamp, photoMatch } from '../lib/curva.ts';
 import { asProfile, messageError, visibleMessages, presenceCount, cooldownMs, exampleMessages } from '../lib/chat.ts';
+import {remainingInset} from '../lib/keyboardGeometry.ts';
+import {findMessages,suggestions,barPulse,dailyPlayer} from '../lib/barTools.ts';
+
+test('Keep the last valid kickoff across restarts and recover from a damaged cache',async()=>{
+ const match={id:'d-2026-17',home:'Nocerina',away:'Francavilla',competition:'Test',status:'scheduled',kickoff:'2026-12-20T14:00:00Z'};
+ const snapshot={savedAt:'2026-12-17T13:00:00Z',matches:[match]};
+ const bundled='2026-12-14T12:00Z';
+ assert.deepEqual(readCalendar(JSON.stringify(snapshot),bundled),snapshot);
+ assert.equal(readCalendar(JSON.stringify(snapshot),'2026-12-19T13:00Z'),undefined);
+ for(const raw of [null,'{','{}','[]'])assert.equal(readCalendar(raw,bundled),undefined);
+ for(const rows of [[],[match,match],[{...match,kickoff:'bad'}],[{...match,status:'live'}]])assert.equal(validCalendar(rows),false);
+ const expired={...match,status:'live',id:'past',kickoff:'2010-10-10T12:00Z',home_score:1,away_score:0};
+ assert.deepEqual(readCalendar(JSON.stringify({...snapshot,matches:[match,expired]}),bundled),snapshot);
+ await assert.rejects(bounded(new Promise(()=>{}),10),/timeout/);
+});
+test('Bar search, mentions and activity only see supplied messages',()=>{
+  const now=Date.now();
+  const rows=exampleMessages(now);
+  const [a,b]=rows;
+  a.message='Un caffè per la curva!';
+  assert.deepEqual(findMessages(rows,'caffe @vale',[],false),[a]);
+  assert.deepEqual(findMessages(rows,'',[b.id,'hidden'],true),[b]);
+  assert.deepEqual(suggestions([...rows,a],'Jà @va',b.author_id),[a]);
+  assert.deepEqual(suggestions(rows,'@',a.author_id),rows.slice(1));
+  assert.deepEqual(suggestions(rows,'@vale ',b.author_id),[]);
+  assert.equal(barPulse(rows,now+600000).percent,0);
+  assert.equal(barPulse(rows,now).fans,3);
+});
+
+test('Daily anagram has a stable solution and four different players',()=>{
+  const roster=Array.from('ABCDEFGH',name=>({name:'Nome '+name,role:'Portiere'}));
+  const puzzle=dailyPlayer(roster,'2026-12-17');
+  assert.deepEqual(puzzle,dailyPlayer(roster.reverse(),'2026-12-17'));
+  assert.ok(puzzle.choices.includes(puzzle.answer));
+  assert.equal(new Set(puzzle.choices.map(p=>p.name)).size,4);
+  assert.equal(dailyPlayer(roster.slice(0,3),'2026-12-17'),null);
+});
+
+test('Keyboard covers only the unresized part of the chat and keeps the safe area after hiding',()=>{
+  assert.equal(remainingInset(800,800,490,310,24),310);
+  assert.equal(remainingInset(490,800,490,310,0),0);
+  assert.equal(remainingInset(600,800,490,310,0),110);
+  assert.equal(remainingInset(800,800,null,330,24),330);
+  assert.equal(remainingInset(800,800,800,330,24),330);
+  assert.equal(remainingInset(470,800,800,330,0),0);
+  assert.equal(remainingInset(800,800,null,0,24),24);
+  assert.equal(remainingInset(640,640,293,0,0),347);
+});
 import { chants, findChants } from '../lib/chants.ts';
 import { milestones, questions, initialQuiz, newQuiz, questionAt, quizReducer, grade } from '../lib/museum.ts';
 
@@ -34,6 +83,10 @@ test('Bar profiles enforce sectors and reject blank, abusive or malformed names 
   assert.deepEqual(asProfile({nickname:'  Èrika  ',badge}),{nickname:'Èrika',badge});
   for (const nickname of [' ','A','x'.repeat(25),'m3rda','M.3.R.D.A','⚽️⚽️']) assert.equal(asProfile({nickname,badge}),null);
   assert.equal(asProfile({nickname:'Mario',badge:'VIP'}),null);
+  for (const nickname of ['iniefiffh','jdjdije','jckccj','iniefiffh jdjdije jckccj','qwErTy','abABab','aaaaaa','1910'])
+    assert.equal(asProfile({nickname,badge}),null,nickname);
+  for (const nickname of ['MCMX','CR7','Sud1910','Gigi','D’Angelo','Èrika','Cuore Rossonero','小明'])
+    assert.equal(asProfile({nickname,badge})?.nickname,nickname);
   for (const t of [' ','\u200B','x'.repeat(501),'Che c@zzo!', 'sTrOnZo','mer\u200Bda!']) assert.ok(messageError(t));
   assert.equal(messageError('Forza ragazzi! ❤️🖤'),'');
   assert.equal(cooldownMs,3000);
@@ -76,7 +129,7 @@ test('Matchday photos show the correct Italian match day, real score or schedule
   assert.deepEqual(matchStamp(last,now),{date:'13/12/2026',score:'Nardò   0 – 2   Nocerina',label:'FINALE'});
   const next=photoMatch(offline.matches,Date.parse('2026-12-19T23:30:00Z'));
   assert.equal(next.id,'d-2026-17');
-  assert.match(matchStamp(next,now).score,/14:30/);
+  assert.match(matchStamp(next,now).score,/15:00/);
   const live={...last,status:'live',home_score:1,away_score:2};
   assert.equal(photoMatch([next,live],Date.parse(next.kickoff)),live);
   assert.equal(matchStamp(live,now).label,'IN DIRETTA');
@@ -259,6 +312,18 @@ test('Matchday prioritises live matches and otherwise selects the next valid Noc
   assert.equal(chooseMatch([...offline.matches,{...live,home:'Others'}],now).id,next.id);
   assert.equal(chooseMatch(offline.matches.filter(m=>m.status==='finished'),now).id,'d-2026-16');
   assert.equal(chooseMatch([],now),undefined);
+});
+test('A delayed kickoff resets the countdown on the same match and shifts the pre-match window',()=>{
+ const now=Date.parse('2026-12-20T14:31:00+01:00');
+ const game={id:'d-2026-17',status:'scheduled',home:'Nocerina',away:'Test',kickoff:'2026-12-20T14:30:00+01:00'};
+ const delayed={...game,kickoff:'2026-12-20T15:00:00+01:00'};
+ assert.equal(awaitingKickoff(game,now),true);
+ assert.equal(awaitingKickoff(delayed,now),false);
+ assert.deepEqual(remaining(featuredMatch([delayed],now).kickoff,now),['00','00','29','00']);
+ const at1315=Date.parse('2026-12-20T13:15:00+01:00');
+ const desk={NocerinaLive:'RtPAo0SSz9Q'};
+ assert.equal(radioStations([],at1315,{...game,desk}).length,1);
+ assert.equal(radioStations([],at1315,{...delayed,desk}).length,0);
 });
 test('The scheduled game stays through kickoff, is rescheduled correctly and cannot mask a confirmed live game',()=>{
   const game=offline.matches.find(m=>m.id==='d-2026-17');
@@ -872,6 +937,10 @@ test('Chat opt-in survives a token change, suppresses the open Bar, and routes t
   assert.equal((await push.handler(note)).shouldShowBanner,true);
   handlers.tap({notification:note});handlers.tap({notification:note});
   assert.deepEqual(routes,['/chat']);
+  const message='abc00000-1111-4111-b000-123456789014';
+  handlers.tap({notification:{request:{identifier:'chat2',content:{data:{kind:'chat',messageId:message}}}}});
+  assert.equal(routes[1].pathname,'/chat');
+  assert.equal(routes[1].params.message,message);
   await alerts.saveTopics([]);assert.equal(alerts.getAlertStatus(),'off');
 });
 test('Song proposals enforce valid audio, ask for a private path and never set approval',async()=>{

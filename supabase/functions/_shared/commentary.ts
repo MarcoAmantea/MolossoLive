@@ -731,13 +731,13 @@ export async function collectCommentary(
   const posts = results.flatMap((r) => r.status === "fulfilled" ? r.value : []);
   return readCommentary(g, posts, checked);
 }
-/** Keep the two-minute poll during play. Recheck late reports once per hour. */
+/** Cover the entire first idle polling interval, even when it starts at :04. */
 export function dueForReport(g: Game, checked: string) {
   const age = Date.parse(checked) - Date.parse(g.kickoff);
   if (g.status === "scheduled" || age < -15 * 60000) return false;
   return age <= 5 * 3600000 ||
     (g.status === "finished" && age <= 72 * 3600000 &&
-      new Date(checked).getUTCMinutes() < 2);
+      new Date(checked).getUTCMinutes() < 5);
 }
 
 type Report = {

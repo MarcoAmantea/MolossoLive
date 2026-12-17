@@ -68,21 +68,76 @@ export function withScorer(row: Push, snapshot?: Snapshot): Push {
 type Alert = {
   id: string;
   token: string;
-  kind: "start" | "end" | "red" | "yellow" | "chat" | "bulletin";
+  kind: "start" | "end" | "red" | "yellow" | "chat" | "bulletin" | "schedule";
   match_id: string | null;
   message_id: string | null;
   nickname: string | null;
   detail: string;
+  bar_style?: string | null;
 };
+// The score is a snapshot from the queue, not the current (possibly later) match.
+function margin(score: string) {
+  const match = /^(.+?) (\d+)–(\d+) (.+?)$/.exec(score.split(" · ")[0]);
+  if (!match) return null;
+  const delta = Number(match[2]) - Number(match[3]);
+  if (match[1] === "Nocerina") return delta;
+  return match[4] === "Nocerina" ? -delta : null;
+}
+
+function goalTitle(row: Push) {
+  const gap = margin(row.score);
+  if (row.goal < 0) {
+    if (gap === 0) return "😩 Mannaggia, ci hanno ripresi!";
+    if (gap === -1) return "😤 Gol avversario. Jà, reagiamo!";
+    if (gap !== null && gap > 0) return "😬 Gol avversario. Teniamo duro!";
+    return "😣 Gol avversario. Forza Molossi!";
+  }
+  if (gap === 0) return "🔴⚫ GOOOL! L’abbiamo ripresa!";
+  if (gap === 1) return "🔥 GOOOL! Nocerina avanti!";
+  if (gap !== null && gap < 0) return "⚽ GOOOL! Accorciamo, jà!";
+  if (gap !== null && gap > 1) return "🐶 GOOOL! Il Molosso morde ancora!";
+  return "🔴⚫ GOOOL della Nocerina!";
+}
+
+function matchTitle(kind: string, detail: string) {
+  const gap = margin(detail);
+  switch (kind) {
+    case "schedule": return "🔴⚫ Cambio di programma, Molossi!";
+    case "start": return "🏟️ Si gioca! Forza Nocerina!";
+    case "end":
+      if (gap === null) return "🏁 Fischio finale";
+      if (gap === 0) return "🤝 Finisce pari. Sempre con te!";
+      return gap > 0 ? "🎉 È nostra! Vince la Nocerina!" : "🏁 Finita. A testa alta, Molossi!";
+    case "yellow": return "🟨 Giallo! Occhio al prossimo fallo";
+    case "red": return detail.endsWith(" · Nocerina")
+      ? "🟥 Rosso al Molosso. Ora serve la Curva!"
+      : "🟥 Cartellino rosso! Fuori dal campo";
+    default: return "📣 MolossoLive · Avviso";
+  }
+}
+
+function barTitle(style: string | null | undefined, nickname: string | null, id: string) {
+  const name = nickname?.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() || "Un tifoso";
+  switch (style) {
+    case "announcement": return "📢 " + name + " · Annuncio del Bar";
+    case "gift_to_me": return "🎁 " + name + " ti offre un regalo!";
+    case "gift": return "🍻 " + name + " offre al Bar!";
+    case "voice": return "🎙️ " + name + " · Voce dal Bar";
+    case "sticker": return "🐶 " + name + " · Adesivo della Sud";
+    case "reply_to_me": return "💬 " + name + " ti ha risposto!";
+    case "reply": return "↪️ " + name + " risponde al Bar";
+    default: {
+      const variants = ["☕ " + name + " al bancone", "🔴⚫ " + name + " · Bar del Molosso", "💬 " + name + " dal Bar"];
+      // Consistent across recipients and retries, without reading the message.
+      return variants[(id.charCodeAt(0) || 0) % variants.length];
+    }
+  }
+}
+
 function alertPayload(r: Alert) {
-  const title = {
-    start: "⚽ Calcio d’inizio",
-    end: "🏁 Risultato finale",
-    yellow: "🟨 Ammonizione",
-    red: "🟥 Espulsione",
-    bulletin: "📣 MolossoLive · Avviso",
-    chat: "Bar del Molosso · " + r.nickname,
-  }[r.kind];
+  const title = r.kind === "chat"
+    ? barTitle(r.bar_style, r.nickname, r.message_id || r.id)
+    : matchTitle(r.kind, r.detail);
   return {
     to: r.token,
     title,
@@ -98,7 +153,7 @@ function alertPayload(r: Alert) {
 }
 type Ticket = { status: string; id?: string; details?: { error?: string } };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-async function get(source: Source, http: Fetcher) {
+async function get(source: Source, http: Fetcher, once = false) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const response = await http(sources[source], {
@@ -111,7 +166,7 @@ async function get(source: Source, http: Fetcher) {
       if (text.length > 3000000 || !text) throw Error("Invalid size");
       return text;
     } catch {
-      if (attempt === 2) throw Error(source);
+      if (once || attempt === 2) throw Error(source);
       await sleep(250 * 2 ** attempt);
     }
   }
@@ -138,9 +193,7 @@ export async function sendBatch(
         rows.map((r) =>
           "kind" in r ? alertPayload(r) : ({
             to: r.token,
-            title: r.goal < 0
-              ? "😩 Mannaggia! Gol avversario"
-              : "🔴⚫ Gol della Nocerina!",
+            title: goalTitle(r),
             body: r.score,
             channelId: "gol",
             sound: "default",
@@ -249,7 +302,7 @@ export function endpoint(
     async function dispatchAlerts() {
       let count = 0;
       for (let i = 0; i < 10; i++) {
-        const rows: Alert[] = await rpc("claim_alerts");
+        const rows: Alert[] = await rpc("claim_alerts_v2");
         if (!rows?.length) break;
         const results = await sendBatch(rows, http, env("EXPO_ACCESS_TOKEN"));
         await rpc("finish_alerts", { p_results: results });
@@ -330,13 +383,31 @@ export function endpoint(
         return Response.json({ error: "dispatch" }, { status: 500 });
       }
     }
+    const mode = job === "sport" ? req.headers.get("x-molosso-job") : null;
+    const scores = mode === "score" || mode === "score-report";
+    const split = scores || mode === "radio" || mode === "table";
+    let retryAfter = 0;
+    const hostPause = new Set<string>();
+    const sourceHttp: Fetcher = async (url, init) => {
+      const host = new URL(url).hostname;
+      if (hostPause.has(host)) throw Error("Rate limited");
+      const response = await http(url, init);
+      if (response.status === 429 || response.status === 403 || (response.status === 503 && (split || response.headers.has("Retry-After")))) {
+        const value = response.headers.get("Retry-After") || "";
+        const delay = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+        retryAfter = Math.max(retryAfter, response.status === 403 ? 300 : 60, Number.isFinite(delay) ? Math.min(delay, 86400) : 0);
+        hostPause.add(host);
+      }
+      return response;
+    };
+    const limits = () => retryAfter ? { backoff: true, retryAfter } : {};
     async function read<T>(
       source: Source,
       parse: (s: string) => T,
       backup?: Source,
     ): Promise<T | undefined> {
       try {
-        return parse(await get(source, http));
+        return parse(await get(source, sourceHttp, split));
       } catch {
         warnings.push(source);
         if (backup) return read(backup, parse);
@@ -377,9 +448,13 @@ export function endpoint(
       const observed = new Date().toISOString();
       const now = Date.parse(observed);
       const [matches, table] = await Promise.all([
-        read("camp", (s) => calendar(s, observed), "results"),
-        read("ranking", standings, "table"),
+        (!split || scores) ? read("camp", (s) => calendar(s, observed), "results") : undefined,
+        (!split || mode === "table") ? read("ranking", standings, "table") : undefined,
       ]);
+      if (mode === "table") {
+        if (table) await rpc("sync_sport", { p_matches: [], p_table: table });
+        return Response.json({ teams: table?.length ?? 0, warnings, ...limits() }, { status: table ? 200 : 502 });
+      }
       // Authenticated, read-only smoke test. Never sync, claim or send notifications.
       if (req.headers.get("x-molosso-job") === "check") {
         const last = matches?.filter((m) => m.status === "finished").sort((
@@ -483,7 +558,7 @@ export function endpoint(
         let video: ReturnType<typeof stream> | { url: string; title: string } =
           null;
         if (game) {
-          const direct = fetchChannel(channel, http, opponent).catch(() => {
+          const direct = fetchChannel(channel, sourceHttp, opponent).catch(() => {
             warnings.push(forza ? "forza_youtube" : "nocerina_youtube");
             return undefined;
           });
@@ -503,7 +578,7 @@ export function endpoint(
           p_checked: observed,
         });
       }
-      const radios = Promise.all(
+      const radios = scores ? Promise.resolve() : Promise.all(
         ([nocerinaChannel, forzaChannel] as const).map((channel) =>
           radio(channel).catch(() =>
             warnings.push(
@@ -512,9 +587,14 @@ export function endpoint(
           )
         ),
       );
+      if (mode === "radio") {
+        await radios;
+        return Response.json({ warnings, ...limits() }, { status: warnings.includes("snapshot") ? 502 : 200 });
+      }
       if (matches || table) {
+        // A stale HTML backup may supply live scores, never a new scheduled time.
         await rpc("sync_sport", {
-          p_matches: matches ?? [],
+          p_matches: warnings.includes("camp") ? matches?.filter(g => g.status !== "scheduled") ?? [] : matches ?? [],
           p_table: table ?? [],
         });
       }
@@ -547,7 +627,11 @@ export function endpoint(
               const previous = saved?.desk?.events && saved.commentary
                 ? { ...saved.commentary, events: saved.desk.backup ?? [] }
                 : saved?.commentary;
-              const incoming = await collectCommentary(fixture, observed, http)
+              // Check the blog every other live tick, immediately on score changes.
+              const changed = !saved || saved.home_score !== fixture.home_score ||
+                saved.away_score !== fixture.away_score || saved.status !== fixture.status;
+              if (mode === "score" && !changed && (!fixture.period || fixture.period === previous?.phase)) return;
+              const incoming = await collectCommentary(fixture, observed, sourceHttp)
                 .catch(() => {
                   warnings.push("commentary");
                   return null;
@@ -589,7 +673,8 @@ export function endpoint(
         teams: table?.length ?? 0,
         totals,
         warnings,
-      }, { status: !matches || !table ? 502 : 200 });
+        ...limits(),
+      }, { status: !matches || (!scores && !table) ? 502 : 200 });
     } catch {
       console.error("Sync failed", job, warnings);
       return Response.json({ error: "sync failed", warnings }, { status: 500 });

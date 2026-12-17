@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -42,10 +42,34 @@ try{
  assert.equal(await scalar('select rating::float from fan_ratings'),3);
  assert.equal(await scalar('select rating_sum::float from rating_totals'),3);
  await q('rollback');
- for (const migration of parts.slice(2)) await q(migration);
+ const renameIndex=parts.findIndex(m=>m.includes('create function private.nickname_key('));
+ assert.ok(renameIndex>=2);
+ for (const migration of parts.slice(2,renameIndex)) await q(migration);
+ await q('begin');
+ const guests=[crypto.randomUUID(),crypto.randomUUID(),crypto.randomUUID()];
+ for(const guest of guests){
+   await q("insert into auth.users(id,is_anonymous) values($1,true)",[guest]);
+   await q("select set_config('request.jwt.claim.sub',$1,true)",[guest]);
+   await q("select supporter('save',$1)",[{nickname:'NomeOspite',badge:'Tribuna',avatar:'🔥'}]);
+ }
+ await q(parts[renameIndex]);
+ assert.deepEqual((await q("select nickname_required from private.tessere order by number")).rows.map(r=>r.nickname_required),[false,true,true]);
+ await q('savepoint oldclient');
+ await assert.rejects(q("select chat_send('NomeOspite','Tribuna','Ciao')"),/nickname_required/);
+ await q('rollback to oldclient');
+ const renamed=await scalar(`select supporter('save','{"nickname":"NuovoOspite","badge":"Tribuna"}')`);
+ assert.equal(renamed.nickname_required,false);assert.equal(renamed.avatar,'🔥');
+ await q('rollback');
+ for (const migration of parts.slice(renameIndex)) await q(migration);
  assert.deepEqual((await q("select tablename from pg_publication_tables where pubname='supabase_realtime' order by tablename")).rows.map(r=>r.tablename),
    ['bar_revision','chat_hidden','chat_messages','curva_heat','matches','news_videos','players','rating_totals','standings']);
  console.log('Migration OK');
+ // Local PostgreSQL lacks the hosted Data API's safeupdate hook.
+ for(const fn of ['private.bar_social(text,jsonb)','private.bar_unpin()']){
+   const src=await scalar(`select prosrc from pg_proc where oid='${fn}'::regprocedure`);
+   for(const [update] of src.matchAll(/update (?:private\.bar_settings|public\.bar_revision) set [^;]+;/gi))
+     assert.match(update,/\bwhere\b/i,update);
+ }
  const user=crypto.randomUUID(),other=crypto.randomUUID();
  await q('insert into auth.users values($1),($2)',[user,other]);
  await q("set role anon");
@@ -100,6 +124,21 @@ try{
  await q("select sync_stream($1,now())",[stopForza]);
  assert.equal(await scalar('select count(*)::int from news_videos where is_live'),0);
  console.log("Realtime publication, goal preferences and radar lifecycle OK");
+ await q('begin');
+ const reschedule=(hour,observed)=>q("select sync_sport($1,'[]')",[JSON.stringify([{
+   id:'moved-17',home:'Nocerina',away:'Test',competition:'Test',status:'scheduled',
+   kickoff:'2026-12-20T'+hour+':00+01:00',observed_at:new Date(Date.now()+observed*60000).toISOString()
+ }])]);
+ const readKickoff=()=>scalar("select to_char(kickoff at time zone 'Europe/Rome','HH24:MI') from matches where id='moved-17'");
+ await reschedule('14:30',0);
+ await reschedule('15:00',2);
+ await reschedule('14:30',1); // a delayed response must not revert the time
+ assert.equal(await readKickoff(),'15:00');
+ await reschedule('13:15',3);
+ assert.equal(await readKickoff(),'13:15');
+ assert.equal(await scalar("select count(*)::int from matches where id='moved-17'"),1);
+ await q('rollback');
+ console.log("Scheduled kickoff changes, earlier starts and stale responses OK");
  const start=Date.now()-60000;
  const sport=(client,home_score,away_score,offset,status='live')=>client.query("select sync_sport($1,'[]')",[JSON.stringify([{
  id:'test-123',kickoff:new Date(start).toISOString(),competition:'Test',home:'Test',away:'Nocerina',status,home_score,away_score,observed_at:new Date(start+offset).toISOString()}])]);
@@ -183,6 +222,7 @@ try{
  await q("set role anon");
  await denied("select * from chat_messages");
  await denied("select chat_identity()");
+ await denied("select nickname_status('Mario')");
  const post="select * from chat_send('Sud1910','Curva Sud',' Forza Molossi! ')";
  await denied(post);
  const session=(db,id)=>db.query("set role authenticated; set request.jwt.claim.sub='"+id+"'");
@@ -232,18 +272,85 @@ try{
  create function cron.schedule(text,text,text) returns void language sql as $$
    insert into cron.job values($1,$2,$3) on conflict(jobname) do update set schedule=$2,command=$3
  $$;
- create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns text language sql as $$
-   select case when headers->>'x-cron-secret'=repeat('x',48) then url end
+ create table net.requests(id bigserial primary key,url text,mode text);
+ create table net._http_response(id bigint primary key,status_code int,content text);
+ create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint language sql as $$
+   insert into net.requests(url,mode) select $1,headers->>'x-molosso-job' where headers->>'x-cron-secret'=repeat('x',48) returning id
  $$;`);
  const cron=readFileSync(new URL('../cron.sql',import.meta.url),'utf8').replace(/^create extension .*$/gm,'');
  await q(cron);await q(cron);
  const jobs=(await q('select * from cron.job order by jobname')).rows;
- assert.deepEqual(jobs.map(j=>j.schedule),['*/2 * * * *','0 * * * *']);
- for(const job of jobs){
-   assert.equal(await scalar(job.command),'https://abcdefghijklmnopqrst.supabase.co/functions/v1/'+(job.jobname==='molosso-match'?'sync-match-and-notify':'sync-media'));
- }
+ assert.deepEqual(jobs.map(j=>j.schedule),['* * * * *','0 * * * *']);
+ await q("begin");
+ await q("update public.matches set status='finished' where status<>'finished'");
+ await q(jobs[0].command);
+ assert.equal(await scalar('select count(*)::int from net.requests'),2);
+ await q("insert into public.matches(id,kickoff,home,away,competition,status,observed_at) values('hot-match',now()+interval '60 minutes','Nocerina','Test','Cup','scheduled',now())");
+ const cadence=async offset=>(await q("select * from private.match_cadence(now()+make_interval(mins=>$1))",[offset])).rows[0];
+ assert.deepEqual(await cadence(0),{score_seconds:60,report_seconds:10,radio_seconds:30,table_seconds:120});
+ assert.equal((await cadence(52)).score_seconds,15);
+ assert.equal((await cadence(60)).score_seconds,5);
+ await q("update public.matches set status='live',kickoff=now(),home_score=0,away_score=0 where id='hot-match'");
+ await q("update private.match_polls set sent_at=now()-interval '12 seconds'");
+ await q(jobs[0].command);
+ assert.equal(await scalar("select schedule from cron.job where jobname='molosso-match'"),'5 seconds');
+ assert.equal(await scalar("select count(*)::int from net.requests where mode='score-report'"),1); // in flight
+ await q("insert into net._http_response select id,200,'{}' from net.requests");
+ await q(jobs[0].command);
+ assert.equal(await scalar("select count(*)::int from net.requests where mode='score'"),1);
+ await q(`insert into net._http_response select request_id,502,'{"backoff":true,"retryAfter":170}' from private.match_polls where task='score'`);
+ await q("update private.match_polls set sent_at=now()-interval '10 seconds' where task='score'");
+ await q(jobs[0].command);
+ assert.equal(await scalar("select blocked_until>now()+interval '150 seconds' from private.match_polls where task='score'"),true);
+ await q(`update public.matches set commentary='{"phase":"break"}' where id='hot-match'`);
+ assert.equal((await cadence(0)).score_seconds,15);
+ await q("update public.matches set status='finished' where id='hot-match'");
+ await q(jobs[0].command);
+ assert.equal(await scalar("select schedule from cron.job where jobname='molosso-match'"),'* * * * *');
+ assert.equal((await cadence(0)).score_seconds,300);
+ await q(jobs[1].command);
+ assert.equal(await scalar("select count(*)::int from net.requests where url like '%sync-media'"),1);
+ await q('rollback');
+ console.log('Independent adaptive polls, slowdown and overlap protection OK');
  await session(a,user);
+ await denied("select private.match_tick()");
+ await denied("select * from private.kickoff_pending");
+ await q("reset role;begin");
+ await q("update public.push_tokens set topics='{}'");
+ await q("update public.push_tokens set topics='{start}',enabled=true where owner_id=$1",[user]);
+ await q("set role service_role");
+ const fixtureTime=async (clock,seq,home='Nocerina')=>q("select sync_sport($1,'[]')",[JSON.stringify([{
+   id:'test-change',home,away:'Francavilla',competition:'Test',status:'scheduled',
+   kickoff:'2099-12-20T'+clock+':00+01:00',observed_at:new Date(Date.now()+seq*10000).toISOString()
+ }])]);
+ await fixtureTime('14:30',1);
+ await fixtureTime('15:00',2);
+ await fixtureTime('14:30',3);
+ await fixtureTime('14:30',4);
+ const notices=async()=>(await q("select * from claim_alerts_v2()")).rows;
+ assert.deepEqual(await notices(),[]);
+ await fixtureTime('15:00',5);
+ await fixtureTime('14:30',4);
+ assert.deepEqual(await notices(),[]);
+ await fixtureTime('15:00',6);
+ await fixtureTime('15:00',7);
+ const sent=await notices();
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].kind,'schedule');
+ assert.match(sent[0].detail,/15:00 anziché alle 14:30/);
+ assert.equal(sent[0].match_id,'test-change');
+ await fixtureTime('15:00',8);
+ assert.deepEqual(await notices(),[]);
+ await fixtureTime('16:00',9);
+ await fixtureTime('16:00',10);
+ await q("update public.push_tokens set topics='{}'");
+ assert.deepEqual(await notices(),[]);
+ await q("rollback");
+ await session(a,user);
+ console.log('Schedule confirmation, reversal, changed time, duplicate and opt-out OK');
  await denied("select * from claim_alerts()");
+ await denied("select * from claim_alerts_v2()");
+ await denied("select * from private.bar_push_context");
  await denied("select * from private.alert_queue");
  await assert.rejects(q("select notification_topics('{bogus}')"),{code:'23514'});
  assert.deepEqual(await scalar("select notification_topics('{chat,red,yellow,start,end}')"),['chat','red','yellow','start','end']);
@@ -257,23 +364,28 @@ try{
  await q("update public.matches set commentary=$1::jsonb where id='alerts-test'",[incident]);
  await q("update public.matches set commentary=commentary||jsonb_build_object('checked',now()) where id='alerts-test'");
  await q("update public.matches set status='finished' where id='alerts-test'");
- const events=(await q("select * from claim_alerts()")).rows;
+ const events=(await q("select * from claim_alerts_v2()")).rows;
  assert.deepEqual(events.map(x=>x.kind).sort(),['end','red','start','yellow']);
  assert.equal(events.find(x=>x.kind==='red').detail,'32′ · Test · Ospiti');
  assert.equal((await q("select * from claim_alerts()")).rowCount,0);
  await q("select finish_alerts($1)",[JSON.stringify(events.map(e=>({id:e.id,result:'accepted'})))]);
  await q("reset role; update private.chat_members set last_sent=null");
- await session(a,user);await q(post);
+ await session(a,user);const ownForReply=(await q(post)).rows[0].id;
  await q("set role service_role");
  assert.equal((await q("select * from claim_alerts()")).rowCount,0);
  await session(a,reporters[0]);
- await q(post);
+ await q("select set_config('app.reply_id',$1,false)",[ownForReply]);
+ await assert.rejects(q(post),{code:'23505'});
+ await q(post.replace('Sud1910','Secondo'));
+ await q("reset app.reply_id");
  await q("set role service_role");
- const chat=(await q("select * from claim_alerts()")).rows;
- assert.equal(chat.length,1);assert.equal(chat[0].nickname,'Sud1910');assert.equal(chat[0].detail,'Forza Molossi!');
+ const chat=(await q("select * from claim_alerts_v2()")).rows;
+ assert.equal(chat[0].bar_style,'reply_to_me');
+ assert.equal(chat.length,1);assert.equal(chat[0].nickname,'Secondo');assert.equal(chat[0].detail,'Forza Molossi!');
  await q("reset role; update private.chat_members set last_sent=null");
  await session(a,reporters[0]);
  const flagId=(await q(post)).rows[0].id;
+ assert.equal(await scalar("select nickname from chat_messages where id='"+flagId+"'"),'Secondo');
  await q("reset role");await q("insert into public.chat_hidden values($1)",[flagId]);
  await q("set role service_role");
  assert.equal((await q("select * from claim_alerts()")).rowCount,0);
@@ -412,6 +524,17 @@ try{
  await assert.rejects(social(b,'admin'),{code:'42501'});
  await social(a,'pin',{id:target,seconds:3600});
  assert.equal((await social(a,'board')).pin.id,target);
+ await social(a,'unpin',{id:target});
+ assert.equal((await social(b,'board')).pin,null);
+ await social(a,'pin',{id:target,seconds:86400,official:true,value:''});
+ assert.equal((await social(b,'board')).pin.official,true);
+ await social(a,'slow',{enabled:true});
+ assert.equal((await social(b,'board')).slow,true);
+ await social(a,'slow',{enabled:false});
+ const [one,two]=[target,response.id];
+ const authors=(await q('select author_id from public.chat_messages where id in ($1,$2)',[one,two])).rows;
+ assert.equal(new Set(authors.map(m=>m.author_id)).size,2);
+ for(const m of authors)assert.equal((await social(a,'card',{target:m.author_id})).id,m.author_id);
  await social(a,'poll',{question:'Chi vince?',choices:['Casa','Ospiti'],seconds:3600});
  const survey=(await social(a,'board')).poll.id;
  await social(b,'vote',{id:survey,choice:0});
@@ -618,4 +741,24 @@ try{
   console.log('Curva: cooldown, decay, concurrency, live-only and privacy OK');
  }
  console.log('Cron SQL OK (mock Vault, cron and net)');
+ await session(a,reporters[1]);await session(b,reporters[2]);
+ const status=async(db,v)=>(await db.query('select public.nickname_status($1) as value',[v])).rows[0].value;
+ for(const n of ['iniefiffh','jdjdije','jckccj','iniefiffh jdjdije jckccj','qwerty','aaaaaa','zzzzzz1910']){
+   assert.equal(await status(a,n),'nickname_random',n);
+   await assert.rejects(fan(a,'save',{nickname:n,badge:'Tribuna'}),/nickname_random/);
+ }
+ for(const n of ['1910','---','🔥🔥'])assert.equal(await status(a,n),'nickname_invalid',n);
+ for(const n of ['Èrika','Ciro','D’Angelo','Cuore RossoNero','Gigi','CR7','MCMX','小明'])assert.equal(await status(a,n),'available',n);
+ assert.equal(await status(a,'Sùd_19.10'),'nickname_taken');
+ const names=['Nocerà 1910','NOCERA_1910'];
+ const claim=(db,nickname)=>fan(db,'save',{nickname,badge:'Distinti'});
+ const race=await Promise.allSettled([claim(a,names[0]),claim(b,names[1])]);
+ assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
+ assert.equal(race.find(r=>r.status==='rejected').reason.code,'23505');
+ const [winner,loser]=race[0].status==='fulfilled'?[a,b]:[b,a];
+ assert.equal(await status(winner,'Nocera.1910'),'available');
+ assert.equal(await status(loser,'Nocera.1910'),'nickname_taken');
+ await claim(winner,'Nocera-1910');
+ assert.equal(await status(loser,'Ｎｏｃｅｒａ1910'),'nickname_taken');
+ console.log('Nickname collision upgrade, availability, validation, legacy chat and race OK');
 }finally{await Promise.allSettled([a.end(),b.end()]);await db.stop()}

@@ -20,12 +20,32 @@ export function blocked(value:string) {
     clean.split(/\s+/).some(w=>forbidden.has(w.replace(/[^a-z]/g,'')));
 }
 
+export function nicknameError(value:string){
+  const name=cleanText(value);
+  if(!/^[\p{L}\p{N}][\p{L}\p{N} _.'’\-]{1,23}$/u.test(name)||!/\p{L}/u.test(name))
+    return 'Usa da 2 a 24 caratteri con almeno una lettera.';
+  if(blocked(name))return 'Scegli un nickname senza parole vietate.';
+  const words=name.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f _.'’\-]/g,'').split(/[^a-z]+/);
+  const random=words.some(w=>/([a-z])\1{4,}|^([a-z]{2})\2{2,}$/.test(w)
+    || /^(qwerty|asdfgh|zxcvbn|qwertyuiop|asdfghjkl)$/.test(w)
+    || (w.length>=6&&(!/[aeiouy]/.test(w)||/^([bcdfghjklmnpqrstvwxz]{2})\1/.test(w)||/([bcdfghjklmnpqrstvwxz])\1[hjkqwxz]$/.test(w))));
+  return random?'Prova un soprannome più leggibile o scegli uno dei suggerimenti.':'';
+}
+
+export function nicknameFailure(reason:string){
+  if(reason.includes('nickname_taken')||reason.includes('fan_nickname_unique'))return 'Nickname già in uso. Scegline un altro.';
+  if(reason.includes('nickname_random'))return 'Prova un soprannome più leggibile.';
+  if(reason.includes('nickname_invalid'))return 'Nickname non valido. Scegline un altro.';
+  if(reason.includes('nickname_required'))return 'Scegli un nuovo nickname per scrivere nel Bar.';
+  return '';
+}
+
 export function asProfile(data:unknown):Profile|null {
   if(!data || typeof data!=='object' || !('nickname' in data) || !('badge' in data)) return null;
   if(typeof data.nickname!=='string') return null;
   const nickname = cleanText(data.nickname);
   const badge=sectors.find(s=>s===data.badge);
-  return badge && /^[\p{L}\p{N}][\p{L}\p{N} _.'’\-]{1,23}$/u.test(nickname) && !blocked(nickname)
+  return badge && !nicknameError(nickname)
     ? {nickname,badge} : null;
 }
 

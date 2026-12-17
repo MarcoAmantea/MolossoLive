@@ -9,7 +9,7 @@ import {a} from '@/components/arena/Common';
 
 export default function Campionato(){
   const {vista}=useLocalSearchParams<{vista?:string}>();
-  const {data,fallbackKeys}=useClub();
+  const {data,calendarLoading,calendarNote,fallbackKeys}=useClub();
   const [table,show]=useState(vista==='classifica');
   const [past,results]=useState(false);
   const played=finishedGames(data.matches);
@@ -23,7 +23,7 @@ export default function Campionato(){
         <Text style={s.label}>{label}</Text>
       </Pressable>)}</View>
     {table?<>{teams.length?<League teams={teams}/>:<Text style={s.meta}>Classifica in aggiornamento</Text>}
-      <Text style={s.meta}>Fonte · NocerinaLive.it</Text></>:<>
+      <Text style={s.meta}>Fonte · NocerinaLive.it</Text></>:calendarLoading?<Text style={s.meta}>Aggiorno il calendario…</Text>:<>
       <View style={s.row}>{['Prossime gare','Risultati'].map((name,i)=>
         <Pressable key={name} accessibilityRole="button" accessibilityState={{selected:history===!!i}} disabled={!i&&!next.length}
           style={{padding:10}} onPress={()=>results(!!i)}><Text style={[s.label,history===!!i&&s.gold]}>{name}</Text></Pressable>)}</View>
@@ -38,6 +38,6 @@ export default function Campionato(){
       </View>)}
       {history&&!played.length&&<Text style={s.meta}>Nessun risultato disponibile.</Text>}
     </>}
-    {fallbackKeys.includes(table?'teams':'matches')&&<Text style={s.meta}>{cached}</Text>}
+    {!calendarLoading&&fallbackKeys.includes(table?'teams':'matches')&&<Text style={s.meta}>{table?cached:calendarNote}</Text>}
   </TabPage>
 }

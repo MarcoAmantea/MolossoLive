@@ -22,7 +22,12 @@ export async function bar<T=unknown>(op:string,args:object={}):Promise<T>{
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),16000);
  try{
   const {data,error}=await client().rpc('bar_social',{op,args}).abortSignal(controller.signal);
-  if(error||!data)throw Error(errors[error?.message??'']??'Operazione non confermata. Riprova.');
+  if(error||!data){
+    if(error?.code==='42501')throw Error('Accesso non autorizzato. Verifica l’account collegato.');
+    if(error?.code==='P0002'&&op==='pin')throw Error('Il messaggio non è più disponibile.');
+    if(!error?.code)throw Error('Connessione al Bar interrotta. Controlla se la modifica è visibile prima di riprovare.');
+    throw Error(errors[error.message]??('Operazione non confermata ('+error.code+'). Riprova.'));
+  }
   return data as T;
  }finally{clearTimeout(timer)}
 }
@@ -58,4 +63,4 @@ export function dilemma(day:string){
  return questions[Math.floor(Date.parse(day)/86400000)%questions.length]??questions[0]!;
 }
 export const stickers=['JA’ MOLOSSO!','FORZA NOCERINA!','ARBITROOO!','NUN È POSSIBILE','TI AMO NOCERINA','MA CHE STAMM FACENN?','TUTTI IN CURVA','TE L’AVEVO DETTO','SI GODE!','FINO ALLA FINE'];
-export type Panel='home'|'card'|'edit'|'sticker'|'voice'|'gift'|'pin'|'poll'|'create'|'announce'|'moderate'|'admin'|'paper'|'weekly'|'pinned'|'listen'|'songs'|'reports'|'bans';
+export type Panel='home'|'card'|'edit'|'sticker'|'voice'|'gift'|'pin'|'poll'|'create'|'announce'|'moderate'|'admin'|'paper'|'weekly'|'pinned'|'listen'|'songs'|'reports'|'bans'|'mystery';

@@ -152,8 +152,8 @@ Deno.test("Both teams get distinct high-priority alerts with a visible score and
     }));
   });
   assert.equal(sent.length, 2);
-  assert.match(String(sent[0].title), /Gol della Nocerina/);
-  assert.match(String(sent[1].title), /Mannaggia! Gol avversario/);
+  assert.match(String(sent[0].title), /GOOOL! L’abbiamo ripresa/);
+  assert.match(String(sent[1].title), /Mannaggia, ci hanno ripresi/);
   for (const [i, message] of sent.entries()) {
     assert.equal(message.body, score);
     assert.equal(message.priority, "high");
@@ -221,7 +221,7 @@ Deno.test("Simultaneous handlers, single Expo POST with one atomic claim", async
       assert.equal(payload.p_matches[0].status, "live");
       return new Response(null);
     }
-    if (url.endsWith("claim_alerts")) return Response.json([]);
+    if (url.endsWith("claim_alerts_v2")) return Response.json([]);
     if (url.endsWith("claim_push")) {
       if (claimed) return Response.json([]);
       claimed = true;
@@ -458,7 +458,7 @@ Deno.test("Chat dispatch skips sports, carries nickname and message, authenticat
   const calls:string[]=[];
   const handle=endpoint("sport",env,(url,init)=>{
     calls.push(url.split("/").pop()!);
-    if(url.endsWith("claim_alerts"))return Promise.resolve(Response.json([{id:"a",token:"test",kind:"chat",nickname:"Marco",detail:"Forza!",message_id:"m"}]));
+    if(url.endsWith("claim_alerts_v2"))return Promise.resolve(Response.json([{id:"a",token:"test",kind:"chat",nickname:"Marco",detail:"Forza!",message_id:"m"}]));
     if(url.endsWith("push/send")){
       const [payload]=JSON.parse(String(init?.body));
       assert.equal(payload.channelId,"bar");assert.match(payload.title,/Marco/);
@@ -469,7 +469,7 @@ Deno.test("Chat dispatch skips sports, carries nickname and message, authenticat
   });
   assert.equal((await handle(new Request(req.url,{method:"POST",headers:{"x-molosso-job":"alerts"}}))).status,401);
   assert.equal((await handle(req)).status,200);
-  assert.deepEqual(calls,["claim_alerts","send","finish_alerts"]);
+  assert.deepEqual(calls,["claim_alerts_v2","send","finish_alerts"]);
 });
 Deno.test("Match event alerts target the right match and Android channel",async()=>{
   let payload:{title:string;channelId:string;data:{matchId:string}}[]=[];
@@ -521,7 +521,8 @@ Deno.test("Delayed recap only uses this fixture, never goals from another game",
   assert.deepEqual(readCommentary(game,[post],checked)?.events.map(e=>e.player),["Edera","Vitelli"]);
   assert.equal(readCommentary({...game,id:"d-2026-15"},[post],checked),null);
   assert.ok(dueForReport(game,"2026-12-15T10:00:00Z"));
-  assert.ok(!dueForReport(game,"2026-12-15T10:02:00Z"));
+  assert.ok(dueForReport(game,"2026-12-15T10:04:59Z"));
+  assert.ok(!dueForReport(game,"2026-12-15T10:05:00Z"));
   assert.ok(!dueForReport(game,"2026-12-16T14:00:00Z"));
 });
 Deno.test("Partial news outage keeps confirmed facts and accepts a fresh red card",async()=>{
@@ -695,7 +696,7 @@ Deno.test("Owner dispatch requires Vault, respects alert kinds and avoids sports
  const handle=endpoint("sport",env,async(url,init)=>{
    if(url.includes("/rest/v1/matches?"))return Response.json([]);
    if(url.endsWith("claim_push"))return Response.json([]);
-   if(url.endsWith("claim_alerts")){
+   if(url.endsWith("claim_alerts_v2")){
      if(claimed)return Response.json([]);
      claimed=true;
      return Response.json([{id:"x",token:"fixture",kind:"bulletin",detail:"Cambio di orario",match_id:"d-2026-17"}]);
@@ -733,4 +734,79 @@ Deno.test("A score confirmation preserves the owner's scorer until the feed supp
   });
   assert.equal((await handle(request())).status,200);
   assert.deepEqual(reports,[[goal]]);
+});
+Deno.test("Push tone follows the scoreboard, even away, and chat style comes from the queue", async () => {
+  const games = [
+    {goal:1,score:"Trasferta 0–1 Nocerina · 45+1′ Rossi"},
+    {goal:1,score:"Nocerina 1–2 Rivali"},
+    {goal:-1,score:"Rivali 1–2 Nocerina"},
+  ].map(item=>({...push,...item}));
+  const styles=["reply_to_me","voice","gift_to_me","sticker","text","announcement"];
+  const chat=styles.map(bar_style=>({id:"a",token:"test",kind:"chat" as const,nickname:"Peppe",
+    detail:"Forza!",message_id:"m",match_id:null,bar_style}));
+  let sent:{title:string;body:string;data:unknown}[]=[];
+  await sendBatch([...games,...chat],(_url,init)=>{
+    sent=JSON.parse(String(init?.body));return Promise.resolve(Response.json({data:[]}));
+  });
+  assert.match(sent[0].title,/avanti/);
+  assert.equal(sent[0].body,games[0].score);
+  assert.match(sent[1].title,/Accorciamo/);
+  assert.match(sent[2].title,/Teniamo duro/);
+  assert.match(sent[3].title,/Peppe ti ha risposto/);
+  assert.equal(new Set(sent.slice(3).map(r=>r.title)).size,styles.length);
+  for(const payload of sent.slice(3)){
+    assert.equal(payload.body,"Forza!");
+    assert.deepEqual(payload.data,{kind:"chat",messageId:"m"});
+  }
+});
+
+Deno.test("Match jobs isolate the fast score path, radio, standings and rate limits",async()=>{
+ const data=JSON.parse(league);
+ const m=data.rounds[0].matches[0];
+ m.kickoffAt=new Date().toISOString();
+ const hit:string[]=[];
+ let pause=false;
+ const run=endpoint("sport",env,async(url,init)=>{
+   hit.push(url);
+   if(url===sources.camp)return pause?new Response(null,{status:429,headers:{"retry-after":"170"}}):Response.json(data);
+   if(url===sources.ranking)return new Response(table);
+   if(url.includes("/rest/v1/matches?"))return Response.json([{...calendar(JSON.stringify(data))[0],commentary:null}]);
+   if(url.includes("/wp-json/wp/v2/posts?"))return Response.json([]);
+   if(url.endsWith("claim_push")||url.endsWith("claim_alerts_v2"))return Response.json([]);
+   if(url===sources.live)return Response.json({live:false});
+   if(url.includes("youtube.com"))return new Response(null,{status:404});
+   if(url.includes("/rest/v1/rpc/"))return new Response(null);
+   throw Error("unexpected request "+url);
+ });
+ async function tick(mode:string){
+   hit.length=0;
+   return run(new Request("https://stub.invalid",{method:"POST",headers:{"x-molosso-job":mode,"x-cron-secret":secret}}));
+ }
+ assert.equal((await tick("score")).status,200);
+ assert.equal(hit.filter(x=>x.startsWith("https://www.")).join(","),sources.camp);
+ assert(hit.some(x=>x.endsWith("sync_sport")));
+ assert.equal((await tick("score-report")).status,200);
+ assert.equal(hit.filter(x=>x.includes("/wp-json/wp/v2/posts?")).length,2);
+ assert.equal((await tick("table")).status,200);
+ assert(hit.includes(sources.ranking)&&!hit.includes(sources.camp));
+ assert.equal((await tick("radio")).status,200);
+ assert(!hit.includes(sources.camp)&&hit.includes(sources.live));
+ pause=true;
+ const failed=await tick("score");
+ assert.equal(failed.status,502);
+ assert.equal((await failed.json()).retryAfter,170);
+ assert.equal(hit.filter(x=>x===sources.camp).length,1);
+ assert(!hit.includes(sources.results));
+});
+Deno.test("Schedule changes use the match channel and deep link",async()=>{
+ const rows:any[]=[{id:"s",kind:"schedule",match_id:"d-2026-17",token:"test",detail:"Nocerina – Francavilla alle 15:00"}];
+ let payload:any;
+ await sendBatch(rows,async(_url,init)=>{
+   payload=JSON.parse(String(init?.body))[0];
+   return Response.json({data:[{status:"ok",id:"fixture"}]});
+ });
+ assert.equal(payload.title,"🔴⚫ Cambio di programma, Molossi!");
+ assert.equal(payload.body,rows[0].detail);
+ assert.equal(payload.channelId,"partita");
+ assert.equal(payload.data.matchId,"d-2026-17");
 });

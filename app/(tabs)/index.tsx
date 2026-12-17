@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDays, Trophy, ChevronRight, Star, Newspaper } from 'lucide-react-native';
 import {CurvaHeat} from '@/components/live/CurvaHeat';
-import { cached, s, useClub } from '@/components/Stadium';
+import { s, useClub } from '@/components/Stadium';
 import { barGap, barHeight } from '@/components/TabPage';
 import { LiveHeader, Matchday } from '@/components/live/Matchday';
 import { RadioCard, RadioDock } from '@/components/live/Radio';
@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 
 export default function Live() {
   const { bottom } = useSafeAreaInsets();
-  const {data,local,previousMatches,fallbackKeys,error,update} = useClub();
+  const {data,local,calendarLoading,calendarNote,fallbackKeys,error,update} = useClub();
   const [now,setNow] = useState(Date.now);
   const [listening,listen] = useState<Station|null>(null);
   const [report,setReport]=useState(true);
@@ -33,7 +33,7 @@ export default function Live() {
     try { await update(); } finally {setRefreshing(false);setNow(Date.now())}
   },[update]);
   const kickoff = useCallback(()=>{setNow(Date.now());void update()},[update]);
-  const game = featuredMatch(data.matches, now);
+  const game = calendarLoading?undefined:featuredMatch(data.matches, now);
   useEffect(()=>setReport(true),[game?.id,game?.status]);
   const rank = useMemo(()=>leagueTable(data.teams).find(t=>isClub(t.team)),[data.teams]);
   const streams = fallbackKeys.includes('matches') ? [] : radioStations(fallbackKeys.includes('articles')?[]:data.articles,now,game);
@@ -48,8 +48,15 @@ export default function Live() {
     <SafeAreaView style={s.flex} edges={['top','left','right']}>
       <ScrollView style={s.flex} contentContainerStyle={[l.page,{paddingBottom:playing?18:clearance+26}]}
         refreshControl={supabase?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="white"/>:undefined}>
-        <LiveHeader live={game?.status==='live'} />
-        {game ? <Matchday key={game.id} game={game} now={now} onZero={kickoff}
+        <LiveHeader live={!local&&game?.status==='live'} />
+        {local&&!calendarLoading&&<Pressable disabled={!supabase||refreshing} onPress={refresh}
+          accessibilityRole={supabase?'button':'text'} accessibilityHint={supabase?'Riprova a sincronizzare il calendario':undefined}>
+          <Text style={l.note} accessibilityLiveRegion="polite">{calendarNote}</Text>
+        </Pressable>}
+        {calendarLoading?<View style={[s.card,{minHeight:208,justifyContent:'center',alignItems:'center',gap:12}]}>
+          <ActivityIndicator size="large" color="#FFCC74"/>
+          <Text style={s.label} accessibilityLiveRegion="polite">Aggiorno il calendario…</Text>
+        </View>:game ? <Matchday key={game.id} game={game} now={now} onZero={kickoff}
           expanded={report} onToggle={()=>setReport(!report)}/> :
           <Text style={s.body}>In attesa del prossimo incontro.</Text>}
         {game?.status==='finished'&&<View style={s.row}>
@@ -79,7 +86,6 @@ export default function Live() {
           </Pressable>}
           {report&&<Commentary key={game.id} game={game}/>}
         </>}
-        {local&&<Text style={l.note}>{previousMatches?'Connessione assente · Ultimo risultato disponibile':cached}</Text>}
         {!!error&&<Pressable onPress={refresh} accessibilityRole="button"><Text style={s.gold}>{error}</Text></Pressable>}
       </ScrollView>
       {playing && <View style={{paddingBottom:clearance+8}}>

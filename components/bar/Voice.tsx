@@ -9,9 +9,20 @@ import {bar} from '@/lib/barSocial';
 
 const dispose=(uri?:string|null)=>{if(uri?.startsWith('file:'))void FS.deleteAsync(uri,{idempotent:true}).catch(()=>{})};
 const bars=[9,14,7,19,24,17,11,15,20,12,8,16,24,30,18,14,9,13,16,10,26,21,28,12,16,8,20,23,11,8,15,7];
-export function Listen({uri,voice=false}:{uri:string;voice?:boolean}){
+export function Listen({uri,voice=false,auto=false}:{uri:string;voice?:boolean;auto?:boolean}){
  const ref=useRef<Audio.Sound|null>(null),[playing,show]=useState(false),[fraction,seek]=useState(0),[error,tell]=useState(false);
- const loading=useRef(false);
+ const loading=useRef(false),[rate,speed]=useState(1);
+ useEffect(()=>{
+   if(!auto)return;
+   const t=setTimeout(()=>void play(),20);
+   return ()=>clearTimeout(t);
+ },[uri,auto]);
+ async function faster(){
+   if(loading.current)return;
+   const next=rate===2?1:rate+.5;
+   try{await ref.current?.setRateAsync(next,true);speed(next)}
+   catch{tell(true)}
+ }
  useEffect(()=>()=>{const sound=ref.current;ref.current=null;void sound?.unloadAsync().catch(()=>{})},[uri]);
  async function play(){
   if(loading.current)return;
@@ -24,7 +35,7 @@ export function Listen({uri,voice=false}:{uri:string;voice?:boolean}){
       show(v.isPlaying);seek(v.didJustFinish?0:v.positionMillis/(v.durationMillis||1));
     });
     try{
-      const state=await sound.loadAsync({uri},{progressUpdateIntervalMillis:120});
+      const state=await sound.loadAsync({uri},{progressUpdateIntervalMillis:120,rate,shouldCorrectPitch:true});
       if(voice&&state.isLoaded&&(state.durationMillis??0)>21000){
         await sound.unloadAsync();throw Error('duration');
       }
@@ -32,15 +43,18 @@ export function Listen({uri,voice=false}:{uri:string;voice?:boolean}){
     if(sound!==ref.current){await sound.unloadAsync();return}
    }
    if(playing)await ref.current.pauseAsync();
-   else if(!fraction)await ref.current.replayAsync();else await ref.current.playAsync();
+   else if(!fraction)await ref.current.replayAsync({rate,shouldCorrectPitch:true});else await ref.current.playAsync();
   }catch{tell(true)}finally{loading.current=false}
  }
- return <><Pressable accessibilityRole="button" accessibilityLabel={playing?'Pausa':'Ascolta'} onPress={play} style={[s.row,a.chip,{height:64}]}>
+ return <><View style={[s.row,{gap:6}]}><Pressable accessibilityRole="button" accessibilityLabel={playing?'Pausa':'Ascolta'} onPress={play} style={[s.row,a.chip,s.flex,{height:50,paddingHorizontal:7}]}>
   {playing?<Pause color="white"/>:<Play color="white"/>}
   <View style={[s.flex,{flexDirection:'row',alignItems:'center',gap:2}]}>{bars.map((height,i)=>
     <View key={i} style={{flex:1,borderRadius:4,height,backgroundColor:i<bars.length*fraction?'#FFCF87':'#95838A'}}/>
   )}</View>
- </Pressable>{error&&<Text style={a.gold}>Audio non disponibile.</Text>}</>
+ </Pressable>
+ {voice&&<Pressable accessibilityRole="button" accessibilityLabel={'Velocità '+rate+'x'} onPress={()=>void faster()} style={{height:44,minWidth:42,alignItems:'center',justifyContent:'center'}}>
+   <Text style={a.gold}>{rate}×</Text>
+ </Pressable>}</View>{error&&<Text style={a.gold}>Audio non disponibile.</Text>}</>
 }
 export function Voice({id,send,busy}:{id?:string;send:(value:string,seconds:number)=>Promise<void>;busy:boolean}){
  const started=useRef(0);
@@ -94,7 +108,7 @@ export function Voice({id,send,busy}:{id?:string;send:(value:string,seconds:numb
    await send(content,seconds);
   }catch{tell('Registrazione non disponibile.')}
  }
- if(id)return uri?<Listen uri={uri} voice/>:<Text style={a.sub}>{msg||'Apro il vocale…'}</Text>;
+ if(id)return uri?<Listen uri={uri} voice auto/>:<Text style={a.sub}>{msg||'Apro il vocale…'}</Text>;
  if(Platform.OS==='web')return <Text style={a.sub}>Registra dall’app Android. Qui puoi ascoltare i vocali.</Text>;
  return <>
   <Text style={a.sub}>Fino a 20 secondi · 5 vocali in 24 ore. Solo dopo l’invio il Bar potrà ascoltarti per 48 ore. Evita dati privati e voci di altre persone.</Text>

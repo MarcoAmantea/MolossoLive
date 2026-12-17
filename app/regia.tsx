@@ -519,7 +519,7 @@ export default function Regia() {
   const { info } = useFan(), role = useBarRole(info?.player);
   const scroll = useRef<ScrollView>(null);
   return (
-    <TabPage title='Regia Live' compact back scrollRef={scroll}>
+    <TabPage title='Regia Live' compact back scrollRef={scroll} keyboardAware>
       {role?.can_manage
         ? <Console toTop={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
         : <Text style={a.sub}>Area riservata al proprietario verificato di MolossoLive.</Text>}

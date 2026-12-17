@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { bounded, readCalendar, validCalendar } from '@/lib/calendarCache';
 import { TeamBadge } from './TeamBadge';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
@@ -41,8 +43,9 @@ export function Score({game}:{game:Match}) {
 
 type ClubData = { date: string; matches: Match[]; teams: Team[]; articles: Article[]; players: Player[] };
 const fallback: ClubData={ ...offline, articles: [], matches:offline.matches as Match[] };
+const cacheKey='molossolive.calendar.v1.'+(process.env.EXPO_PUBLIC_SUPABASE_URL||'demo');
 const ClubContext = createContext<{
-  data: ClubData; local: boolean; previousMatches:boolean; error: string; update: () => Promise<void>; fallbackKeys: string[];
+  data: ClubData; local: boolean; calendarLoading:boolean; calendarNote:string; error: string; update: () => Promise<void>; fallbackKeys: string[];
 } | null>(null);
 
 export function useClub() {
@@ -55,42 +58,63 @@ export function ClubProvider({ children }: PropsWithChildren) {
  const [data,setData]=useState(fallback);
  const [fallbackKeys,setFallbackKeys]=useState(['matches','teams','articles','players']);
  const [error,setError]=useState('');
- const lastMatches=useRef<Match[]>(fallback.matches);
+ const [calendarLoading,waitForCalendar]=useState(!!supabase);
+ const [calendarNote,note]=useState(cached);
+ const saved=useRef('');
+ const ready=useRef(false);
  const loading = useRef(false);
  const queued = useRef(false);
  const update=useCallback(async()=>{
-    if(!supabase)return;
+    if(!supabase||!ready.current)return;
     if(loading.current){queued.current=true;return}
     loading.current=true;
+    const read=async<T,>(get:()=>Promise<T[]>,empty=false)=>{
+      try{const rows=await bounded(get());if(rows.length||empty)return rows}catch{}
+    };
     try{
-      const missing: string[] = [];
-      const read = async <T,>(key: string, query: () => Promise<T[]>, cache: T[]) => {
-        try {
-          const result = await query();
-          if (result.length || key==='articles') return result;
-        } catch { /* each section can independently fall back */ }
-        missing.push(key);
-        return cache;
-      };
-      const [matches,teams,roster,articles]=await Promise.all([
-        read('matches',fixtures,lastMatches.current),
-        read('teams',async()=>leagueTable(await standings()),fallback.teams),
-        read('players',players,fallback.players),
-        read('articles',liveStreams,fallback.articles),
-      ]);
-      if(!missing.includes('matches'))lastMatches.current=matches;
-      setData({date:new Date().toISOString(),matches,teams,players:roster,articles});
+      const extras=Promise.all([read(async()=>leagueTable(await standings())),read(players),read(liveStreams,true)]);
+      const matches=await read(fixtures);
+      if(validCalendar(matches)){
+        const savedAt=new Date().toISOString();
+        setData(old=>({...old,date:savedAt,matches}));
+        setFallbackKeys(old=>old.filter(k=>k!=='matches'));
+        note('Calendario salvato il '+date(savedAt)+' · ora italiana');
+        const json=JSON.stringify(matches);
+        if(saved.current!==json){
+          saved.current=json;
+          void AsyncStorage.setItem(cacheKey,JSON.stringify({savedAt,matches})).catch(()=>{
+            if(saved.current===json)saved.current='';
+          });
+        }
+      }else{
+        setFallbackKeys(old=>old.includes('matches')?old:[...old,'matches']);
+      }
+      waitForCalendar(false);
+      const [teams,roster,articles]=await extras;
+      const missing=[...(!validCalendar(matches)?['matches']:[]),...(!teams?['teams']:[]),
+        ...(!roster?['players']:[]),...(!articles?['articles']:[])];
+      setData(old=>({...old,teams:teams??old.teams,players:roster??old.players,articles:articles??[]}));
       setFallbackKeys(missing);
-      setError(missing.length ? 'Alcuni dati sono offline. Tocca per riprovare.' : '');
-    }catch{ setError('Aggiornamento non riuscito. Tocca per riprovare.'); }
-    finally {
+      setError(missing.length?'Alcuni dati sono offline. Tocca per riprovare.':'');
+    }finally{
+      waitForCalendar(false);
       loading.current=false;
       if(queued.current){queued.current=false;void update()}
     }
  },[]);
  useEffect(()=>{
    if (!supabase) return;
-   void update();
+   let active=true;
+   // Load disk before enabling refresh, so a slow local read can never undo a network update.
+   void bounded(AsyncStorage.getItem(cacheKey),1200).then(raw=>{
+     if(!active)return;
+     const snapshot=readCalendar(raw,offline.date);
+     if(!snapshot)return;
+     setData(old=>({...old,date:snapshot.savedAt,matches:snapshot.matches}));
+     note('Calendario salvato il '+date(snapshot.savedAt)+' · ora italiana');
+     saved.current=JSON.stringify(snapshot.matches);
+     waitForCalendar(false);
+   }).catch(()=>{}).finally(()=>{if(active){ready.current=true;void update()}});
    const db=supabase;
    let debounce: ReturnType<typeof setTimeout>;
    function changed(){
@@ -105,7 +129,7 @@ export function ClubProvider({ children }: PropsWithChildren) {
      .subscribe(status=>{if(status==='SUBSCRIBED')changed()});
    const timer=setInterval(()=>{if(AppState.currentState==='active')void update()},60000);
    const sub=AppState.addEventListener('change',v=>{if(v==='active')void update()});
-   return ()=>{clearInterval(timer);clearTimeout(debounce);sub.remove();void db.removeChannel(channel)};
+   return ()=>{active=false;clearInterval(timer);clearTimeout(debounce);sub.remove();void db.removeChannel(channel)};
  },[update]);
- return <ClubContext.Provider value={{data,local:fallbackKeys.includes('matches'),previousMatches:data.matches!==fallback.matches,error,update,fallbackKeys}}>{children}</ClubContext.Provider>;
+ return <ClubContext.Provider value={{data,local:fallbackKeys.includes('matches'),calendarLoading,calendarNote,error,update,fallbackKeys}}>{children}</ClubContext.Provider>;
 }

@@ -1,4 +1,5 @@
 import {router} from 'expo-router';
+import {FormScroll} from './KeyboardFrame';
 import {Pressable} from 'react-native';
 import {ChevronLeft} from 'lucide-react-native';
 import type { PropsWithChildren, Ref } from 'react';
@@ -10,12 +11,13 @@ import { colors, gradients, spacing, typography } from '@/constants/theme';
 export const barHeight = 72;
 export const barGap = 10;
 
-export function TabPage({ title, children, back, compact=false, titleSize, scrollRef }: PropsWithChildren<{title:string;back?:boolean;compact?:boolean;titleSize?:number;scrollRef?:Ref<ScrollView>}>) {
+export function TabPage({ title, children, back, compact=false, titleSize, scrollRef, keyboardAware }: PropsWithChildren<{title:string;back?:boolean;compact?:boolean;titleSize?:number;scrollRef?:Ref<ScrollView>;keyboardAware?:boolean}>) {
   const { bottom } = useSafeAreaInsets();
+  const Content = keyboardAware ? FormScroll : ScrollView;
   return (
     <LinearGradient colors={gradients.stadium} locations={[0, 0.36, 0.72]} style={styles.page}>
       <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[styles.content,compact&&{gap:12,paddingTop:10}, {
+        <Content ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[styles.content,compact&&{gap:12,paddingTop:10}, {
           paddingBottom: bottom + barHeight + barGap + spacing.xl,
         }]} showsVerticalScrollIndicator={false}>
           <View style={styles.heading}>
@@ -31,7 +33,7 @@ export function TabPage({ title, children, back, compact=false, titleSize, scrol
               style={[styles.crest,compact&&{width:44,height:47}]} accessibilityLabel="MolossoLive" />
           </View>
           {children}
-        </ScrollView>
+        </Content>
       </SafeAreaView>
     </LinearGradient>
   );

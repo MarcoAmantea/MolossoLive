@@ -17,7 +17,7 @@ const tabs = [
 export default function Curva() {
   const [section,setSection] = useState(0);
   const [crest,setCrest] = useState(false);
-  return <TabPage title="Curva" compact>
+  return <TabPage title="Curva" compact keyboardAware>
     <View style={c.selector}>
       {tabs.map(({label,Icon},i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:section===i}}
         key={label} accessibilityLabel={label} onPress={()=>setSection(i)} style={[c.pill,section===i && c.active]}>

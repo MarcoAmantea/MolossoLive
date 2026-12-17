@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
-import { usePathname } from 'expo-router';
+import {useFan} from '@/lib/fan';
+import { router,usePathname } from 'expo-router';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BellRing } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +11,26 @@ export function NotificationInvite() {
   const prompt = useSyncExternalStore(watchAlertStatus,getInvitation,getInvitation);
   const [failed,setFailed] = useState(false);
   const path = usePathname();
-  if (!prompt || path !== '/') return null;
+  const {info}=useFan();
+  const [postponed,postpone]=useState('');
+  if(path!=='/')return null;
+  if(info?.nickname_required&&info.player!==postponed){
+    const dismiss=()=>postpone(info.player);
+    return <Modal transparent animationType="fade" onRequestClose={dismiss}>
+      <ScrollView contentContainerStyle={styles.dim} bounces={false}>
+        <LinearGradient colors={['#43121D','#191417','#131316']} style={styles.box}>
+          <Image source={require('../assets/images/crest.png')} resizeMode="contain" style={{width:68,height:76}}/>
+          <Text accessibilityRole="header" style={styles.title}>Scegli un nuovo nickname</Text>
+          <Text style={styles.copy}>Un altro tifoso aveva già scelto il tuo nome. Cambia solo il nickname per tornare a scrivere nel Bar. La tessera e i tuoi punti restano gli stessi.</Text>
+          <Pressable accessibilityRole="button" style={surfaces.action} onPress={()=>{dismiss();router.push({pathname:'/profilo',params:{modify:'1'}})}}>
+            <Text style={styles.button}>Scegli il nickname</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={styles.skip} onPress={dismiss}><Text style={{color:'#DED6D9'}}>Più tardi</Text></Pressable>
+        </LinearGradient>
+      </ScrollView>
+    </Modal>;
+  }
+  if(!prompt)return null;
   const settings = prompt === 'settings';
   const label = settings ? 'Apri impostazioni' : prompt === 'goals' ? 'Attiva avvisi gol' : 'Attiva notifiche';
   async function allow() {

@@ -137,8 +137,10 @@ export function useGoalAlerts() {
             name:'Gol della partita',importance:N.AndroidImportance.HIGH,sound:'default',
             lightColor:'#D32F2F',vibrationPattern:[0,250,150,250],
           });
-          await N.setNotificationChannelAsync('partita',{name:'Partita e cartellini',importance:N.AndroidImportance.HIGH,sound:'default'});
-          await N.setNotificationChannelAsync('bar',{name:'Bar del Molosso',importance:N.AndroidImportance.HIGH,sound:'default'});
+          await N.setNotificationChannelAsync('partita',{name:'Partita e cartellini',importance:N.AndroidImportance.HIGH,sound:'default',
+            lightColor:'#FFB644',vibrationPattern:[0,180]});
+          await N.setNotificationChannelAsync('bar',{name:'Bar del Molosso',importance:N.AndroidImportance.HIGH,sound:'default',
+            lightColor:'#E52145',vibrationPattern:[0,70,80,70]});
         }
         let permissions = await N.getPermissionsAsync();
         if (stale()) return;
@@ -195,7 +197,11 @@ export function useGoalAlerts() {
       const id = request?.content.data?.matchId;
       if (!request || disposed || request.identifier === last) return;
       if(request.content.data?.kind==='chat'){
-        if(!chatFocused)router.push('/chat');
+        const message=request.content.data.messageId;
+        if(typeof message==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(message)){
+          if(chatFocused)router.setParams({message});
+          else router.push({pathname:'/chat',params:{message}});
+        }else if(!chatFocused)router.push('/chat');
       }else if(typeof id==='string' && /^[a-z0-9-]{3,80}$/.test(id)){
         router.push({pathname:'/partita',params:{id}});
       }else return;

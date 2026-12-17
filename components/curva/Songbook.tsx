@@ -2,7 +2,7 @@ import {usePublicationRules} from '@/components/Community';
 import { useState,useCallback,useMemo } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardFrame } from '../KeyboardFrame';
 import { Music2, Plus, Search, X } from 'lucide-react-native';
 import * as Picker from 'expo-document-picker';
 import { recordings } from '@/lib/chantAudio';
@@ -76,7 +76,7 @@ function Proposal({close,sent}:{close:()=>void;sent:()=>void}){
     catch(e){warn(e instanceof Error?e.message:'Invio non riuscito.');saving(false)}
   }
   return <Modal transparent animationType="fade" onRequestClose={()=>{if(!busy)close()}}>
-    <KeyboardAvoidingView style={c.shade} behavior="padding">
+    <KeyboardFrame dialog style={c.shade}>
       <ScrollView contentContainerStyle={c.center} keyboardShouldPersistTaps="handled">
         <View style={c.box}>
           <View style={s.row}>
@@ -95,7 +95,7 @@ function Proposal({close,sent}:{close:()=>void;sent:()=>void}){
             onPress={()=>void rules.check(upload)} accessibilityRole="button"><Text style={s.label}>{busy?'Invio…':'Invia per approvazione'}</Text></Pressable>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
     {rules.dialog}
   </Modal>;
 }

@@ -1,7 +1,8 @@
 import {usePublicationRules} from '@/components/Community';
 import {BarAdmin,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
+import {FormScroll} from '@/components/KeyboardFrame';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {router,useFocusEffect,useLocalSearchParams} from 'expo-router';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -13,7 +14,8 @@ import {a,Action,gold} from '@/components/arena/Common';
 import {s} from '@/components/Stadium';
 import {SharePrint} from '@/components/SharePrint';
 import {Avatar,grade,symbols,useFan} from '@/lib/fan';
-import {asProfile,profileKey,sectors,type Profile} from '@/lib/chat';
+import {NicknameField} from '@/components/NicknameField';
+import {asProfile,nicknameError,profileKey,sectors,type Profile} from '@/lib/chat';
 import {googleIdentity} from '@/lib/google';
 import {supabase} from '@/lib/supabase';
 import {World,Progress,cities,choices} from '@/components/FanPanels';
@@ -28,9 +30,10 @@ export default function Profilo(){
  useFocusEffect(useCallback(()=>{void change();void AsyncStorage.getItem(profileKey).then(p=>save(asProfile(JSON.parse(p??'null')))).catch(()=>{})},[change]));
  const {modify}=useLocalSearchParams<{modify?:string}>();
  const opened=useRef(false);
- const existing=asProfile(info)??(linked?null:local);
+ const existing=supabase?asProfile(info):local;
+ const [nameProblem,showProblem]=useState('');
  const visible=editing||!existing;
- useEffect(()=>{if(!editing){nick(existing?.nickname??'');sector(existing?.badge??sectors[0]);picture(info?.avatar??null);choose(info?.city??null)}},[info,local,editing,linked]);
+ useEffect(()=>{if(!editing){nick(existing?.nickname??'');sector(existing?.badge??info?.badge??sectors[0]);picture(info?.avatar??null);choose(info?.city??null)}},[info,local,editing,linked]);
  useEffect(()=>{
    if(modify==='1'&&!opened.current&&(info||(!supabase&&local))){
      opened.current=true;edit(true);
@@ -48,11 +51,13 @@ export default function Profilo(){
  }
  async function submit(){
    const p=asProfile({nickname:name,badge});
-   if(!p){tell('Usa un nickname valido di 2–24 caratteri.');return}
-   work(true);tell('');
+   if(busy)return;
+   if(!p){showProblem(nicknameError(name)||'Scegli un nickname valido.');return}
+   work(true);tell('');showProblem('');
    try{
-    if(supabase&&!await change('save',{...p,avatar,city}))return;
-    await AsyncStorage.setItem(profileKey,JSON.stringify(p));save(p);edit(false);find('');
+    if(supabase){if(!await change('save',{...p,avatar,city},showProblem))return}
+    else{await AsyncStorage.setItem(profileKey,JSON.stringify(p));save(p)}
+    edit(false);find('');
    }catch{tell('Salvataggio non riuscito.')}finally{work(false)}
  }
  const xp=info?.xp??0,{level,title}=grade(xp,role?.can_manage);
@@ -60,7 +65,7 @@ export default function Profilo(){
  function chip(label:string,active:boolean,tap:()=>void,key=label){return <Pressable accessibilityRole="button" accessibilityState={{selected:active}} key={key} onPress={()=>{edit(true);tap()}} style={[a.chip,active&&{backgroundColor:'#A91332'}]}><Text style={s.label}>{label}</Text></Pressable>}
  function google(restore:boolean){edit(false);work(true);tell('');void googleIdentity(restore).catch(()=>tell('Accesso non riuscito. Verifica il collegamento Google.')).finally(()=>{work(false);confirm(false)})}
  return <LinearGradient style={s.flex} colors={['#430E1B','#100F13','#09090A']}><SafeAreaView style={s.flex}>
-  <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={c.page}>
+  <FormScroll contentContainerStyle={c.page}>
    <View style={s.row}><Pressable accessibilityRole="button" accessibilityLabel="Indietro" hitSlop={10} onPress={()=>router.canGoBack()?router.back():router.replace('/')}><ChevronLeft color="white"/></Pressable>
     <Text style={[a.heading,s.flex]}>Tessera del tifoso</Text>
    </View>
@@ -86,7 +91,8 @@ export default function Profilo(){
    {!!(note||error)&&<Text style={a.gold}>{note||error}</Text>}
    {visible?<View style={a.panel}>
     <Text style={a.heading}>Il tuo profilo</Text><Text style={a.sub}>Nel Bar si vedono nickname, settore e avatar. Scegli una foto che vuoi rendere pubblica.</Text>
-    <TextInput value={name} onChangeText={v=>{edit(true);nick(v)}} maxLength={24} placeholderTextColor="#C5B0BB" placeholder="Nickname" accessibilityLabel="Nickname" style={c.input}/>
+    {info?.nickname_required&&<Text style={a.gold}>Il nome precedente è già in uso. Scegline uno nuovo per la tua tessera.</Text>}
+    <NicknameField value={name} busy={busy} onChange={v=>{edit(true);nick(v);tell('');showProblem('')}} problem={nameProblem}/>
     <View style={c.wrap}>{sectors.map(v=>chip(v,badge===v,()=>sector(v)))}</View>
     {!!supabase&&<><View style={c.wrap}>{symbols.map(v=>chip(v,avatar===v,()=>picture(v)))}{chip('Stemma',!avatar,()=>picture(null))}<Pressable accessibilityLabel="Scegli foto" style={a.chip} onPress={photo}><Camera color={gold} size={20}/></Pressable></View>
     <Text style={a.gold}>Città facoltativa · Nascosta nella tessera del Bar finché non scegli di mostrarla</Text>
@@ -96,7 +102,7 @@ export default function Profilo(){
      {search.trim().length>1&&!results.length&&<Text style={a.sub}>Prova un centro vicino o il nome internazionale.</Text>}
     </>}</>}
     <Action disabled={busy} onPress={()=>void rules.check(submit)}>{supabase?'Salva profilo':'Salva nickname offline'}</Action>
-    {existing&&<Action secondary onPress={()=>{edit(false);tell('');find('')}}>Annulla</Action>}
+    {existing&&<Action secondary disabled={busy} onPress={()=>{edit(false);tell('');showProblem('');find('')}}>Annulla</Action>}
    </View>:!info?.nickname?<Action onPress={()=>edit(true)}>Personalizza la tessera</Action>:null}
    <Progress xp={xp} owner={role?.can_manage}/>
    {linked?<Text style={a.gold}>✓ Tessera collegata a Google</Text>:process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'&&!!supabase?<View style={a.panel}>
@@ -105,7 +111,7 @@ export default function Profilo(){
     <Action disabled={busy} onPress={()=>google(false)}>Collega a Google</Action><Action secondary onPress={()=>confirm(true)}>Recupera una tessera</Action></>}
    </View>:<Text style={a.sub}>Profilo anonimo su questo dispositivo. Se cancelli i dati dell’app puoi perdere l’accesso.</Text>}
    <World revision={info?.city??''}/>
-  </ScrollView>
+  </FormScroll>
   {rules.dialog}
  </SafeAreaView></LinearGradient>
 }

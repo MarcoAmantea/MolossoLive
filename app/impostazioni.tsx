@@ -13,7 +13,7 @@ import { GoalToggle } from '@/components/live/GoalShow';
 import { s } from '@/components/Stadium';
 
 const match = [
-  ['start','Calcio d’inizio',Timer,'#76E5BE'],
+  ['start','Calcio d’inizio e cambi di orario',Timer,'#76E5BE'],
   ['goal','Gol di entrambe le squadre',Goal,'#FF7188'],
   ['yellow','Ammonizioni',RectangleVertical,'#FFCC41'],
   ['red','Espulsioni',RectangleVertical,'#FF3F55'],

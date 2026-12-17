@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useBar } from '@/components/BarPresence';
 import { supabase } from '@/lib/supabase';
 import { chatIdentity, history, reportChat, sendChat } from '@/services/chat';
-import { cleanText, cooldownMs, exampleMessages, messageError, visibleMessages, type ChatMessage, type Profile } from '@/lib/chat';
+import { nicknameFailure,cleanText, cooldownMs, exampleMessages, messageError, visibleMessages, type ChatMessage, type Profile } from '@/lib/chat';
 
 let subscription=0;
 export function useChat(profile:Profile|null) {
@@ -118,7 +118,7 @@ export function useChat(profile:Profile|null) {
         cooldown();setNotice('Aspetta tre secondi fra due messaggi.');
       } else if(error instanceof Error&&error.message.includes('bar_slow'))setNotice('Modalità lenta. Attendi 15 secondi tra gli invii.');
       else if(error instanceof Error&&error.message.includes('bar_suspended'))setNotice('Scrittura sospesa dalla regia.');
-      else setNotice('Invio non confermato. Controlla la rete e riprova.');
+      else setNotice(nicknameFailure(error instanceof Error?error.message:'')||'Invio non confermato. Controlla la rete e riprova.');
       return false;
     } finally {locked.current=false;setBusy(false)}
   }

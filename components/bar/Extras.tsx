@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {KeyboardFrame} from '../KeyboardFrame';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {LinearGradient} from 'expo-linear-gradient';
 import {ArrowLeft,ChartNoAxesColumn,ChevronRight,IdCard,MessageCircleQuestion,Mic,Newspaper,ShieldCheck,Sticker as Stamp,Trophy,X} from 'lucide-react-native';
@@ -13,9 +14,10 @@ import {EditCard,FanCard,field,FrontPage,Sticker} from './Identity';
 import {Compose,Period,Results,type Run} from './Polls';
 import {Desk} from './Desk';
 import {Voice} from './Voice';
+import {Mystery} from './Finder';
 import {ReportLink,usePublicationRules} from '../Community';
 
-const titles:Record<Panel,string>={home:'Al bancone',card:'Tessera del tifoso',edit:'La mia scheda',sticker:'Adesivi della Sud',gift:'Offri al Bar',pin:'Fissa nel Bar',poll:'La voce del Bar',create:'Nuovo sondaggio',announce:'Annuncio del fondatore',moderate:'Moderazione',admin:'Regia del Bar',weekly:'Molosso della settimana',paper:'Prima pagina',pinned:'In evidenza',listen:'Vocale',voice:'Registra un vocale',songs:'Cori da approvare',reports:'Messaggi segnalati',bans:'Sospensioni'};
+const titles:Record<Panel,string>={mystery:'Indovina il Molosso',home:'Al bancone',card:'Tessera del tifoso',edit:'La mia scheda',sticker:'Adesivi della Sud',gift:'Offri al Bar',pin:'Fissa nel Bar',poll:'La voce del Bar',create:'Nuovo sondaggio',announce:'Annuncio del fondatore',moderate:'Moderazione',admin:'Regia del Bar',weekly:'Molosso della settimana',paper:'Prima pagina',pinned:'In evidenza',listen:'Vocale',voice:'Registra un vocale',songs:'Cori da approvare',reports:'Messaggi segnalati',bans:'Sospensioni'};
 export type Window={page:Panel;message?:ChatMessage;target?:string};
 type Props={initial:Window;board?:Board;offset:number;game?:string;me:string;admin:boolean;owner?:string|null;online:string[];
  refresh:()=>Promise<void>;close:()=>void;toast:(message:string)=>void;insert:(text:string)=>void;
@@ -29,16 +31,25 @@ export function Extras({initial,board,offset,game,me,admin,owner,online,refresh,
  const [note,tell]=useState(''),[busy,wait]=useState(false),[loading,start]=useState(false),lock=useRef(false);
  const [seconds,choose]=useState(86400),[text,type]=useState(''),[official,mark]=useState(false),[revision,reload]=useState(0);
  const [confirmed,confirm]=useState<number>();
- const open=(next:Panel,target?:string)=>{tell('');confirm(undefined);set(p=>[...p,{page:next,target,message:current.message}])};
+ const open=(next:Panel,target?:string)=>{
+   tell('');confirm(undefined);
+   const person=target??current.target;
+   const source=!person||current.message?.author_id===person?current.message:undefined;
+   set(p=>[...p,{page:next,target:person,message:source}]);
+ };
  const back=()=>{if(pages.length===1)close();else{tell('');set(p=>p.slice(0,-1))}};
  useEffect(()=>{
    let active=true;
    const op=page==='card'?'card':page==='paper'?'paper':reviewPages.includes(page)&&admin?'admin':'';
    if(!op){start(false);return}
-   start(true);
+   if(op==='card')view(undefined);
+   start(true);tell('');
    void bar<Card|Paper|Review>(op,{target:id}).then(v=>{
      if(!active)return;
-     if(op==='card')view(v as Card);else if(op==='paper')read(v as Paper);else stats(v as Review);
+     if(op==='card'){
+       if(!('id' in v)||v.id!==id)throw Error('wrong_card');
+       view(v);
+     }else if(op==='paper')read(v as Paper);else stats(v as Review);
    }).catch(()=>{if(active)tell('Contenuto non disponibile. Riprova tra poco.')}).finally(()=>{if(active)start(false)});
    return ()=>{active=false};
  },[page,id,admin,revision]);
@@ -69,8 +80,8 @@ export function Extras({initial,board,offset,game,me,admin,owner,online,refresh,
   style={({pressed})=>[s.row,{minHeight:54,paddingVertical:5,opacity:pressed?.6:1}]}>
    <View style={c.icon}><Icon size={20} color={gold}/></View><View style={s.flex}><Text style={s.label}>{title}</Text>{!!sub&&<Text style={a.sub} numberOfLines={1}>{sub}</Text>}</View><ChevronRight size={17} color="#BDAFB5"/>
  </Pressable>;
- return <Modal transparent animationType="slide" visible onRequestClose={back} statusBarTranslucent>
- <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':Platform.OS==='android'?'height':undefined} style={{flex:1,paddingTop:insets.top+10,justifyContent:'flex-end',backgroundColor:'#09060BBB'}}>
+ return <Modal transparent animationType="slide" visible onRequestClose={back}>
+ <KeyboardFrame dialog style={{flex:1,paddingTop:insets.top+10,justifyContent:'flex-end',backgroundColor:'#09060BBB'}}>
  <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Chiudi pannello"/>
  <View style={[c.sheet,{paddingBottom:Math.max(insets.bottom,12)}]}>
   <View style={c.handle}/><View style={[s.row,{paddingHorizontal:16,paddingBottom:8}]}>
@@ -79,7 +90,7 @@ export function Extras({initial,board,offset,game,me,admin,owner,online,refresh,
    <Pressable accessibilityRole="button" accessibilityLabel="Chiudi" onPress={close} style={c.icon}><X color="white" size={18}/></Pressable>
   </View>
   {!!note&&<Text accessibilityLiveRegion="polite" style={[a.gold,{padding:12}]}>{note}</Text>}
-  <ScrollView key={page} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingBottom:12,gap:12}}>
+  <ScrollView key={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingBottom:12,gap:12}}>
   {loading?<ActivityIndicator color={gold} style={{margin:30}}/>:<>
   {page==='home'&&<>
     <Pressable onPress={()=>post(prompt+' ')} accessibilityRole="button">
@@ -92,13 +103,17 @@ export function Extras({initial,board,offset,game,me,admin,owner,online,refresh,
      <Pressable accessibilityRole="button" key={k} style={[s.flex,c.tile]} onPress={()=>open(k)}><Icon color="#FFBAC6" size={23}/><Text style={s.label}>{name}</Text></Pressable>)}</View>
     <View>
     {board?.poll&&entry('poll',ChartNoAxesColumn,'Vota nel Bar',board.poll.question)}
+    {entry('mystery',MessageCircleQuestion,'Indovina il Molosso','L’anagramma di oggi')}
     {entry('weekly',Trophy,'Molosso della settimana',winner?.name)}
     {entry('paper',Newspaper,'Gazzetta del Bar','La partita in numeri')}
     {admin&&entry('admin',ShieldCheck,'Regia del Bar')}
     </View>
   </>}
+  {page==='mystery'&&<Mystery day={board?.day??new Date().toISOString().slice(0,10)} me={me} post={post}/>}
+  {page==='card'&&card?.id!==id&&!!note&&<Action secondary onPress={()=>reload(n=>n+1)}>Ricarica profilo</Action>}
   {page==='card'&&card?.id===id&&<>
-   <FanCard card={card} online={online.includes(id)} owner={id===owner} champion={winner?.id===id}/>
+   {message&&message.nickname!==card.name&&<Text style={a.sub}>Ha scritto questo messaggio come {message.nickname}.</Text>}
+   <FanCard key={id} card={card} online={online.includes(id)} owner={id===owner} champion={winner?.id===id}/>
    {id===me?<><Text style={a.sub}>{card.extra?.stats_visible?'Statistiche pubbliche':'Solo tu vedi le tue statistiche.'}</Text><Action onPress={()=>open('edit')}>Personalizza scheda</Action></>:<>
     {message&&<Action onPress={()=>{close();challenge(message)}}>Sfida ai rigori</Action>}
     <Action secondary onPress={()=>post('@'+card.name+' ')}>Menziona nel Bar</Action>
@@ -152,7 +167,7 @@ export function Extras({initial,board,offset,game,me,admin,owner,online,refresh,
   </>}
   </>}
   </ScrollView>
- </View></KeyboardAvoidingView>{rules.dialog}</Modal>
+ </View></KeyboardFrame>{rules.dialog}</Modal>
 }
 const c=StyleSheet.create({
  sheet:{width:'100%',maxWidth:540,maxHeight:'91%',alignSelf:'center',borderTopLeftRadius:26,borderTopRightRadius:26,borderColor:'#5B3944',borderWidth:1,backgroundColor:'#1B151C'},

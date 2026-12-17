@@ -1,6 +1,7 @@
 import {PrivacyLinks} from '@/components/Community';
 import {useEffect,useRef,useState} from 'react';
-import {Animated,Image,Platform,Pressable,ScrollView,Share,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Animated,Image,Platform,Pressable,Share,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {FormScroll} from '@/components/KeyboardFrame';
 import {LinearGradient} from 'expo-linear-gradient';
 import {router} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -53,7 +54,7 @@ export default function Menu(){
   return <View style={{flex:1,alignItems:'flex-end',backgroundColor:'#07050BC2'}}>
     <Pressable accessibilityLabel="Chiudi menu" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close}/>
     <Animated.View style={{width:size,flex:1,backgroundColor:'#120F14',transform:[{translateX:Animated.multiply(slide,size)}]}}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{paddingBottom:bottom+28}}>
+      <FormScroll contentContainerStyle={{paddingBottom:bottom+28}}>
         <View style={{overflow:'hidden'}}>
           <Image source={require('../assets/matchday/san-francesco-sera.jpg')} style={{position:'absolute',width:'100%',height:'100%'}}/>
           <LinearGradient colors={['#17050BDF','#67122B80','#120F14']} style={{padding:18,paddingTop:top+10,gap:12}}>
@@ -97,7 +98,7 @@ export default function Menu(){
             </View>}
           </View>
         </View>
-      </ScrollView>
+      </FormScroll>
     </Animated.View>
   </View>
 }
