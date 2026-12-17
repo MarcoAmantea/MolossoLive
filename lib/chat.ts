@@ -1,6 +1,6 @@
 export const sectors = ['Curva Sud','Distinti','Tribuna','Fuori Sede'] as const;
 export type Profile = {nickname:string;badge:typeof sectors[number]};
-export type ChatMessage = Profile & {id:string;author_id:string;message:string;created_at:string;reply_id?:string|null;reactions?:Record<string,number>;arena_badge?:string|null};
+export type ChatMessage = Profile & {id:string;author_id:string;message:string;created_at:string;reply_id?:string|null;reactions?:Record<string,number>;bar_kind?:string|null;arena_badge?:string|null};
 export const profileKey = 'molossolive.bar.profile.v1';
 export const cooldownMs = 3000;
 export const maxMessages = 100;

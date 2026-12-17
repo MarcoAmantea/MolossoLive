@@ -1,0 +1,95 @@
+import { useRef, useState } from 'react';
+import { Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFan } from '@/lib/fan';
+import { Action, a } from './arena/Common';
+import { s } from './Stadium';
+
+const host = 'https://molossolive-assistenza.luckyferry18.chatgpt.site';
+const contact = 'marcoamantea18@gmail.com';
+const rules = host + '/regolamento/';
+
+function PublicLink({ label, url }: { label: string; url: string }) {
+  const [failed, setFailed] = useState(false);
+  return <View>
+    <Pressable accessibilityRole="link" style={c.link} onPress={() => {
+      setFailed(false);
+      void Linking.openURL(url).catch(() => setFailed(true));
+    }}>
+      <Text style={a.gold}>{label}</Text>
+    </Pressable>
+    {failed && <Text selectable style={a.sub}>{url.startsWith('mailto:') ? 'Scrivi a ' + contact : url}</Text>}
+  </View>;
+}
+
+export function PrivacyLinks() {
+  return <View style={c.links}>
+    <PublicLink label="Informativa sulla privacy" url={host + '/'} />
+    <PublicLink label="Regolamento della community" url={rules} />
+    <PublicLink label="Elimina account e dati" url={host + '/elimina-account/'} />
+  </View>;
+}
+
+export function ReportLink({ kind, subject }: {kind: 'utente'|'coro'; subject:string}) {
+  const title = 'Segnalazione ' + kind + ' MolossoLive';
+  const body = subject + '\nMotivo della segnalazione: ';
+  return <PublicLink label={'Segnala ' + kind} url={'mailto:' + contact + '?subject=' +
+    encodeURIComponent(title) + '&body=' + encodeURIComponent(body)} />;
+}
+
+// Acceptance is tied to one local profile and one revision of the community rules.
+export function usePublicationRules() {
+  const {info} = useFan();
+  const key = 'molossolive.regole.v2.' + (info?.player ?? 'locale');
+  const current = useRef(key);
+  current.current = key;
+  const [pending, review] = useState<{key:string; run:()=>Promise<void>}>();
+  const waiting = useRef(false);
+  const [failure, warn] = useState(false);
+
+  async function check(run:()=>Promise<void>) {
+    if(waiting.current || pending) return;
+    waiting.current=true;
+    try {
+      const accepted = await AsyncStorage.getItem(key).catch(()=>null);
+      if (current.current !== key) return;
+      if (accepted==='1') return await run();
+      Keyboard.dismiss();
+      warn(false);
+      review({key,run});
+    } finally { waiting.current=false; }
+  }
+  async function accept(){
+    if(!pending || waiting.current) return;
+    waiting.current=true;
+    try {
+      if(pending.key!==current.current){review(undefined);return}
+      try { await AsyncStorage.setItem(pending.key,'1'); }
+      catch {warn(true);return}
+      review(undefined);
+      if(current.current===pending.key) await pending.run();
+    } finally { waiting.current=false; }
+  }
+  const cancel=()=>{if(!waiting.current)review(undefined)};
+  const dialog=pending && <Modal visible transparent animationType="fade" onRequestClose={cancel}>
+    <View style={c.shade}>
+      <ScrollView style={c.card} contentContainerStyle={{padding:20,gap:12}}>
+        <Text style={a.heading}>Prima di pubblicare</Text>
+        <Text style={s.body}>Rispetta gli altri tifosi. Sono vietati molestie, odio, minacce, spam e contenuti illegali o sessualmente espliciti. Condividi solo ciò che puoi pubblicare, senza dati privati altrui.</Text>
+        <Text style={a.sub}>Il Bar è pubblico per i tifosi. Vocali ascoltabili per 48 ore. La regia può fissare i messaggi o sospendere la scrittura. Giorni di accesso, voti e attività servono anche a sbloccare i distintivi.</Text>
+        <PublicLink label="Leggi il regolamento completo" url={rules} />
+        <PublicLink label="Informativa sulla privacy" url={host+'/'} />
+        {failure&&<Text style={a.gold}>Impossibile salvare la scelta. Riprova.</Text>}
+        <Action onPress={accept}>Accetto il regolamento e continuo</Action>
+        <Action secondary onPress={cancel}>Annulla</Action>
+      </ScrollView>
+    </View>
+  </Modal>;
+  return { check, dialog };
+}
+const c=StyleSheet.create({
+  links:{gap:2},
+  link:{minHeight:44,justifyContent:'center',paddingVertical:6},
+  shade:{backgroundColor:'#08060BDB',flex:1,padding:18,justifyContent:'center',alignItems:'center'},
+  card:{width:'100%',maxWidth:460,maxHeight:'90%',flexGrow:0,borderRadius:22,backgroundColor:'#23191F'}
+});

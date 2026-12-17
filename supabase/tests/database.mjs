@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -44,7 +44,7 @@ try{
  await q('rollback');
  for (const migration of parts.slice(2)) await q(migration);
  assert.deepEqual((await q("select tablename from pg_publication_tables where pubname='supabase_realtime' order by tablename")).rows.map(r=>r.tablename),
-   ['chat_hidden','chat_messages','curva_heat','matches','news_videos','players','rating_totals','standings']);
+   ['bar_revision','chat_hidden','chat_messages','curva_heat','matches','news_videos','players','rating_totals','standings']);
  console.log('Migration OK');
  const user=crypto.randomUUID(),other=crypto.randomUUID();
  await q('insert into auth.users values($1),($2)',[user,other]);
@@ -407,6 +407,19 @@ try{
  await session(a,user);
  const target=(await b.query(post)).rows[0].id;
  const response=await fan(a,'reply',{id:target,nickname:'Sud1910',badge:'Curva Sud',message:'Sempre qui!'});
+ const social=async(db,op,args={})=>(await db.query('select public.bar_social($1,$2) r',[op,args])).rows[0].r;
+ await assert.rejects(social(b,'pin',{id:target,seconds:3600}),{code:'42501'});
+ await assert.rejects(social(b,'admin'),{code:'42501'});
+ await social(a,'pin',{id:target,seconds:3600});
+ assert.equal((await social(a,'board')).pin.id,target);
+ await social(a,'poll',{question:'Chi vince?',choices:['Casa','Ospiti'],seconds:3600});
+ const survey=(await social(a,'board')).poll.id;
+ await social(b,'vote',{id:survey,choice:0});
+ await assert.rejects(social(b,'vote',{id:survey,choice:1}),/already_voted/);
+ assert.equal((await social(a,'board')).poll.counts[0],1);
+ await social(a,'end',{id:survey});
+ await assert.rejects(social(a,'vote',{id:survey,choice:0}),/poll_closed/);
+ await social(a,'dismiss',{id:survey});
  const beforeSingle=await barCount();
  await assert.rejects(removeOne(b,target),{code:'42501'});
  await q("set request.jwt.claim.is_anonymous='true'");
@@ -415,6 +428,7 @@ try{
  await assert.rejects(removeOne(a,null),/bar_message_required/);
  assert.equal(await removeOne(a,target),true);
  assert.equal(await removeOne(a,target),false);
+ assert.equal((await social(a,'board')).pin,null);
  assert.equal(await barCount(),beforeSingle-1);
  assert.equal((await a.query('select reply_id from chat_messages where id=$1',[response.id])).rows[0].reply_id,null);
  assert.equal(await removeOne(a,response.id),true);

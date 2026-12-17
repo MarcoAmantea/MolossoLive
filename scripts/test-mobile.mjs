@@ -920,3 +920,12 @@ test('Regia Live allows a verified YouTube ID for each station only within match
   assert.deepEqual(radioStations([],now-91*60000,game),[]);
   assert.deepEqual(radioStations([],now+4*3600000,game),[]);
 });
+
+test('Stack destinations preserve Menu and closing Menu returns to the previous tab',()=>{
+ const source=readFileSync(new URL('../app/menu.tsx',import.meta.url),'utf8');
+ for(const path of ['/profilo','/regia','/impostazioni','/pagelle','/gazzetta']){
+   assert.ok(source.includes("router.push('"+path+"'")||source.includes("router.push({pathname:'"+path+"'"));
+ }
+ assert.equal(source.match(/router\.replace\(/g)?.length,1);
+ assert.ok(source.includes("router.canGoBack()?router.back():router.replace('/')"));
+});

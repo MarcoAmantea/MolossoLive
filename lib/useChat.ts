@@ -116,7 +116,9 @@ export function useChat(profile:Profile|null) {
     } catch (error) {
       if(error instanceof Error && error.message.includes('chat_rate_limit')) {
         cooldown();setNotice('Aspetta tre secondi fra due messaggi.');
-      } else setNotice('Invio non confermato. Controlla la rete e riprova.');
+      } else if(error instanceof Error&&error.message.includes('bar_slow'))setNotice('Modalità lenta. Attendi 15 secondi tra gli invii.');
+      else if(error instanceof Error&&error.message.includes('bar_suspended'))setNotice('Scrittura sospesa dalla regia.');
+      else setNotice('Invio non confermato. Controlla la rete e riprova.');
       return false;
     } finally {locked.current=false;setBusy(false)}
   }

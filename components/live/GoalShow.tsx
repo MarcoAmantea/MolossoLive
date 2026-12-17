@@ -5,6 +5,7 @@ import {Audio} from 'expo-av';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import {matchIncidents} from '@/lib/matchday';
 import {Celebration} from '../arena/Penalties';
 import {s,useClub} from '../Stadium';
 import {a} from '../arena/Common';
@@ -39,7 +40,8 @@ export function GoalShow(){
    if(!fresh||score<=seen)return;
    void Promise.all([AsyncStorage.getItem(key),AccessibilityInfo.isReduceMotionEnabled().catch(()=>false)]).then(([mode,reduced])=>{
      if(mode==='off'||AppState.currentState!=='active')return;
-     limit(reduced);show(game.home+'   '+game.home_score+' – '+game.away_score+'   '+game.away);
+     const scorer=matchIncidents(game).filter(e=>e.kind==='goal'&&e.side&&game[e.side]==='Nocerina').at(-1);
+     limit(reduced);show(game.home+'   '+game.home_score+' – '+game.away_score+'   '+game.away+(scorer?.player?'\n'+scorer.player:''));
    }).catch(()=>{});
  },[data.matches,local]);
  useEffect(()=>{

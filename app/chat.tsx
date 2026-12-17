@@ -1,3 +1,9 @@
+import {Extras,type Window as BarWindow} from '@/components/bar/Extras';
+import {Sticker} from '@/components/bar/Identity';
+import {useBoard,stickers,type Panel} from '@/lib/barSocial';
+import {Plus,Pin,ChartNoAxesColumn,ChevronDown,ChevronUp,Play} from 'lucide-react-native';
+import {CurvaHeat} from '@/components/live/CurvaHeat';
+import {usePublicationRules,ReportLink} from '@/components/Community';
 import {BarAdmin,DeleteMessage,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {Image,Animated as Motion,PanResponder} from 'react-native';
 import {useRef} from 'react';
@@ -30,6 +36,7 @@ import { supabase } from '@/lib/supabase';
 function back() {if(router.canGoBack()) router.back();else router.replace('/')}
 
 function Nickname({profile,close,save}:{profile:Profile|null;close:()=>void;save:(p:Profile)=>void}) {
+  const nicknameRules=usePublicationRules();
   const [name,setName]=useState(profile?.nickname??'');
   const [sector,setSector]=useState<Profile['badge']>(profile?.badge??sectors[0]);
   const [error,setError]=useState('');
@@ -53,7 +60,7 @@ function Nickname({profile,close,save}:{profile:Profile|null;close:()=>void;save
           <Text style={s.meta}>Nickname e settore saranno visibili agli altri tifosi.</Text>
           <TextInput value={name} onChangeText={value=>{setName(value);setError('')}} maxLength={24}
             accessibilityLabel="Nickname" placeholder="Il tuo nickname" placeholderTextColor="#C5B7BA"
-            style={c.name} autoCorrect={false} returnKeyType="done" onSubmitEditing={submit}/>
+            style={c.name} autoCorrect={false} returnKeyType="done" onSubmitEditing={()=>void nicknameRules.check(submit)}/>
           <Text style={s.label}>Settore preferito</Text>
           <View style={c.sectors}>
             {sectors.map(item=><Pressable accessibilityRole="radio" accessibilityState={{checked:sector===item}}
@@ -62,19 +69,20 @@ function Nickname({profile,close,save}:{profile:Profile|null;close:()=>void;save
             </Pressable>)}
           </View>
           {!!error && <Text accessibilityRole="alert" style={s.gold}>{error}</Text>}
-          <Pressable style={surfaces.action} accessibilityRole="button" onPress={submit}>
+          <Pressable style={surfaces.action} accessibilityRole="button" onPress={()=>void nicknameRules.check(submit)}>
             <Text style={s.label}>{profile?'Salva profilo':supabase?'Entra nel Bar':'Prova la chat offline'}</Text>
           </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    {nicknameRules.dialog}
   </Modal>;
 }
 
 type Person={avatar?:string;xp:number};
 const emojis=['🔴','⚫','🐶','🔥','😂','👏','😡'];
-function Bubble({item,mine,owner,parent,person,reply,menu,react,mentioned}:{
- item:ChatMessage;mine:boolean;owner:boolean;parent?:ChatMessage;person?:Person;reply:()=>void;menu:()=>void;react:(emoji:string)=>void;mentioned:boolean;
+function Bubble({item,mine,owner,parent,person,reply,menu,react,mentioned,showCard,listen,champion}:{
+ item:ChatMessage;mine:boolean;owner:boolean;parent?:ChatMessage;showCard:()=>void;listen:()=>void;champion:boolean;person?:Person;reply:()=>void;menu:()=>void;react:(emoji:string)=>void;mentioned:boolean;
 }){
  const last=useRef(0),x=useRef(new Motion.Value(0)).current;
  const reset=()=>Motion.spring(x,{toValue:0,useNativeDriver:false}).start();
@@ -84,21 +92,25 @@ function Bubble({item,mine,owner,parent,person,reply,menu,react,mentioned}:{
   onPanResponderRelease:(_,g)=>{reset();if(g.dx>40)reply()},
   onPanResponderTerminate:reset,
  });
+ const sticker=item.bar_kind?.startsWith("sticker-")?Number(item.bar_kind.slice(8)):-1;
  const time=new Date(item.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
  return <Motion.View {...swipe.panHandlers} style={{transform:[{translateX:x}],flexDirection:mine?'row-reverse':'row',alignItems:'flex-end',gap:7}}>
-   {!mine&&<Avatar size={32} value={person?.avatar||['🐶','⚽','🔥'][item.author_id.charCodeAt(item.author_id.length-1)%3]}/>}
-   <Pressable accessibilityRole="button" accessibilityLabel={'Messaggio di '+item.nickname+(owner?' · Proprietario · Super admin':'')+' · '+item.message} accessibilityHint="Tieni premuto per le azioni" style={{maxWidth:'86%'}}
+   {!mine&&<Pressable accessibilityRole="button" accessibilityLabel={'Profilo di '+item.nickname} hitSlop={4} onPress={showCard} style={{padding:2,borderWidth:1.5,borderColor:owner||champion?'#FFD18C':'#9A384C',borderRadius:24}}>
+    <Avatar size={34} value={person?.avatar||['🐶','⚽','🔥'][item.author_id.charCodeAt(item.author_id.length-1)%3]}/></Pressable>}
+   <Pressable accessibilityRole="button" accessibilityLabel={'Messaggio di '+item.nickname+(owner?' · Proprietario · Super admin':'')+' · '+item.message} accessibilityHint="Tieni premuto per le azioni" style={{maxWidth:mine?"88%":"82%",flexShrink:1}}
     onLongPress={menu} onPress={()=>{const now=Date.now();if(now-last.current<320){react('🔥');last.current=0}else last.current=now}}>
     <LinearGradient colors={mine?['#D6193B','#92112C']:['#302932','#211D25']} start={{x:0,y:0}} end={{x:1,y:1}} style={[c.bubble,mine?c.own:c.other,mentioned&&{borderWidth:1,borderColor:'#FFD180'}]}>
       <View style={[s.row,{flexWrap:'wrap',gap:5}]}>
-       <Text style={{fontWeight:'900',color:mine?'white':'#FFD495',flexShrink:1}}>{mine?'Tu':item.nickname}</Text>
+       <Text onPress={showCard} accessibilityRole="button" style={{fontWeight:'900',color:mine?'white':'#FFD495',flexShrink:1}}>{champion?'👑 ':''}{mine?'Tu':item.nickname}</Text>
        <Text style={c.badge}>{item.badge}</Text>
        {(owner||!!person)&&<Text style={c.small}>Lv {grade(person?.xp??0,owner).level}</Text>}
        {!!item.arena_badge&&<Text style={a.gold}>★ {item.arena_badge}</Text>}
       </View>
       {owner&&<OwnerBadge/>}
       {!!item.reply_id&&<View style={c.quote}><Text numberOfLines={2} style={a.sub}>{parent?parent.nickname+'  ·  '+parent.message:'Messaggio non disponibile'}</Text></View>}
-      <Text style={c.message}>{item.message}</Text>
+      {stickers[sticker]?<Sticker i={sticker}/>:item.bar_kind==='voice'?
+      <Pressable onPress={listen} style={[s.row,{paddingVertical:8}]} accessibilityRole="button" accessibilityLabel="Ascolta vocale"><Play color="#FFE2A3" size={18}/><Text style={s.label}>{item.message}</Text></Pressable>:
+      <Text style={[c.message,item.bar_kind==='gift'&&{color:'#FFE09E',fontWeight:'900'}]}>{item.message}</Text>}
       <View style={[s.row,{justifyContent:'flex-end',gap:7,flexWrap:'wrap'}]}>
        {Object.entries(item.reactions??{}).map(([v,n])=><Pressable key={v} onPress={()=>react(v)} hitSlop={4}><Text style={c.badge}>{v} {n}</Text></Pressable>)}
        <Text style={c.small}>{time}</Text>
@@ -129,15 +141,48 @@ export default function Chat() {
   const [deleting,setDeleting]=useState<string>();
   const [flag,setFlag]=useState<string>();
   const chat=useChat(profile);
+  const postRules=usePublicationRules();
   const role=useBarRole(chat.me);
-  const {info,change,error}=useFan(),{typing,signal,active}=useBar(),{data}=useClub();
+  const {info,change,error}=useFan(),{typing,signal,active,online}=useBar(),{data}=useClub();
   const [roster,people]=useState<Record<string,Person>>({}),[action,menu]=useState<ChatMessage>(),[reply,quote]=useState<ChatMessage>();
   const [settings,options]=useState(false),[hidden,ignore]=useState<Record<string,string>>({});
   const input=useRef<TextInput>(null),[now,tick]=useState(Date.now);
   const mute=Date.parse(info?.muted_until??'')>now;
   const game=data.matches.find(g=>g.status==='live');
   const ignored=info?.ignored??hidden;
+  const {board,offset,refresh,failed}=useBoard(chat.me);
+  const [panel,setPanel]=useState<BarWindow>(),[collapsed,fold]=useState(''),[picking,select]=useState(false);
+  const [clock,updateClock]=useState(Date.now);
+  const stamp=clock+offset;
+  const survey=board?.poll;
+  const pin=board?.pin;
+  const fixed=pin&&(!pin.game||pin.game===game?.id)&&!ignored[pin.author]&&(!pin.until||Date.parse(pin.until)>stamp)?pin:null;
+  const showPoll=!!survey&&Date.parse(survey.ends)>stamp;
+  const paused=!!board?.ban&&Date.parse(board.ban)>stamp;
+  const foldId=(fixed?.id??'')+(showPoll?survey?.id:'');
+  useEffect(()=>{
+    if(!pin&&!survey&&!board?.ban)return;
+    updateClock(Date.now());
+    const timer=setInterval(()=>updateClock(Date.now()),showPoll&&survey?.game?1000:10000);
+    return ()=>clearInterval(timer);
+  },[pin,survey,board?.ban,showPoll]);
+  function launch(page:Panel,message?:ChatMessage){
+    Keyboard.dismiss();menu(undefined);
+    const open=()=>setPanel({page,message});
+    if(page==='gift'){
+      void postRules.check(async()=>open());
+    }else open();
+  }
+  useEffect(()=>{
+    if(!chat.notice)return;
+    const timeout=setTimeout(()=>chat.setNotice(''),5500);
+    return ()=>clearTimeout(timeout);
+  },[chat.notice,chat.setNotice]);
+  useEffect(()=>{setPanel(undefined);menu(undefined);setDraft('');quote(undefined)},[chat.me]);
   const rows=chat.rows.filter(m=>!ignored[m.author_id]);
+  useEffect(()=>{
+    if(panel?.message&&!rows.some(m=>m.id===panel.message?.id))setPanel(undefined);
+  },[panel,rows]);
   const feed=game?[...rows,...eventRows(game)].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)):rows;
   const writer=rows.find(m=>m.author_id!==chat.me&&typing.includes(m.author_id));
   const writing=typing.some(id=>id!==chat.me&&!ignored[id]);
@@ -201,7 +246,7 @@ export default function Chat() {
   async function send() {
     if(await chat.send(draft,reply?.id)){quote(undefined);setDraft(current=>current===draft?'':current)}
   }
-  const disabled=!profile || !chat.me || !draft.trim() || !!chat.remaining || chat.busy;
+  const disabled=paused||!profile || !chat.me || !draft.trim() || !!chat.remaining || chat.busy;
   return <LinearGradient style={s.flex} colors={gradients.stadium}>
     <SafeAreaView style={s.flex} edges={['top','left','right']}>
       <Image source={require('../assets/matchday/san-francesco-sera.jpg')} style={{position:'absolute',top:0,left:0,width:'100%',height:'100%',opacity:.28}}/>
@@ -222,13 +267,24 @@ export default function Chat() {
           <MatchClock game={game} style={[a.gold,{fontSize:12}]}/>
           <Text numberOfLines={2} adjustsFontSizeToFit style={[!small&&s.flex,s.label,{textAlign:'center'}]}>{game.home}   {game.home_score} – {game.away_score}   {game.away}  ›</Text>
         </Pressable>}
+        {!picking&&(fixed||showPoll)&&<View style={[s.row,{paddingHorizontal:10,gap:5,backgroundColor:'#2C1D22',minHeight:40}]}>
+          {fixed&&<Pressable accessibilityRole="button" accessibilityLabel="Messaggio fissato" onPress={()=>launch('pinned')} style={[s.row,s.flex,{gap:6,minHeight:42}]}>
+            <Pin size={16} color="#FFCE80"/><Text numberOfLines={1} style={[a.gold,s.flex]}>{foldId===collapsed?'Fissato':(fixed.official?'Annuncio · ':fixed.name+' · ')+fixed.text}</Text>
+          </Pressable>}
+          {showPoll&&survey&&<Pressable accessibilityRole="button" accessibilityLabel="Apri sondaggio" onPress={()=>launch('poll')} style={[s.row,!fixed&&s.flex,{gap:5,minHeight:42,maxWidth:fixed?'45%':'90%'}]}>
+            <ChartNoAxesColumn size={17} color="#FF98AA"/><Text numberOfLines={1} style={[a.gold,{flexShrink:1,color:'#FFB6C7'}]}>{survey.game?'Lampo '+Math.max(0,Math.ceil((Date.parse(survey.ends)-stamp)/1000))+'s':fixed?'Sondaggio':survey.question}</Text>
+          </Pressable>}
+          {!!fixed&&<Pressable accessibilityLabel="Riduci o espandi il messaggio fissato" onPress={()=>fold(foldId===collapsed?'':foldId)} style={{padding:10}}>{foldId===collapsed?<ChevronDown size={16} color="white"/>:<ChevronUp size={16} color="white"/>}</Pressable>}
+        </View>}
         <FlatList data={feed} keyExtractor={item=>item.id} inverted style={s.flex}
           contentContainerStyle={c.list} keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'}
           renderItem={({item,index})=><View style={{gap:8}}>
             {(!feed[index+1]||barDate(item.created_at)!==barDate(feed[index+1]!.created_at))&&<Text style={c.day}>{barDate(item.created_at)}</Text>}
-            {item.author_id==='stadium'?<Text style={[c.day,a.gold]}>{item.message}</Text>:
+            {item.author_id==='stadium'?<><Text style={[c.day,a.gold]}>{item.message}</Text>
+             {game&&item.message.includes('GOL Nocerina')&&item.id===feed.find(e=>e.author_id==='stadium'&&e.message.includes('GOL Nocerina'))?.id&&<CurvaHeat id={game.id} compact/>}</>:
               <Bubble item={item} owner={role?.owner===item.author_id} mine={item.author_id===chat.me} parent={rows.find(m=>m.id===item.reply_id)}
+               champion={board?.winner?.id===item.author_id} showCard={()=>launch('card',item)} listen={()=>launch('listen',item)}
                person={roster[item.author_id]} reply={()=>respond(item)} menu={()=>{Keyboard.dismiss();setDeleting(undefined);menu(item)}}
                mentioned={!!profile&&item.message.includes('@'+profile.nickname)}
                react={emoji=>void chat.react(item,emoji)}/>}
@@ -242,17 +298,23 @@ export default function Chat() {
         {reply&&<View style={[s.row,c.quote]}><Text numberOfLines={1} style={[s.flex,a.gold]}>{reply.nickname} · {reply.message}</Text>
           <Pressable hitSlop={10} accessibilityLabel="Annulla risposta" onPress={()=>quote(undefined)}><X color="white" size={19}/></Pressable></View>}
         <View style={c.composer}>
-          <TextInput ref={input} accessibilityLabel="Messaggio" value={draft} onChangeText={text=>{if(text.trim())signal();setDraft(text);chat.setNotice('')}}
+          <Pressable style={[c.icon,{height:46,backgroundColor:'#3F222D',marginBottom:1}]} accessibilityLabel="Apri il bancone del Bar" accessibilityRole="button" onPress={()=>launch('home')}><Plus color="#FFD49B" size={23}/></Pressable>
+          <TextInput onFocus={()=>select(true)} onBlur={()=>select(false)} editable={!paused} ref={input} accessibilityLabel="Messaggio" value={draft} onChangeText={text=>{if(text.trim())signal();setDraft(text);chat.setNotice('')}}
             maxLength={500} multiline scrollEnabled submitBehavior="newline" style={c.input}
             numberOfLines={Platform.OS==='web'?Math.min(4,draft.split('\n').length):undefined}
-            placeholder="Scrivi un messaggio…" placeholderTextColor="#C7BDC1"/>
+            placeholder={paused?'Scrittura sospesa':board?.slow?'Modalità lenta · 15 s':'Scrivi un messaggio…'} placeholderTextColor="#C7BDC1"/>
           <Pressable accessibilityRole="button" accessibilityLabel="Invia messaggio" style={[c.send,disabled && {backgroundColor:'#65303A'}]}
-            disabled={disabled} onPress={send}>
+            disabled={disabled} onPress={()=>void postRules.check(send)}>
             {chat.remaining ? <Text style={s.label}>{chat.remaining}s</Text> : <Send color="white" size={20}/>}
           </Pressable>
         </View>
       </Animated.View>
     </SafeAreaView>
+    {panel&&<Extras initial={panel} board={board} offset={offset} admin={!!role?.can_manage} owner={role?.owner} online={online} me={chat.me}
+      error={failed} refresh={refresh} game={game?.id} close={()=>setPanel(undefined)} toast={chat.setNotice} remove={chat.hide}
+      challenge={m=>selectRival(m)} settings={()=>options(true)}
+      insert={v=>{setDraft(t=>(t+' '+v).trimStart().slice(0,500));setTimeout(()=>input.current?.focus(),180)}}/>}
+    {postRules.dialog}
     {action&&<Modal transparent visible animationType="fade" onRequestClose={()=>menu(undefined)}>
       <ScrollView style={c.shade} contentContainerStyle={c.center}>
         <View style={c.box}>
@@ -265,11 +327,15 @@ export default function Chat() {
             menu(current=>current?.id===action.id?undefined:current);
           }}/> : <>
         <View style={{flexDirection:'row',justifyContent:'space-between',flexWrap:'wrap'}}>{emojis.map(v=><Pressable key={v} accessibilityLabel={'Reagisci '+v} onPress={()=>{void chat.react(action,v);menu(undefined)}} style={{paddingVertical:8,paddingHorizontal:3}}><Text style={{fontSize:24}}>{v}</Text></Pressable>)}</View>
-        <Action onPress={()=>respond(action)}>Rispondi</Action>
+        <View style={s.row}>
+        <View style={s.flex}><Action onPress={()=>respond(action)}>Rispondi</Action></View>
+        <View style={s.flex}><Action secondary onPress={()=>launch('card',action)}>Profilo</Action></View></View>
+        {role?.can_manage&&<Action secondary onPress={()=>launch('pin',action)}>{fixed?.id===action.id?'Gestisci messaggio fissato':'Fissa messaggio'}</Action>}
         {!own&&<>
         <Action secondary onPress={()=>{setDraft(v=>(v+' @'+action.nickname+' ').trimStart().slice(0,500));menu(undefined);setTimeout(()=>input.current?.focus(),150)}}>{'Menziona @'+action.nickname}</Action>
-        {!!supabase&&<Action secondary onPress={()=>{menu(undefined);selectRival(action)}}>Sfida ai rigori</Action>}
+        {!!supabase&&<View style={s.row}><View style={s.flex}><Action secondary onPress={()=>launch('gift',action)}>Offri al Bar</Action></View><View style={s.flex}><Action secondary onPress={()=>{menu(undefined);selectRival(action)}}>Sfida ai rigori</Action></View></View>}
         <Action secondary disabled={chat.reported.has(action.id)} onPress={()=>{menu(undefined);setFlag(action.id)}}>{chat.reported.has(action.id)?'Segnalato':'Segnala messaggio'}</Action>
+        <ReportLink kind="utente" subject={action.nickname+' · messaggio '+action.id}/>
         <Action secondary onPress={()=>{doBlock(action);menu(undefined)}}>{'Blocca '+action.nickname}</Action></>}
         {role?.can_manage&&<Pressable accessibilityRole="button" onPress={()=>setDeleting(action.id)}
           style={[s.row,{minHeight:46,justifyContent:'center',borderRadius:14,backgroundColor:'#39151E'}]}>
@@ -321,7 +387,7 @@ export default function Chat() {
 
 const c=StyleSheet.create({
   page:{flex:1,width:'100%',maxWidth:620,alignSelf:'center'},
-  header:{...s.row,paddingHorizontal:14,paddingVertical:14,backgroundColor:'#260F16',borderBottomWidth:1,borderColor:'#5F2634'},
+  header:{...s.row,paddingHorizontal:14,paddingVertical:9,backgroundColor:'#260F16',borderBottomWidth:1,borderColor:'#5F2634'},
   icon:{width:42,height:42,borderRadius:21,backgroundColor:'#FFFFFF12',alignItems:'center',justifyContent:'center'},
   title:{fontSize:21,fontWeight:'900',color:'white',letterSpacing:-0.6,marginBottom:4},
   demo:{color:'#FFE4AF',paddingHorizontal:15,paddingVertical:10,textAlign:'center',fontSize:13,backgroundColor:'#37201C'},
@@ -335,8 +401,8 @@ const c=StyleSheet.create({
   message:{fontSize:16,lineHeight:22,color:'white'},
   footer:{...s.row,justifyContent:'space-between',gap:12,flexWrap:'wrap',alignSelf:'stretch',marginTop:2},
   small:{fontSize:11,color:'#DBD2D5',fontWeight:'500'},
-  composer:{...s.row,alignItems:'flex-end',paddingHorizontal:12,paddingVertical:9,backgroundColor:'#161217',borderTopWidth:1,borderColor:'#3F3136'},
-  input:{...s.flex,fontSize:16,lineHeight:22,textAlignVertical:'top',color:'white',paddingHorizontal:15,paddingVertical:12,minHeight:48,maxHeight:112,borderRadius:23,backgroundColor:'#2B252A'},
+  composer:{...s.row,alignItems:'flex-end',gap:6,paddingHorizontal:9,paddingVertical:8,backgroundColor:'#161217',borderTopWidth:1,borderColor:'#3F3136'},
+  input:{...s.flex,minWidth:0,fontSize:16,lineHeight:22,textAlignVertical:'top',color:'white',paddingHorizontal:15,paddingVertical:12,minHeight:48,maxHeight:112,borderRadius:23,backgroundColor:'#2B252A'},
   send:{width:48,height:48,borderRadius:24,justifyContent:'center',alignItems:'center',backgroundColor:colors.primary},
   shade:{flex:1,backgroundColor:'#050206D9'},
   center:{flexGrow:1,justifyContent:'center',alignItems:'center',padding:18},

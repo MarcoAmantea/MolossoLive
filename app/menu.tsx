@@ -1,3 +1,4 @@
+import {PrivacyLinks} from '@/components/Community';
 import {useEffect,useRef,useState} from 'react';
 import {Animated,Image,Platform,Pressable,ScrollView,Share,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -59,7 +60,7 @@ export default function Menu(){
             <View style={s.row}><Text style={[a.kicker,s.flex]}>MOLOSSO LIVE</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Chiudi" onPress={close} style={c.close}><X color="white" size={20}/></Pressable>
             </View>
-            <Pressable style={s.row} onPress={()=>router.replace('/profilo')} accessibilityRole="button" accessibilityLabel="Tessera del tifoso">
+            <Pressable style={s.row} onPress={()=>router.push('/profilo')} accessibilityRole="button" accessibilityLabel="Tessera del tifoso">
               <Avatar value={info?.avatar} size={54}/>
               <View style={[s.flex,{gap:3}]}><Text numberOfLines={1} adjustsFontSizeToFit style={s.title}>{info?.nickname||'Il mio profilo'}</Text>
                 <Text style={a.gold}>{rank.title} · Liv. {rank.level}</Text>
@@ -70,13 +71,13 @@ export default function Menu(){
         </View>
         <View style={{paddingHorizontal:16,gap:12}}>
           <View style={[c.group,{backgroundColor:'#391522',borderColor:'#87344B'}]}>
-            {role?.can_manage&&entry(Radio,'Regia Live',()=>router.replace('/regia'))}
-            {entry(Pencil,'Modifica profilo',()=>router.replace({pathname:'/profilo',params:{modify:'1'}}))}
-            {entry(Bell,'Impostazioni e notifiche',()=>router.replace('/impostazioni'))}
+            {role?.can_manage&&entry(Radio,'Regia Live',()=>router.push('/regia'))}
+            {entry(Pencil,'Modifica profilo',()=>router.push({pathname:'/profilo',params:{modify:'1'}}))}
+            {entry(Bell,'Impostazioni e notifiche',()=>router.push('/impostazioni'))}
           </View>
           <View style={c.group}>
-            {entry(ClipboardList,'Pagelle',()=>router.replace('/pagelle'))}
-            {last&&entry(Newspaper,'Gazzetta del Molosso',()=>router.replace({pathname:'/gazzetta',params:{id:last.id}}))}
+            {entry(ClipboardList,'Pagelle',()=>router.push('/pagelle'))}
+            {last&&entry(Newspaper,'Gazzetta del Molosso',()=>router.push({pathname:'/gazzetta',params:{id:last.id}}))}
             {entry(Globe2,'Molossi nel mondo')}
             {section==='Molossi nel mondo'&&<World revision={info?.city??''}/>}
             {entry(Activity,'I miei progressi')}
@@ -89,7 +90,8 @@ export default function Menu(){
             <CreatorSignature width={width} live={false} trigger={<Row icon={Heart} label="Chi ha creato MolossoLive"/>}/>
             {entry(ShieldCheck,'Privacy e regolamento')}
             {section==='Privacy e regolamento'&&<View style={{gap:10,padding:14}}>
-              <Text style={a.sub}>Nel Bar gli altri tifosi vedono nickname, settore, foto e messaggi. La mappa mostra conteggi per città. Scegli tu se aggiungere la tua.</Text>
+              <PrivacyLinks/>
+              <Text style={a.sub}>Nel Bar gli altri tifosi vedono nickname, settore, foto e messaggi. La mappa mostra conteggi per città. Dal pulsante + del Bar puoi scegliere se mostrare città e statistiche nella tua tessera.</Text>
               <Text style={a.sub}>Rispetta gli altri, evita spam e non pubblicare dati personali. Tieni premuto un messaggio per segnalarlo o bloccare chi lo ha scritto.</Text>
               <Text style={a.sub}>Le notifiche della chat possono mostrare il testo sullo schermo bloccato. Puoi disattivarle dalle impostazioni.</Text>
             </View>}

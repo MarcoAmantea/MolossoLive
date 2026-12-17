@@ -3,7 +3,7 @@
     "name": "MolossoLive",
     "slug": "molossolive",
     "scheme": "molossolive",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -11,6 +11,11 @@
     "ios": { "supportsTablet": true },
     "android": {
       "package": "it.molossolive.app",
+      "versionCode": 3,
+      "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
@@ -30,14 +35,14 @@
       ["expo-image-picker", {
         "photosPermission": "Scegli una foto da usare per la tua giornata allo stadio.",
         "cameraPermission": "Usa la fotocamera per scattare la tua Foto Matchday.",
-        "microphonePermission": false
+        "microphonePermission": "Registra un vocale di massimo 20 secondi per il Bar del Molosso."
       }],
       ["expo-camera", {
         "cameraPermission": "Usa la fotocamera per scattare la tua Foto Matchday.",
-        "microphonePermission": false,
+        "microphonePermission": "Registra un vocale di massimo 20 secondi per il Bar del Molosso.",
         "recordAudioAndroid": false
       }],
-      ["expo-av", { "microphonePermission": false }],
+      ["expo-av", { "microphonePermission": "Registra un vocale di massimo 20 secondi per il Bar del Molosso." }],
       ["expo-media-library", {
         "photosPermission": "Scegli una foto da usare per la tua giornata allo stadio.",
         "savePhotosPermission": "Salva nella galleria la Foto Matchday con la cornice scelta.",

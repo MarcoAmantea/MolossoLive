@@ -1,3 +1,4 @@
+import {PrivacyLinks} from '@/components/Community';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -128,6 +129,10 @@ export default function Settings(){
         <View style={c.group}>
           <Text style={c.heading} accessibilityRole="header">Dentro l’app</Text>
           <GoalToggle/>
+        </View>
+        <View style={c.group}>
+          <Text style={c.heading} accessibilityRole="header">Privacy e account</Text>
+          <View style={c.list}><PrivacyLinks/></View>
         </View>
         {!!values&&<Pressable accessibilityRole="button" style={c.system}
           onPress={()=>void openNotificationSettings().catch(()=>warn('Apri le impostazioni del telefono.'))}>

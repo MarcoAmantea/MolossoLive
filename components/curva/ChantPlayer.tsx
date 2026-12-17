@@ -1,3 +1,4 @@
+import {ReportLink} from '@/components/Community';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -104,6 +105,7 @@ export function ChantPlayer({player,item,title,context}:{player:ReturnType<typeo
       <Pressable onPress={()=>void save()} accessibilityRole="button" disabled={saving}
         accessibilityLabel={'Scarica '+title} style={c.save}><Download color={saving?'#95868A':'white'} size={21}/></Pressable>
     </View>
+    {item.source===null&&<ReportLink kind="coro" subject={title+' · '+item.file}/>}
     {!!notice&&<Text accessibilityLiveRegion="polite" style={s.meta}>{notice}</Text>}
   </View>;
 }

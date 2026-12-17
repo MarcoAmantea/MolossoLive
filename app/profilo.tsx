@@ -1,3 +1,4 @@
+import {usePublicationRules} from '@/components/Community';
 import {BarAdmin,OwnerBadge,useBarRole} from '@/components/BarAdmin';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
@@ -18,6 +19,7 @@ import {supabase} from '@/lib/supabase';
 import {World,Progress,cities,choices} from '@/components/FanPanels';
 export default function Profilo(){
  const {info,change,error,linked}=useFan();
+ const rules=usePublicationRules();
  const role=useBarRole(info?.player);
  const [name,nick]=useState(''),[badge,sector]=useState<Profile['badge']>('Curva Sud'),[avatar,picture]=useState<string|null>(null);
  const [city,choose]=useState<string|null>(null),[search,find]=useState(''),[editing,edit]=useState(false),[busy,work]=useState(false),[note,tell]=useState('');
@@ -87,13 +89,13 @@ export default function Profilo(){
     <TextInput value={name} onChangeText={v=>{edit(true);nick(v)}} maxLength={24} placeholderTextColor="#C5B0BB" placeholder="Nickname" accessibilityLabel="Nickname" style={c.input}/>
     <View style={c.wrap}>{sectors.map(v=>chip(v,badge===v,()=>sector(v)))}</View>
     {!!supabase&&<><View style={c.wrap}>{symbols.map(v=>chip(v,avatar===v,()=>picture(v)))}{chip('Stemma',!avatar,()=>picture(null))}<Pressable accessibilityLabel="Scegli foto" style={a.chip} onPress={photo}><Camera color={gold} size={20}/></Pressable></View>
-    <Text style={a.gold}>Città facoltativa · Solo conteggi sulla mappa</Text>
+    <Text style={a.gold}>Città facoltativa · Nascosta nella tessera del Bar finché non scegli di mostrarla</Text>
     {city?chip((cities.get(city)?.name??'Città')+'  ×',true,()=>{choose(null);find('')}):<>
      <TextInput placeholder="Cerca città o centro vicino" accessibilityLabel="Città" placeholderTextColor="#C5B0BB" style={c.input} value={search} onChangeText={v=>{edit(true);find(v)}}/>
      {results.map(r=>chip(r.name,false,()=>{choose(r.id);find('')},r.id))}
      {search.trim().length>1&&!results.length&&<Text style={a.sub}>Prova un centro vicino o il nome internazionale.</Text>}
     </>}</>}
-    <Action disabled={busy} onPress={submit}>{supabase?'Salva profilo':'Salva nickname offline'}</Action>
+    <Action disabled={busy} onPress={()=>void rules.check(submit)}>{supabase?'Salva profilo':'Salva nickname offline'}</Action>
     {existing&&<Action secondary onPress={()=>{edit(false);tell('');find('')}}>Annulla</Action>}
    </View>:!info?.nickname?<Action onPress={()=>edit(true)}>Personalizza la tessera</Action>:null}
    <Progress xp={xp} owner={role?.can_manage}/>
@@ -104,6 +106,7 @@ export default function Profilo(){
    </View>:<Text style={a.sub}>Profilo anonimo su questo dispositivo. Se cancelli i dati dell’app puoi perdere l’accesso.</Text>}
    <World revision={info?.city??''}/>
   </ScrollView>
+  {rules.dialog}
  </SafeAreaView></LinearGradient>
 }
 const c=StyleSheet.create({

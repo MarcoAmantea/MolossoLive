@@ -5,11 +5,12 @@ import { supabase } from '@/lib/supabase';
 import { presenceCount } from '@/lib/chat';
 
 const BarContext = createContext<{
-  typing:string[];signal:()=>void;count:number|null; active:boolean; setMember:(id:string|null)=>void;
-}>({typing:[],signal:()=>{},count:null,active:false,setMember:()=>{}});
+  online:string[];typing:string[];signal:()=>void;count:number|null; active:boolean; setMember:(id:string|null)=>void;
+}>({online:[],typing:[],signal:()=>{},count:null,active:false,setMember:()=>{}});
 export const useBar = ()=>useContext(BarContext);
 
 export function BarPresence({children}:PropsWithChildren) {
+  const [online,setOnline]=useState<string[]>([]);
   const [typing,show]=useState<string[]>([]),last=useRef(0);
   const [active,setActive]=useState(AppState.currentState!=='background');
   const [member,setMember]=useState<string|null>(null);
@@ -23,12 +24,16 @@ export function BarPresence({children}:PropsWithChildren) {
   // The home screen observes. Only a chat reader in the foreground is tracked.
   useEffect(()=>{
     const db=supabase;
-    setCount(null);
+    setCount(null);setOnline([]);
     if(!db) return;
     let alive=true;
     const channel=db.channel('bar-del-molosso',{config:{presence:{enabled:true}}});
     const sync=()=>{
-      if(alive) setCount(presenceCount(channel.presenceState<{member:string}>()));
+      if(alive){
+        const state=channel.presenceState<{member:string}>();
+        setCount(presenceCount(state));
+        setOnline(Object.values(state).flat().map(x=>x.member));
+      }
     };
     const writers=new Map<string,number>();
     function expire(){
@@ -42,7 +47,7 @@ export function BarPresence({children}:PropsWithChildren) {
     }).on('presence',{event:'sync'},sync).subscribe(status=>{
       if(!alive) return;
       if(status==='SUBSCRIBED') connect({channel});
-      else {connect(undefined);setCount(null)}
+      else {connect(undefined);setCount(null);setOnline([])}
     });
     return ()=>{
       alive=false;
@@ -57,8 +62,8 @@ export function BarPresence({children}:PropsWithChildren) {
     const track=async()=>{
       try{
         const result=await channel.track({member});
-        if(alive && result!=='ok') setCount(null);
-      }catch{if(alive)setCount(null)}
+        if(alive && result!=='ok'){setCount(null);setOnline([])}
+      }catch{if(alive){setCount(null);setOnline([])}}
     };
     void track();
     return ()=>{
@@ -72,7 +77,7 @@ export function BarPresence({children}:PropsWithChildren) {
     last.current=Date.now();
     void connection.channel.send({type:'broadcast',event:'typing',payload:{id:member}}).catch(()=>{});
   }
-  return <BarContext.Provider value={{typing,signal,active,count,setMember}}>{children}</BarContext.Provider>;
+  return <BarContext.Provider value={{online,typing,signal,active,count,setMember}}>{children}</BarContext.Provider>;
 }
 
 export function Online() {

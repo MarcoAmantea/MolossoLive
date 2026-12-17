@@ -1,3 +1,4 @@
+import {usePublicationRules} from '@/components/Community';
 import { useState,useCallback,useMemo } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -49,6 +50,7 @@ export function Songbook(){
 }
 
 function Proposal({close,sent}:{close:()=>void;sent:()=>void}){
+  const rules=usePublicationRules();
   const [title,name]=useState('');
   const [context,describe]=useState('');
   const [audio,select]=useState<Picker.DocumentPickerAsset>();
@@ -90,10 +92,11 @@ function Proposal({close,sent}:{close:()=>void;sent:()=>void}){
           {!!error&&<Text accessibilityRole="alert" style={s.gold}>{error}</Text>}
           {!supabase&&<Text style={s.meta}>L’invio richiede la connessione a Supabase.</Text>}
           <Pressable style={[surfaces.action,(!supabase||busy||!audio||title.trim().length<2)&&{opacity:0.5}]} disabled={!supabase||busy||!audio||title.trim().length<2}
-            onPress={upload} accessibilityRole="button"><Text style={s.label}>{busy?'Invio…':'Invia per approvazione'}</Text></Pressable>
+            onPress={()=>void rules.check(upload)} accessibilityRole="button"><Text style={s.label}>{busy?'Invio…':'Invia per approvazione'}</Text></Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    {rules.dialog}
   </Modal>;
 }
 const c=StyleSheet.create({

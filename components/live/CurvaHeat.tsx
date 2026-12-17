@@ -29,7 +29,7 @@ function Flares(){
     </Svg>
   </Animated.View>
 }
-export function CurvaHeat({id}:{id:string}){
+export function CurvaHeat({id,compact=false}:{id:string;compact?:boolean}){
   const [heat,set]=useState<Heat>(),[now,tick]=useState(Date.now);
   const [until,lock]=useState(0),[busy,wait]=useState(false),[error,tell]=useState('');
   const sending=useRef(false);
@@ -70,6 +70,9 @@ export function CurvaHeat({id}:{id:string}){
   }
   const {value,label}=temperature(heat,now);
   const seconds=Math.max(0,Math.ceil((until-now)/1000));
+  if(compact)return <View style={{alignItems:'center',gap:4}}><Pressable disabled={busy||seconds>0} onPress={cheer} accessibilityRole="button" style={[s.row,c.button]}>
+    <Flame color="#FFE7A6" size={18}/><Text style={s.label}>{seconds?seconds+' s':'Esulta!'} · {heat?.cheers??0} in partita</Text>
+  </Pressable>{!!error&&<Text style={s.meta}>{error}</Text>}</View>;
   return <LinearGradient style={c.panel} colors={['#461525','#20161B']} start={{x:0,y:0}} end={{x:1,y:1}}>
     {value>=95&&<Flares/>}
     <View style={s.row}>
