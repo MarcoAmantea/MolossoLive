@@ -1,0 +1,73 @@
+name: MolossoLive APK
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: molossolive-android-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.repository == 'MarcoAmantea/MolossoLive' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepara Expo e il progetto Android
+        run: |
+          test -s google-services.json
+          test -s plugins/withMolossoWidget.js
+          npm ci
+          npm install --global eas-cli@18.4.0
+
+      - name: Genera APK con la firma di preview
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: '1'
+          GRADLE_OPTS: '-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false'
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Imposta EXPO_TOKEN nei segreti di GitHub Actions."
+            exit 1
+          fi
+          eas env:pull --environment preview --path "$RUNNER_TEMP/preview.env" --non-interactive
+          node <<'NODE'
+          const { parseEnv } = require('node:util');
+          const { readFileSync } = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const vars = parseEnv(readFileSync(process.env.RUNNER_TEMP + '/preview.env','utf8'));
+          for (const key of ['EXPO_PUBLIC_SUPABASE_URL','EXPO_PUBLIC_SUPABASE_ANON_KEY','EXPO_PUBLIC_GOOGLE_LOGIN']) {
+            if (!vars[key]) throw Error('Manca la variabile preview ' + key);
+            process.env[key] = vars[key];
+          }
+          execFileSync('eas', ['build','--platform','android','--profile','preview',
+            '--local','--non-interactive','--output',process.env.RUNNER_TEMP+'/MolossoLive.apk'],{stdio:'inherit'});
+          NODE
+
+      - name: Verifica la firma Android
+        run: |
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$signer" verify --verbose "$RUNNER_TEMP/MolossoLive.apk"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MolossoLive-APK
+          path: ${{ runner.temp }}/MolossoLive.apk
+          if-no-files-found: error
+          retention-days: 1
