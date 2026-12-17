@@ -6,9 +6,9 @@ import type { Match, Player } from '@/services/club';
 import { readReport, resolveLineup, type Post, type Report } from './lineups';
 
 const archive:Record<string,Report> = archived;
-const feeds=['https://www.forzanocerina.it','https://www.nocerinalive.it','https://calciowebpuglia.it'];
+export const feeds=['https://www.forzanocerina.it','https://www.nocerinalive.it','https://calciowebpuglia.it'];
 
-async function search(host:string,game:Match,roster:Player[],signal:AbortSignal) {
+export async function search(host:string,game:Match,roster:Player[],signal:AbortSignal) {
   const day=game.kickoff.slice(0,10);
   const end=new Date(Date.parse(day)+3*86400000).toISOString().slice(0,10);
   const url=host+'/wp-json/wp/v2/posts?after='+day+'T00:00:00&before='+end+

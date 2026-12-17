@@ -1,0 +1,822 @@
+{
+  "season": 2026,
+  "source": "https://www.calciotel.it/classifica-marcatori/serie-d-girone-h/00021/2026",
+  "checked_at": "2026-12-17T10:57:51.494Z",
+  "scorers": [
+    {
+      "name": "Silvestro Michele",
+      "team": "Martina",
+      "goals": 10
+    },
+    {
+      "name": "Ahmetaj Matteo",
+      "team": "Virtus Francavilla",
+      "goals": 8
+    },
+    {
+      "name": "Molina David",
+      "team": "Palmese",
+      "goals": 8
+    },
+    {
+      "name": "Trombino Alfredo",
+      "team": "Nardò",
+      "goals": 8
+    },
+    {
+      "name": "Cardella Federico",
+      "team": "Nocerina",
+      "goals": 7
+    },
+    {
+      "name": "Lopez Giuseppe",
+      "team": "Bisceglie",
+      "goals": 7
+    },
+    {
+      "name": "Negro Antonio",
+      "team": "Real Forio",
+      "goals": 7
+    },
+    {
+      "name": "Puntoriere Marco",
+      "team": "Palmese",
+      "goals": 7
+    },
+    {
+      "name": "Santarpia Antonio",
+      "team": "Manfredonia",
+      "goals": 7
+    },
+    {
+      "name": "Furtado Willis",
+      "team": "Ischia Isola Verde",
+      "goals": 6
+    },
+    {
+      "name": "Santoro Domenico",
+      "team": "Gravina",
+      "goals": 6
+    },
+    {
+      "name": "Santoro Giacomo",
+      "team": "Gladiator",
+      "goals": 6
+    },
+    {
+      "name": "Liguori Luigi",
+      "team": "Gladiator",
+      "goals": 5
+    },
+    {
+      "name": "Musy Mario",
+      "team": "Fidelis Andria",
+      "goals": 5
+    },
+    {
+      "name": "Qeros Frenci",
+      "team": "Gravina",
+      "goals": 5
+    },
+    {
+      "name": "Sane Adama",
+      "team": "Melfi",
+      "goals": 5
+    },
+    {
+      "name": "Sosa Franco",
+      "team": "Brindisi",
+      "goals": 5
+    },
+    {
+      "name": "Vono Riccardo",
+      "team": "Real Normanna",
+      "goals": 5
+    },
+    {
+      "name": "Barbero Valentin",
+      "team": "Brindisi",
+      "goals": 4
+    },
+    {
+      "name": "Battista Ignazio",
+      "team": "Martina",
+      "goals": 4
+    },
+    {
+      "name": "D'Agostino Stefano",
+      "team": "Turris",
+      "goals": 4
+    },
+    {
+      "name": "Ferraro Luca",
+      "team": "Fidelis Andria",
+      "goals": 4
+    },
+    {
+      "name": "La Monica Giuseppe",
+      "team": "Bisceglie",
+      "goals": 4
+    },
+    {
+      "name": "Teyou Tamo Frank",
+      "team": "Real Forio",
+      "goals": 4
+    },
+    {
+      "name": "Bangal Faisal Abdul",
+      "team": "Turris",
+      "goals": 3
+    },
+    {
+      "name": "Carretta Mirko",
+      "team": "Brindisi",
+      "goals": 3
+    },
+    {
+      "name": "Castagna Luigi",
+      "team": "Real Forio",
+      "goals": 3
+    },
+    {
+      "name": "Crisci Clemente",
+      "team": "Palmese",
+      "goals": 3
+    },
+    {
+      "name": "Cruz Nico",
+      "team": "Martina",
+      "goals": 3
+    },
+    {
+      "name": "Da Silva Joel",
+      "team": "Francavilla",
+      "goals": 3
+    },
+    {
+      "name": "Della Pietra Vincenzo Paolino",
+      "team": "Real Normanna",
+      "goals": 3
+    },
+    {
+      "name": "Gigliotti Guillaume",
+      "team": "Manfredonia",
+      "goals": 3
+    },
+    {
+      "name": "Giuliodori Franco",
+      "team": "Palmese",
+      "goals": 3
+    },
+    {
+      "name": "Lo Iacono Giuseppe",
+      "team": "Turris",
+      "goals": 3
+    },
+    {
+      "name": "Maffei Claudio",
+      "team": "Francavilla",
+      "goals": 3
+    },
+    {
+      "name": "Orlandi Andrea",
+      "team": "Manfredonia",
+      "goals": 3
+    },
+    {
+      "name": "Pecchia Giuseppe",
+      "team": "Real Normanna",
+      "goals": 3
+    },
+    {
+      "name": "Pinto Nicola",
+      "team": "Bisceglie",
+      "goals": 3
+    },
+    {
+      "name": "Renelus Bertony",
+      "team": "Nocerina",
+      "goals": 3
+    },
+    {
+      "name": "Romano Salvatore",
+      "team": "Gladiator",
+      "goals": 3
+    },
+    {
+      "name": "Scafetta Francesco",
+      "team": "Nocerina",
+      "goals": 3
+    },
+    {
+      "name": "Scala Salvatore",
+      "team": "Turris",
+      "goals": 3
+    },
+    {
+      "name": "Scaringella Michele",
+      "team": "Gravina",
+      "goals": 3
+    },
+    {
+      "name": "Vano Michele",
+      "team": "Turris",
+      "goals": 3
+    },
+    {
+      "name": "Visconti Giuseppe",
+      "team": "Virtus Francavilla",
+      "goals": 3
+    },
+    {
+      "name": "Addae Bright",
+      "team": "Real Normanna",
+      "goals": 2
+    },
+    {
+      "name": "Allushaj Eder",
+      "team": "Fidelis Andria",
+      "goals": 2
+    },
+    {
+      "name": "Asencio Moraes Raul",
+      "team": "Palmese",
+      "goals": 2
+    },
+    {
+      "name": "Balba Daniele",
+      "team": "Manfredonia",
+      "goals": 2
+    },
+    {
+      "name": "Bi Vannie Norris Tra",
+      "team": "Virtus Francavilla",
+      "goals": 2
+    },
+    {
+      "name": "Biagiotti Marco",
+      "team": "Virtus Francavilla",
+      "goals": 2
+    },
+    {
+      "name": "Bonavita Simone",
+      "team": "Ebolitana",
+      "goals": 2
+    },
+    {
+      "name": "Cambrini Silvio",
+      "team": "Real Normanna",
+      "goals": 2
+    },
+    {
+      "name": "Ciprio Bruno",
+      "team": "Ebolitana",
+      "goals": 2
+    },
+    {
+      "name": "Coulibaly Kassoum",
+      "team": "Gladiator",
+      "goals": 2
+    },
+    {
+      "name": "De Angelis Durante Roberto",
+      "team": "Brindisi",
+      "goals": 2
+    },
+    {
+      "name": "De Gregorio Daniele",
+      "team": "Gladiator",
+      "goals": 2
+    },
+    {
+      "name": "Diaw Mamadou",
+      "team": "Martina",
+      "goals": 2
+    },
+    {
+      "name": "Favetta Ciro",
+      "team": "Real Normanna",
+      "goals": 2
+    },
+    {
+      "name": "Filosa Giovanni",
+      "team": "Real Forio",
+      "goals": 2
+    },
+    {
+      "name": "Florio Filippo",
+      "team": "Real Forio",
+      "goals": 2
+    },
+    {
+      "name": "Gatto Alessandro",
+      "team": "Bisceglie",
+      "goals": 2
+    },
+    {
+      "name": "Gningue Omar",
+      "team": "Ischia Isola Verde",
+      "goals": 2
+    },
+    {
+      "name": "Kisseih Abraham",
+      "team": "Fidelis Andria",
+      "goals": 2
+    },
+    {
+      "name": "Llanos Agustin",
+      "team": "Martina",
+      "goals": 2
+    },
+    {
+      "name": "Malva Alessandro",
+      "team": "Virtus Francavilla",
+      "goals": 2
+    },
+    {
+      "name": "Margheriti Filippo",
+      "team": "Nardò",
+      "goals": 2
+    },
+    {
+      "name": "Marinaj Kledi",
+      "team": "Francavilla",
+      "goals": 2
+    },
+    {
+      "name": "Masala Michele",
+      "team": "Real Normanna",
+      "goals": 2
+    },
+    {
+      "name": "Mecca Bryan",
+      "team": "Gravina",
+      "goals": 2
+    },
+    {
+      "name": "Montanino Riccardo",
+      "team": "Ischia Isola Verde",
+      "goals": 2
+    },
+    {
+      "name": "Mungo Domenico",
+      "team": "Virtus Francavilla",
+      "goals": 2
+    },
+    {
+      "name": "Orefice Cristian",
+      "team": "Gladiator",
+      "goals": 2
+    },
+    {
+      "name": "Papasergio Alessio",
+      "team": "Turris",
+      "goals": 2
+    },
+    {
+      "name": "Porzio Alessio",
+      "team": "Gravina",
+      "goals": 2
+    },
+    {
+      "name": "Puca Andrea",
+      "team": "Real Forio",
+      "goals": 2
+    },
+    {
+      "name": "Romano Andrea",
+      "team": "Nocerina",
+      "goals": 2
+    },
+    {
+      "name": "Sainz-Maza Miguel Angel",
+      "team": "Manfredonia",
+      "goals": 2
+    },
+    {
+      "name": "Santaniello Emanuele",
+      "team": "Nocerina",
+      "goals": 2
+    },
+    {
+      "name": "Stefanelli Francesco",
+      "team": "Nocerina",
+      "goals": 2
+    },
+    {
+      "name": "Taccogna Felice",
+      "team": "Bisceglie",
+      "goals": 2
+    },
+    {
+      "name": "Tangorre Claudio",
+      "team": "Bisceglie",
+      "goals": 2
+    },
+    {
+      "name": "Vitale Mattia",
+      "team": "Ischia Isola Verde",
+      "goals": 2
+    },
+    {
+      "name": "Albertini Alessandro",
+      "team": "Virtus Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "Antinucci Andrea",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Barone Vincenzo",
+      "team": "Turris",
+      "goals": 1
+    },
+    {
+      "name": "Berardocco Luca",
+      "team": "Turris",
+      "goals": 1
+    },
+    {
+      "name": "Bolcano Daniele",
+      "team": "Palmese",
+      "goals": 1
+    },
+    {
+      "name": "Bottalico Andrea",
+      "team": "Palmese",
+      "goals": 1
+    },
+    {
+      "name": "Cabrera Padilla Ivory",
+      "team": "Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "Calderoni Marco",
+      "team": "Virtus Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "Carullo Gioacchino",
+      "team": "Manfredonia",
+      "goals": 1
+    },
+    {
+      "name": "Cassandro Marco",
+      "team": "Gladiator",
+      "goals": 1
+    },
+    {
+      "name": "Ceccarini Simone",
+      "team": "Nardò",
+      "goals": 1
+    },
+    {
+      "name": "Chiaradia Giuseppe",
+      "team": "Gravina",
+      "goals": 1
+    },
+    {
+      "name": "Chiocca Vincenzo",
+      "team": "Fidelis Andria",
+      "goals": 1
+    },
+    {
+      "name": "Codraro Stefano",
+      "team": "Real Normanna",
+      "goals": 1
+    },
+    {
+      "name": "Colella Silvio",
+      "team": "Bisceglie",
+      "goals": 1
+    },
+    {
+      "name": "Colucci Diego",
+      "team": "Gladiator",
+      "goals": 1
+    },
+    {
+      "name": "Corvino Vincenzo",
+      "team": "Virtus Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "De Feo Francesco Pio",
+      "team": "Melfi",
+      "goals": 1
+    },
+    {
+      "name": "Desiato Samuele",
+      "team": "Manfredonia",
+      "goals": 1
+    },
+    {
+      "name": "Di Lorenzo Giovanni",
+      "team": "Real Forio",
+      "goals": 1
+    },
+    {
+      "name": "Di Nolfo Francesco",
+      "team": "Nocerina",
+      "goals": 1
+    },
+    {
+      "name": "Diabate' Yacou",
+      "team": "Ebolitana",
+      "goals": 1
+    },
+    {
+      "name": "Diaby Aboubakar",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Dieng Alex",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Edera Simone",
+      "team": "Nocerina",
+      "goals": 1
+    },
+    {
+      "name": "Esposito Roberto",
+      "team": "Real Forio",
+      "goals": 1
+    },
+    {
+      "name": "Faella Alessio",
+      "team": "Real Normanna",
+      "goals": 1
+    },
+    {
+      "name": "Faella Chriastian",
+      "team": "Ischia Isola Verde",
+      "goals": 1
+    },
+    {
+      "name": "Felleca Francesco",
+      "team": "Real Normanna",
+      "goals": 1
+    },
+    {
+      "name": "Fievez Thomas",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Figueiredo Bruno",
+      "team": "Ischia Isola Verde",
+      "goals": 1
+    },
+    {
+      "name": "Fiore Simone",
+      "team": "Gravina",
+      "goals": 1
+    },
+    {
+      "name": "Forcini Alex",
+      "team": "Ischia Isola Verde",
+      "goals": 1
+    },
+    {
+      "name": "Forte Francesco",
+      "team": "Real Normanna",
+      "goals": 1
+    },
+    {
+      "name": "Ganchier Brian",
+      "team": "Gravina",
+      "goals": 1
+    },
+    {
+      "name": "Gentile Tommaso",
+      "team": "Gravina",
+      "goals": 1
+    },
+    {
+      "name": "Grasso Gaetano",
+      "team": "Melfi",
+      "goals": 1
+    },
+    {
+      "name": "Hernaiz Luis",
+      "team": "Bisceglie",
+      "goals": 1
+    },
+    {
+      "name": "Iuliano Francesco",
+      "team": "Gladiator",
+      "goals": 1
+    },
+    {
+      "name": "Kapur Milos",
+      "team": "Manfredonia",
+      "goals": 1
+    },
+    {
+      "name": "La Branca Ruggero",
+      "team": "Bisceglie",
+      "goals": 1
+    },
+    {
+      "name": "Longo Stefano",
+      "team": "Ischia Isola Verde",
+      "goals": 1
+    },
+    {
+      "name": "Lonigro Federico",
+      "team": "Ebolitana",
+      "goals": 1
+    },
+    {
+      "name": "Mancini Angelo",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Martellotta Davide",
+      "team": "Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "Martino Gianvincenzo",
+      "team": "Bisceglie",
+      "goals": 1
+    },
+    {
+      "name": "Mastrovito Mattia",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Mazzacano Alessandro",
+      "team": "Ischia Isola Verde",
+      "goals": 1
+    },
+    {
+      "name": "Messina Antonio",
+      "team": "Ebolitana",
+      "goals": 1
+    },
+    {
+      "name": "Olivieri Daniele",
+      "team": "Brindisi",
+      "goals": 1
+    },
+    {
+      "name": "Olteanu Alberto",
+      "team": "Real Forio",
+      "goals": 1
+    },
+    {
+      "name": "Ori Riccardo",
+      "team": "Ischia Isola Verde",
+      "goals": 1
+    },
+    {
+      "name": "Paudice Luca",
+      "team": "Ebolitana",
+      "goals": 1
+    },
+    {
+      "name": "Persia Roberto",
+      "team": "Melfi",
+      "goals": 1
+    },
+    {
+      "name": "Polichetti Giuseppe",
+      "team": "Melfi",
+      "goals": 1
+    },
+    {
+      "name": "Polito Fabio",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Rayane Sanou",
+      "team": "Palmese",
+      "goals": 1
+    },
+    {
+      "name": "Resouf Shavy",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Rivadero Tomas",
+      "team": "Nardò",
+      "goals": 1
+    },
+    {
+      "name": "Rocco Antonio",
+      "team": "Virtus Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "Romano Antonio",
+      "team": "Palmese",
+      "goals": 1
+    },
+    {
+      "name": "Salzano Aiello",
+      "team": "Turris",
+      "goals": 1
+    },
+    {
+      "name": "Sarrica Antonino",
+      "team": "Nardò",
+      "goals": 1
+    },
+    {
+      "name": "Sasanelli Luca",
+      "team": "Martina",
+      "goals": 1
+    },
+    {
+      "name": "Schiavi Pio",
+      "team": "Fidelis Andria",
+      "goals": 1
+    },
+    {
+      "name": "Serrano Emanuele",
+      "team": "Real Forio",
+      "goals": 1
+    },
+    {
+      "name": "Skorb Filip",
+      "team": "Nardò",
+      "goals": 1
+    },
+    {
+      "name": "Speranza Mattia",
+      "team": "Palmese",
+      "goals": 1
+    },
+    {
+      "name": "Spinelli Michele",
+      "team": "Manfredonia",
+      "goals": 1
+    },
+    {
+      "name": "Suplja Elvaris",
+      "team": "Francavilla",
+      "goals": 1
+    },
+    {
+      "name": "Taglierino Vincenzo",
+      "team": "Fidelis Andria",
+      "goals": 1
+    },
+    {
+      "name": "Tolomello Filippo",
+      "team": "Fidelis Andria",
+      "goals": 1
+    },
+    {
+      "name": "Urain Ewan",
+      "team": "Brindisi",
+      "goals": 1
+    },
+    {
+      "name": "Urso Francesco",
+      "team": "Gravina",
+      "goals": 1
+    },
+    {
+      "name": "Van Ransbeeck Kenneth",
+      "team": "Gladiator",
+      "goals": 1
+    },
+    {
+      "name": "Verde Francesco",
+      "team": "Real Normanna",
+      "goals": 1
+    },
+    {
+      "name": "Vitelli Riccardo",
+      "team": "Nocerina",
+      "goals": 1
+    },
+    {
+      "name": "Zappettini Francesco",
+      "team": "Turris",
+      "goals": 1
+    },
+    {
+      "name": "Zenelaj Endri",
+      "team": "Brindisi",
+      "goals": 1
+    },
+    {
+      "name": "Zugaro Davide",
+      "team": "Ebolitana",
+      "goals": 1
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { parseScorers } from "./_shared/scorers.ts";
 import { nocerinaChannel, matchBroadcast, forzaChannel, readForza, radioWindow } from "./_shared/forza.ts";
 import assert from "node:assert/strict";
 import { syncPeriod, dueForReport, preserveEvents, collectCommentary, readCommentary } from "./_shared/commentary.ts";
@@ -10,6 +11,14 @@ import {
 } from "./_shared/parsers.ts";
 import { authentic, endpoint, sendBatch, withScorer } from "./_shared/jobs.ts";
 
+Deno.test("Girone H rejects empty or wrong editions and preserves tied players",()=>{
+  const teams=["Nocerina","Martina","Bisceglie","Nardo'","Melfi","Ischia","Turris","Palmese","Francavilla"];
+  const rows=teams.map(t=>'<span>TEST PLAYER</span><span>(<a href="/rosa-squadra/team/1-00021/2026">'+t+'</a>)</span>').join(" | ");
+  const page="<html><body>Serie D girone H — Stagione 2026/2027<table><tr><td>1</td><td>"+rows+"</td></tr></table></body></html>";
+  assert.equal(parseScorers(page,2026).length,9);
+  assert.throws(()=>parseScorers(page,2025));
+  assert.throws(()=>parseScorers(page.replace(rows,""),2026));
+ });
 const league = JSON.stringify({
   season: "2026/2027",
   rounds: [{

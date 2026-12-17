@@ -1,0 +1,73 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const {withAndroidManifest,withDangerousMod,withAppBuildGradle,withMainApplication}=require('expo/config-plugins');
+
+function publicConfig(){
+  const url=process.env.EXPO_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,'')||'';
+  const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim()||'';
+  if(!url||!key)return {url:'',key:''};
+  let valid=/^sb_publishable_[\w-]{16,}$/.test(key);
+  if(!valid&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(key)){
+    try{valid=JSON.parse(Buffer.from(key.split('.')[1],'base64url').toString()).role==='anon'}catch{}
+  }
+  if(!valid||!/^https:\/\/[a-z\d-]+\.supabase\.co$/.test(url))throw Error('Widget: usa solo URL Supabase e chiave pubblica');
+  return {url,key};
+}
+
+module.exports=function withMolossoWidget(config){
+  const pkg=config.android.package;
+  config=withAndroidManifest(config,c=>{
+    const manifest=c.modResults.manifest, app=manifest.application[0];
+    manifest.$['xmlns:tools']='http://schemas.android.com/tools';
+    const receiver=pkg+'.MatchWidget';
+    app.receiver=(app.receiver||[]).filter(r=>r.$['android:name']!==receiver);
+    app.receiver.push({
+      $:{'android:name':receiver,'android:exported':'false','android:label':'MolossoLive · Matchday'},
+      'intent-filter':[{action:[{$:{'android:name':'android.appwidget.action.APPWIDGET_UPDATE'}}]}],
+      'meta-data':[{$:{'android:name':'android.appwidget.provider','android:resource':'@xml/mol_match_info'}}]
+    });
+    // Exactly one FCM handler. The subclass always delegates to Expo first.
+    const expo='expo.modules.notifications.service.ExpoFirebaseMessagingService', push=pkg+'.MatchPushService';
+    app.service=(app.service||[]).filter(r=>![expo,push].includes(r.$['android:name']));
+    app.service.push({$:{'android:name':expo,'tools:node':'remove'}},
+      {$:{'android:name':push,'android:exported':'false'},
+       'intent-filter':[{$:{'android:priority':'-1'},action:[{$:{'android:name':'com.google.firebase.MESSAGING_EVENT'}}]}]});
+    return c;
+  });
+  config=withAppBuildGradle(config,c=>{
+    if(!c.modResults.contents.includes('// Molosso widget dependencies')){
+      const version=require('expo-notifications/package.json').version;
+      c.modResults.contents+="\n// Molosso widget dependencies\ndependencies {\n  implementation(findProject(':expo-notifications') ?: 'host.exp.exponent:expo.modules.notifications:"+version+"')\n  implementation 'com.google.firebase:firebase-messaging:24.0.1'\n}\n";
+    }
+    return c;
+  });
+  config=withMainApplication(config,c=>{
+    const tag='PackageList(this).packages.apply {';
+    if(!c.modResults.contents.includes('add(MatchWidgetPackage())')){
+      if(!c.modResults.contents.includes(tag))throw Error('Verifica template MainApplication.kt del widget');
+      c.modResults.contents=c.modResults.contents.replace(tag,tag+'\n              add(MatchWidgetPackage())');
+    }
+    return c;
+  });
+  return withDangerousMod(config,['android',async c=>{
+    const {url,key}=publicConfig();
+    const root=c.modRequest.projectRoot;
+    const main=path.join(c.modRequest.platformProjectRoot,'app/src/main');
+    const java=path.join(main,'java',...pkg.split('.'));
+    const res=path.join(main,'res');
+    fs.mkdirSync(java,{recursive:true});
+    for(const name of ['MatchWidget','MatchWidgetPackage','MatchPushService','MatchTime']){
+      fs.copyFileSync(path.join(__dirname,'widget',name+'.java'),path.join(java,name+'.java'));
+    }
+    fs.writeFileSync(path.join(java,'MatchConfig.java'),'package '+pkg+';\nfinal class MatchConfig { static final String URL='+JSON.stringify(url)+', KEY='+JSON.stringify(key)+'; }\n');
+    fs.cpSync(path.join(__dirname,'widget/res'),res,{recursive:true});
+    const img=path.join(res,'drawable-nodpi');
+    fs.mkdirSync(img,{recursive:true});
+    for(const file of fs.readdirSync(path.join(root,'assets/opponents')).filter(f=>f.endsWith('.png'))){
+      fs.copyFileSync(path.join(root,'assets/opponents',file),path.join(img,'mol_'+file.replaceAll('-','_')));
+    }
+    fs.copyFileSync(path.join(root,'assets/brand/nocerina.png'),path.join(img,'mol_nocerina.png'));
+    fs.copyFileSync(path.join(root,'assets/images/crest.png'),path.join(img,'mol_crest.png'));
+    return c;
+  }]);
+};

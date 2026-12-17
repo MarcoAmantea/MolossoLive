@@ -22,7 +22,9 @@ export default function Campionato(){
         style={[s.flex,a.chip,{alignItems:'center',minHeight:44,justifyContent:'center'},table===!!i&&{backgroundColor:'#BC1837'}]}>
         <Text style={s.label}>{label}</Text>
       </Pressable>)}</View>
-    {table?<>{teams.length?<League teams={teams}/>:<Text style={s.meta}>Classifica in aggiornamento</Text>}
+    {table?<><Pressable accessibilityRole="button" onPress={()=>router.push('/statistiche')} style={[s.row,a.panel]}>
+      <Text style={[s.flex,s.label]}>Marcatori del girone H</Text><Text style={s.gold}>Statistiche ›</Text>
+    </Pressable>{teams.length?<League teams={teams}/>:<Text style={s.meta}>Classifica in aggiornamento</Text>}
       <Text style={s.meta}>Fonte · NocerinaLive.it</Text></>:calendarLoading?<Text style={s.meta}>Aggiorno il calendario…</Text>:<>
       <View style={s.row}>{['Prossime gare','Risultati'].map((name,i)=>
         <Pressable key={name} accessibilityRole="button" accessibilityState={{selected:history===!!i}} disabled={!i&&!next.length}

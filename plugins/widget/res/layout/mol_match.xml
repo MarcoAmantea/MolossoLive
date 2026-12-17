@@ -1,0 +1,28 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/mol_root" android:layout_width="match_parent" android:layout_height="match_parent"
+ android:orientation="vertical" android:background="@drawable/mol_widget_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical">
+  <ImageView android:layout_width="21dp" android:layout_height="23dp" android:src="@drawable/mol_crest" android:contentDescription="@null"/>
+  <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="MOLOSSO LIVE" android:textStyle="bold|italic" android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1"/>
+  <TextView android:id="@+id/mol_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="MATCHDAY" android:textSize="10sp" android:textStyle="bold" android:background="@drawable/mol_pill" android:paddingLeft="9dp" android:paddingRight="9dp" android:paddingTop="3dp" android:paddingBottom="3dp" android:textColor="#FFDF9C"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
+  <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/mol_home_badge" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="@null" android:src="@drawable/mol_nocerina"/>
+   <TextView android:id="@+id/mol_home" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Nocerina" android:textStyle="bold" android:textSize="12sp" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFF"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1.55" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <TextView android:id="@+id/mol_score" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFE1A8" android:textSize="26sp" android:gravity="center" android:textStyle="bold" android:text="VS" android:maxLines="1"/>
+   <Chronometer android:id="@+id/mol_clock" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFE1A8" android:textStyle="bold" android:textSize="16sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="11sp" android:autoSizeMaxTextSize="20sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:visibility="gone"/>
+   <TextView android:id="@+id/mol_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFD5D9" android:textSize="10sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="12sp" android:autoSizeStepGranularity="1sp" android:text="PROSSIMA GARA" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/mol_away_badge" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="@null" android:src="@drawable/mol_crest"/>
+   <TextView android:id="@+id/mol_away" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Avversaria" android:textStyle="bold" android:textSize="12sp" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFF"/>
+  </LinearLayout>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical">
+  <TextView android:id="@+id/mol_info" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#E1CBD1" android:textSize="10sp" android:maxLines="1" android:ellipsize="end" android:text="Serie D  ·  Girone H"/>
+  <TextView android:id="@+id/mol_refresh" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingStart="8dp" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFD58D" android:text="↻  Aggiorna" android:contentDescription="Aggiorna partita"/>
+ </LinearLayout>
+</LinearLayout>

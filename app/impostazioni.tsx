@@ -10,6 +10,8 @@ import { changeAlerts, openNotificationSettings, getAlertStatus, watchAlertStatu
   getAlertProblem, getTopics, saveTopics, type Topic } from '@/lib/notifications';
 import { Avatar, useFan } from '@/lib/fan';
 import { GoalToggle } from '@/components/live/GoalShow';
+import {LayoutGrid} from 'lucide-react-native';
+import {pinWidget} from '@/lib/widget';
 import { s } from '@/components/Stadium';
 
 const match = [
@@ -29,6 +31,7 @@ export default function Settings(){
   const {info,change} = useFan();
   const [saving,setSaving] = useState<Topic | 'mute'>();
   const [error,warn] = useState('');
+  const [manualPin,manual] = useState(false);
   const lock = useRef(false);
   const muted = Date.parse(info?.muted_until ?? '') > Date.now();
   const busy = state === 'busy';
@@ -109,7 +112,7 @@ export default function Settings(){
           <View style={c.group}>
             <View style={s.row}>
               <Text style={[c.heading,s.flex]} accessibilityRole="header">Partita</Text>
-              <Text style={c.caption}>{match.filter(([key])=>values.includes(key)).length} di 5 attivi</Text>
+              <Text style={c.caption}>{match.filter(([key])=>values.includes(key)).length} di {match.length} attivi</Text>
             </View>
             <View style={c.list}>{match.map(option)}</View>
           </View>
@@ -129,6 +132,16 @@ export default function Settings(){
         <View style={c.group}>
           <Text style={c.heading} accessibilityRole="header">Dentro l’app</Text>
           <GoalToggle/>
+          {Platform.OS==='android'&&<Pressable accessibilityRole="button"
+            style={({pressed})=>[c.list,c.profile,pressed&&{opacity:.75}]}
+            onPress={async()=>manual(!await pinWidget())}>
+            <LayoutGrid color="#FFD495" size={22}/>
+            <View style={[s.flex,{gap:4}]}>
+              <Text style={s.label}>Aggiungi widget alla Home</Text>
+              <Text style={c.caption}>{manualPin?'Tieni premuta la schermata Home, scegli Widget e cerca MolossoLive.':'Countdown e risultato. Attiva gli avvisi di partita per aggiornamenti più rapidi.'}</Text>
+            </View>
+            <ChevronRight color="#FFD495" size={20}/>
+          </Pressable>}
         </View>
         <View style={c.group}>
           <Text style={c.heading} accessibilityRole="header">Privacy e account</Text>

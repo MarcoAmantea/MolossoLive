@@ -1,5 +1,15 @@
 # MolossoLive
 
+## Statistiche stagionali e Matchday per Android
+
+Dal menu apri **Statistiche stagionali**, oppure scegli **Marcatori del girone H** nella classifica. I gol provengono dalla [classifica Calciotel](https://www.calciotel.it/classifica-marcatori/serie-d-girone-h/00021/2026). Il processo orario `sync-media` prova a salvare la classifica in Supabase. Il 17 dicembre 2026 la fonte ha negato la lettura dal server con HTTP 403. Se i dati hanno più di un’ora, aprendo Statistiche l'app prova a leggere direttamente la pagina pubblica. Il sito usa la funzione `netlify/functions/scorers.ts`, inclusa se si distribuisce il progetto con Netlify. Pubblicando soltanto `dist` manca la funzione. In caso di errore rimane la copia locale con la sua data.
+
+Il rendimento della Nocerina esclude la Coppa. Le presenze includono i subentrati dei tabellini riconosciuti e la media delle pagelle pesa ogni voto allo stesso modo. Gli assist sono parziali. Per registrarne uno verificato aggiungi da Supabase una riga in `season_assists` con `match_id`, `credit_no` (numero progressivo del gol della Nocerina), `player` (nome completo o cognome univoco) e `source` (link HTTPS alla cronaca).
+
+Il widget richiede una nuova build Android con le stesse due variabili pubbliche Supabase dell’app. Il plugin Expo genera codice e risorse al prebuild. Scegli **Impostazioni e notifiche → Aggiungi widget alla Home**, oppure tieni premuta la Home e cerca MolossoLive in Widget. Il countdown usa il cronometro del sistema. Con l’app chiusa i cambi arrivano tramite le notifiche di partita ricevute e i controlli di Android. Il controllo aggiuntivo durante la gara è indicativo ogni due minuti e non risveglia il telefono. Il sistema può ritardare gli aggiornamenti. Tocca **Aggiorna** per rileggere il calendario o la scheda per aprire la partita.
+
+Per verificare le priorità della partita con un JDK, esegui `javac -encoding UTF-8 -d .expo/widget-test plugins/widget/MatchTime.java scripts/WidgetTimeTest.java` e poi `java -ea -cp .expo/widget-test it.molossolive.app.WidgetTimeTest`. Per le statistiche esegui `npm run test:mobile`. Sul dispositivo prova anche il primo inserimento, la riapertura dal widget, il cambio d’orario, le notifiche a schermo spento e la rimozione dell’ultima istanza.
+
 Il backend è stato attivato il 15 dicembre 2026. Le due sincronizzazioni automatiche sono verificate sul progetto Supabase dedicato. Per le installazioni da un nuovo PC o tramite EAS servono le due variabili pubbliche del progetto. Vedi [stato e controlli](BACKEND.md).
 
 Per risultati, classifica, rosa, notizie, pagelle e notifiche consulta [integrazione Supabase e stato dei test](BACKEND.md). Senza configurazione la home mostra dati offline datati. I controlli senza build sono riportati alla fine del documento.

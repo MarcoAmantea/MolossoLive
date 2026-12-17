@@ -1,3 +1,4 @@
+import {ChartNoAxesCombined} from 'lucide-react-native';
 import {PrivacyLinks} from '@/components/Community';
 import {useEffect,useRef,useState} from 'react';
 import {Animated,Image,Platform,Pressable,Share,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -77,6 +78,7 @@ export default function Menu(){
             {entry(Bell,'Impostazioni e notifiche',()=>router.push('/impostazioni'))}
           </View>
           <View style={c.group}>
+            {entry(ChartNoAxesCombined,'Statistiche stagionali',()=>router.push('/statistiche'))}
             {entry(ClipboardList,'Pagelle',()=>router.push('/pagelle'))}
             {last&&entry(Newspaper,'Gazzetta del Molosso',()=>router.push({pathname:'/gazzetta',params:{id:last.id}}))}
             {entry(Globe2,'Molossi nel mondo')}

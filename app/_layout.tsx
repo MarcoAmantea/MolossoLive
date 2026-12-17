@@ -32,6 +32,7 @@ export default function RootLayout() {
           <Stack.Screen name="partita" />
           <Stack.Screen name="pagelle" />
           <Stack.Screen name="campionato" />
+          <Stack.Screen name="statistiche" />
           <Stack.Screen name="gazzetta" />
           <Stack.Screen name="profilo" />
           <Stack.Screen name="regia" />

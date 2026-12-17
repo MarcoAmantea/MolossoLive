@@ -18,6 +18,46 @@ import { frameNames, matchStamp, photoMatch } from '../lib/curva.ts';
 import { asProfile, messageError, visibleMessages, presenceCount, cooldownMs, exampleMessages } from '../lib/chat.ts';
 import {remainingInset} from '../lib/keyboardGeometry.ts';
 import {findMessages,suggestions,barPulse,dailyPlayer} from '../lib/barTools.ts';
+import {fixturesOf,playerStats,seasonForm,tableRows,normalized} from '../lib/seasonStats.ts';
+import {readScorerPage,validSheet} from '../lib/scorerPage.ts';
+
+test('On-demand leaderboard rejects missing clubs, duplicate players and a different season',()=>{
+ const saved=JSON.parse(readFileSync(new URL('../constants/scorers.json',import.meta.url),'utf8'));
+ const html='Serie D girone H — Stagione 2026/2027'+saved.scorers.map(p=>
+  '<tr><td><span>'+p.goals+'</span></td><td><span>'+p.name+'</span> <span>(<a href="/rosa-squadra/team/1-00021/2026">'+p.team+'</a>)</span></td></tr>').join('');
+ const live=readScorerPage(html,2026);
+ assert.equal(live.scorers.length,saved.scorers.length);
+ assert.throws(()=>readScorerPage(html,2025));
+ assert.throws(()=>readScorerPage('Access denied',2026));
+ assert.throws(()=>readScorerPage(html+html,2026));
+ const earlier={...saved,checked_at:'2026-01-01T00:00:00Z'};
+ assert.equal(validSheet({...live,scorers:live.scorers.filter(p=>p.team!=='Martina')},2026,earlier),false);
+ assert.equal(validSheet(earlier,2026,live),false);
+});
+
+test('Girone H includes every team and preserves ties, club totals use only completed league games',()=>{
+ const load=name=>JSON.parse(readFileSync(new URL('../constants/'+name+'.json',import.meta.url),'utf8'));
+ const snap=load('offline'), lines=load('lineups');
+ const played=fixturesOf(snap.matches,2026);
+ assert.equal(played.length,16);
+ const sheets=Object.fromEntries(played.map(g=>{
+  const l=resolveLineup(lines[g.id],snap.players);
+  return [g.id,{starters:l.rows.flat().map(p=>p.id),subs:l.subs.map(s=>s.player.id)}];
+ }));
+ const vote={match_id:played[0].id,player_id:snap.players[0].id,vote_count:2,rating_sum:16};
+ const credits=load('assists');
+ const st=playerStats(played,snap.players,sheets,[...credits,...credits],
+   [vote,{...vote,match_id:played[1].id,vote_count:1,rating_sum:5},{...vote,match_id:'coppa'}]);
+ assert.equal(st.covered,16);
+ assert.equal(st.assists.reduce((n,r)=>n+r.value,0),6);
+ assert.equal(st.ratings[0].value,7);
+ assert.equal(st.games.reduce((n,r)=>n+r.value,0),16*11+Object.values(sheets).reduce((n,s)=>n+s.subs.length,0));
+ assert.equal(seasonForm(played).results.length,5);
+ const board=tableRows(load('scorers'));
+ assert.equal(new Set(board.map(r=>r.team)).size,18);
+ assert.deepEqual(board.slice(0,5).map(r=>r.position),[1,2,2,2,5]);
+ assert.equal(normalized('Nardò'),'nardo');
+});
 
 test('Keep the last valid kickoff across restarts and recover from a damaged cache',async()=>{
  const match={id:'d-2026-17',home:'Nocerina',away:'Francavilla',competition:'Test',status:'scheduled',kickoff:'2026-12-20T14:00:00Z'};

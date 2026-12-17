@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -761,4 +761,15 @@ try{
  await claim(winner,'Nocera-1910');
  assert.equal(await status(loser,'Ｎｏｃｅｒａ1910'),'nickname_taken');
  console.log('Nickname collision upgrade, availability, validation, legacy chat and race OK');
+ const feed=JSON.parse(readFileSync(new URL('../../constants/scorers.json',import.meta.url),'utf8'));
+ const importStats=async data=>q('select store_scorers($1)',[data]);
+ await denied("select store_scorers('{}')");
+ await q("set role service_role");
+ await importStats(feed);
+ await importStats({...feed,checked_at:'2099-12-01',scorers:feed.scorers.slice(0,10)});
+ await q("set role anon");
+ assert.equal(await scalar('select jsonb_array_length(scorers) from season_scorers'),feed.scorers.length);
+ await denied("update season_scorers set checked_at=now()");
+ await denied("delete from season_assists");
+ console.log('Scorers import, read-only client and fallback OK');
 }finally{await Promise.allSettled([a.end(),b.end()]);await db.stop()}

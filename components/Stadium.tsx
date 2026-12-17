@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bounded, readCalendar, validCalendar } from '@/lib/calendarCache';
+import {syncWidget} from '@/lib/widget';
 import { TeamBadge } from './TeamBadge';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
@@ -80,6 +81,7 @@ export function ClubProvider({ children }: PropsWithChildren) {
         setFallbackKeys(old=>old.filter(k=>k!=='matches'));
         note('Calendario salvato il '+date(savedAt)+' · ora italiana');
         const json=JSON.stringify(matches);
+        syncWidget(matches);
         if(saved.current!==json){
           saved.current=json;
           void AsyncStorage.setItem(cacheKey,JSON.stringify({savedAt,matches})).catch(()=>{
