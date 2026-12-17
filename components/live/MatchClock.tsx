@@ -1,23 +1,20 @@
-import { useEffect, useState } from 'react';
-import { AppState, Text, type StyleProp, type TextStyle } from 'react-native';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+import { useCallback, useState } from 'react';
+import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { matchClock } from '@/lib/matchday';
 import type { Match } from '@/services/club';
 
 export function MatchClock({game,style}:{game:Match;style?:StyleProp<TextStyle>}){
   const [now,setNow]=useState(Date.now);
-  useEffect(()=>{
+  const stopped=game.desk?.clock?.phase==='break'||(!game.desk?.clock&&game.commentary?.status==='live'&&
+    (game.commentary?.phase==='break'||game.commentary?.phase==='end'));
+  useVisibleEffect(useCallback(()=>{
     const tick=()=>setNow(Date.now());
     tick();
-    if(game.status!=='live')return;
-    let timer:ReturnType<typeof setInterval>|undefined;
-    function resume(active:boolean){
-      clearInterval(timer);
-      if(active){tick();timer=setInterval(tick,1000)}
-    }
-    resume(AppState.currentState!=='background');
-    const listener=AppState.addEventListener('change',state=>resume(state==='active'));
-    return ()=>{clearInterval(timer);listener.remove()};
-  },[game.id,game.status]);
+    if(game.status!=='live'||stopped)return;
+    const timer=setInterval(tick,1000);
+    return ()=>clearInterval(timer);
+  },[game.id,game.status,stopped]));
   const value=matchClock(game,now);
   return <Text style={[style,{fontVariant:['tabular-nums'],textAlign:'center'}]} numberOfLines={2}
     adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={value.replace('≈','stima ')}>{value}</Text>;

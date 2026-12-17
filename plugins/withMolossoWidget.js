@@ -66,7 +66,13 @@ module.exports=function withMolossoWidget(config){
     for(const file of fs.readdirSync(path.join(root,'assets/opponents')).filter(f=>f.endsWith('.png'))){
       fs.copyFileSync(path.join(root,'assets/opponents',file),path.join(img,'mol_'+file.replaceAll('-','_')));
     }
-    fs.copyFileSync(path.join(root,'assets/brand/nocerina.png'),path.join(img,'mol_nocerina.png'));
+    // Same shield as ClubBadge. Compile it once for both the picker and the launcher.
+    const sharp=require('sharp');
+    const mask=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="227" height="290" viewBox="110 80 227 290">'+
+      '<path fill="white" d="M223.5 81 Q260 119 333 116 C345 231 302 330 223.5 368 C145 330 102 231 114 116 Q187 119 223.5 81Z"/></svg>');
+    await sharp(path.join(root,'assets/brand/nocerina.png'))
+      .extract({left:110,top:80,width:227,height:290}).ensureAlpha()
+      .composite([{input:mask,blend:'dest-in'}]).png().toFile(path.join(img,'mol_nocerina.png'));
     fs.copyFileSync(path.join(root,'assets/images/crest.png'),path.join(img,'mol_crest.png'));
     return c;
   }]);

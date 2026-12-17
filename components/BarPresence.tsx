@@ -24,8 +24,8 @@ export function BarPresence({children}:PropsWithChildren) {
   // The home screen observes. Only a chat reader in the foreground is tracked.
   useEffect(()=>{
     const db=supabase;
-    setCount(null);setOnline([]);
-    if(!db) return;
+    setCount(null);setOnline([]);show([]);connect(undefined);
+    if(!db||!active) return;
     let alive=true;
     const channel=db.channel('bar-del-molosso',{config:{presence:{enabled:true}}});
     const sync=()=>{
@@ -36,12 +36,15 @@ export function BarPresence({children}:PropsWithChildren) {
       }
     };
     const writers=new Map<string,number>();
+    let timer:ReturnType<typeof setTimeout>|undefined;
     function expire(){
+      clearTimeout(timer);
+      if(!alive)return;
       const now=Date.now();
-      for(const [id,until] of writers)if(until<now)writers.delete(id);
-      if(alive)show([...writers.keys()]);
+      for(const [id,until] of writers)if(until<=now)writers.delete(id);
+      show([...writers.keys()]);
+      if(writers.size)timer=setTimeout(expire,Math.max(1,Math.min(...writers.values())-now));
     }
-    const timer=setInterval(()=>{if(writers.size)expire()},1000);
     channel.on('broadcast',{event:'typing'},({payload})=>{
       if(typeof payload?.id==='string'&&payload.id.length<=36&&writers.size<100){writers.set(payload.id,Date.now()+3200);expire()}
     }).on('presence',{event:'sync'},sync).subscribe(status=>{
@@ -51,9 +54,9 @@ export function BarPresence({children}:PropsWithChildren) {
     });
     return ()=>{
       alive=false;
-      clearInterval(timer);void db.removeChannel(channel);
+      clearTimeout(timer);void db.removeChannel(channel);
     };
-  },[]);
+  },[active]);
 
   useEffect(()=>{
     if(!connection || !active || !member) return;

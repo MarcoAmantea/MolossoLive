@@ -26,7 +26,7 @@ export type Team = {
   season: number; position: number; team: string; points: number; played: number; difference: number;
   won?: number | null; drawn?: number | null; lost?: number | null;
 };
-export type Player = { id: string; name: string; role: string; season: number };
+export type Player = { id: string; name: string; role: string; season: number; departed_on?:string|null };
 export type Article = {
   title: string; source: string; kind: string; published_at: string; url: string;
   is_live?: boolean | null; live_checked_at?: string | null;
@@ -39,7 +39,7 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): P
 export const fixtures = () => rows<Match>(client().from('matches').select('*').order('kickoff', {ascending:false}).limit(100));
 export const matchById = async (id: string) => (await rows<Match>(client().from('matches').select('*').eq('id',id)))[0];
 export const standings = () => rows<Team>(client().from('standings').select('*').order('season',{ascending:false}).order('position'));
-export const players = () => rows<Player>(client().from('players').select('*').eq('active',true).order('season',{ascending:false}).order('name'));
+export const players = () => rows<Player>(client().from('players').select('*').or('active.eq.true,departed_on.not.is.null').order('season',{ascending:false}).order('name'));
 export const liveStreams = () => rows<Article>(client().from('news_videos').select('*')
   .eq('is_live',true).order('live_checked_at',{ascending:false}));
 

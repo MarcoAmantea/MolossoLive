@@ -1,4 +1,7 @@
-import { useState,useEffect } from 'react';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
+import {nextBoundary} from '@/lib/refreshPolicy';
+import { useState,useCallback } from 'react';
 import { Pressable, Text, View,StyleSheet } from 'react-native';
 import { Plus,Minus } from 'lucide-react-native';
 import { date,s } from '../Stadium';
@@ -23,10 +26,17 @@ export function Predictions({data,run,busy}:ArenaProps){
   const {match,pick}=data;
   const [home,setHome]=useState(pick?.[0]??0),[away,setAway]=useState(pick?.[1]??0);
   const [now,tick]=useState(Date.now);
-  useEffect(()=>{
-    const timer=setInterval(()=>tick(Date.now()),1000);
-    return ()=>clearInterval(timer);
-  },[]);
+  useVisibleEffect(useCallback(()=>{
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    function check(){
+      const time=Date.now();
+      tick(time);
+      const delay=nextBoundary(time,[Date.parse(match?.kickoff??'')]);
+      if(delay!==null)timer=setTimeout(check,delay);
+    }
+    check();
+    return ()=>clearTimeout(timer);
+  },[match?.kickoff]));
   const locked=!match||Date.parse(match.kickoff)<=now;
   const saved=pick?.[0]===home&&pick[1]===away;
   return <>

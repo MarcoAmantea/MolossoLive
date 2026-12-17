@@ -1,3 +1,4 @@
+import {dueFeeds,feedQueue,feeds,minute} from '../lib/refreshPolicy.ts';
 import { validCalendar,readCalendar,bounded } from '../lib/calendarCache.ts';
 import {temperature} from '../lib/heat.ts';
 import { grade as fanGrade } from '../lib/fanGrade.ts';
@@ -6,6 +7,38 @@ import { readReport, resolveLineup, surname } from '../lib/lineups.ts';
 // Run with Node 24. Uses the real service modules, without Metro or a native build.
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+test('Sixty quiet minutes preserve every match check and reduce secondary reads',()=>{
+  const reads={matches:0,teams:0,articles:0,players:0};
+  const last=Object.fromEntries(feeds.map(key=>[key,0]));
+  for(let i=1;i<=60;i++){
+    for(const key of dueFeeds([],last,i*minute)){
+      reads[key]++;
+      last[key]=i*minute;
+    }
+  }
+  assert.deepEqual(reads,{matches:60,teams:12,articles:6,players:4});
+  for(const game of [{status:'live'},{status:'scheduled',kickoff:new Date(90*minute).toISOString()}]){
+    assert.deepEqual(dueFeeds([game],last,61*minute),['matches','teams','articles']);
+  }
+});
+
+test('A goal supersedes a pending score read, and a suspended screen discards old replies',async()=>{
+  const replies=[],scores=[];
+  const queue=feedQueue(async(key,current)=>{
+    const value=await new Promise(resolve=>replies.push(resolve));
+    if(current())scores.push(value);
+  });
+  const old=queue.request('matches');
+  assert.equal(queue.request('matches'),old);
+  await Promise.resolve();
+  const goal=queue.request('matches',true);
+  await Promise.resolve();
+  replies[1](1);await goal;
+  replies[0](0);await old;
+  const pending=queue.request('matches');await Promise.resolve();
+  queue.reset();replies[2](0);await pending;
+  assert.deepEqual(scores,[1]);
+});
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -59,6 +92,27 @@ test('Girone H includes every team and preserves ties, club totals use only comp
  assert.equal(normalized('Nardò'),'nardo');
 });
 
+test('A transfer keeps the goals of the old club, season totals, overrides and historical ballots',()=>{
+ const player={season:2026,name:'Cardella Federico',team:'Nocerina',goals:7};
+ const move={season:2026,name:player.name,from_team:'Nocerina',to_team:'Turris',goals:7,moved_on:'2026-12-11'};
+ const board=(scorers,edits=[])=>tableRows({season:2026,scorers},[move],edits);
+ const turris={...player,team:'Turris',goals:3};
+ for(const source of [[player],[]]){
+   assert.equal(board(source)[0].value,7);
+   assert.equal(board(source)[0].team,'Turris');
+   assert.deepEqual(board(source)[0].clubs,['Nocerina','Turris']);
+ }
+ for(const source of [[player,turris],[turris],[{...turris,goals:10}]]){
+   assert.equal(board(source).length,1);
+   assert.equal(board(source)[0].value,10);
+   assert.match(board(source)[0].detail,/Nocerina 7.*Turris 3/);
+   assert.equal(board(source,[{...turris,goals:11}])[0].value,11);
+ }
+ const roster=[{season:2026,departed_on:move.moved_on}];
+ assert.equal(seasonRoster({kickoff:'2026-12-10T14:00:00Z'},roster).length,1);
+ assert.equal(seasonRoster({kickoff:'2026-12-10T23:30:00Z'},roster).length,0);
+ assert.equal(seasonRoster({kickoff:'2026-12-20T14:00:00Z'},roster).length,0);
+});
 test('Keep the last valid kickoff across restarts and recover from a damaged cache',async()=>{
  const match={id:'d-2026-17',home:'Nocerina',away:'Francavilla',competition:'Test',status:'scheduled',kickoff:'2026-12-20T14:00:00Z'};
  const snapshot={savedAt:'2026-12-17T13:00:00Z',matches:[match]};
@@ -272,8 +326,11 @@ test('Pagelle select the last final, preserve season across January and use the 
   const [last] = finishedGames(offline.matches.slice().reverse());
   assert.equal(last.id,'d-2026-16');
   assert.deepEqual(finishedGames([{...last,home:'Others',away:'Two'}, {...last,status:'live'}, {...last,kickoff:'bad'}]),[]);
-  assert.equal(seasonRoster(last,offline.players).length,31);
-  assert.equal(seasonRoster({kickoff:'2027-01-03T14:00Z'},offline.players).length,31);
+  const before=seasonRoster({kickoff:'2026-12-06T14:00Z'},offline.players);
+  assert.equal(before.length,31);
+  assert.ok(before.some(p=>p.name==='Federico Cardella'));
+  assert.deepEqual(seasonRoster(last,offline.players),before.filter(p=>p.name!=='Federico Cardella'));
+  assert.equal(seasonRoster({kickoff:'2027-01-03T14:00Z'},offline.players).length,30);
   assert.equal(seasonRoster({kickoff:'2027-07-01T14:00Z'},offline.players).length,0);
 });
 test('Pagelle support thirteen half steps, ignore S.V., and keep a personal preview separate',()=>{

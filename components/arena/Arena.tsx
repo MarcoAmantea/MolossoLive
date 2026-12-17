@@ -1,8 +1,9 @@
 import {Daily,DailyLink} from './Daily';
 import {useFan} from '@/lib/fan';
 import { useState,useRef,useCallback,type ReactNode } from 'react';
-import { ActivityIndicator,AppState,Image,Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { ActivityIndicator,Image,Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions } from 'react-native';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronRight,ChevronLeft,Landmark,RefreshCw,Trophy,ArrowRight } from 'lucide-react-native';
@@ -49,11 +50,10 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
       if(token===seq.current){writing.current=false;working(false)}
     }
   },[change]);
-  useFocusEffect(useCallback(()=>{
+  useVisibleEffect(useCallback(()=>{
     void run('state');
-    const sub=AppState.addEventListener('change',next=>{if(next==='active')void run('state',undefined,true)});
-    const timer=setInterval(()=>{if(AppState.currentState==='active')void run('state',undefined,true)},45000);
-    return ()=>{sub.remove();clearInterval(timer)};
+    const timer=setInterval(()=>{void run('state',undefined,true)},45000);
+    return ()=>{clearInterval(timer)};
   },[run]));
   function record(day:string,number:number,shot:Shot){
     set(old=>old?.day===day&&old.shots.length===number-1?{...old,shots:[...old.shots,shot]}:old);

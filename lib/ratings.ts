@@ -12,7 +12,8 @@ export function validRating(value: number) {
 export function seasonRoster(game: Match, players: Player[]) {
   const day = new Date(game.kickoff);
   const season = day.getUTCFullYear() - (day.getUTCMonth() < 6 ? 1 : 0);
-  return players.filter(p => p.season === season);
+  const date=day.toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+  return players.filter(p => p.season === season && (!p.departed_on||date<p.departed_on));
 }
 
 export function personalTotals(roster: Player[], ratings: Ballot): RatingTotal[] {

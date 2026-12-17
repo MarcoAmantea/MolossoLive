@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,AppState,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
+import {AccessibilityInfo,Animated,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
 import Svg,{Defs,RadialGradient,Stop,Circle} from 'react-native-svg';
-import {useFocusEffect} from 'expo-router';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
 import {LinearGradient} from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import {Flame} from 'lucide-react-native';
@@ -34,12 +35,11 @@ export function CurvaHeat({id,compact=false}:{id:string;compact?:boolean}){
   const [until,lock]=useState(0),[busy,wait]=useState(false),[error,tell]=useState('');
   const sending=useRef(false);
   const merge=useCallback((h:Heat)=>set(old=>old&&old.cheers>=h.cheers?old:h),[]);
-  useFocusEffect(useCallback(()=>{
+  useVisibleEffect(useCallback(()=>{
     const db=supabase;
     if(!db)return;
     let active=true;
     async function read(){
-      if(AppState.currentState==='background')return;
       const {data,error}=await db!.from('curva_heat').select('*').eq('match_id',id).maybeSingle();
       if(active&&data)merge(data as Heat);
       if(active)tell(error?'Temperatura non aggiornata.':'');
@@ -48,11 +48,17 @@ export function CurvaHeat({id,compact=false}:{id:string;compact?:boolean}){
       {event:'*',schema:'public',table:'curva_heat',filter:'match_id=eq.'+id},
       e=>{if(active&&e.eventType!=='DELETE')merge(e.new as Heat)})
       .subscribe(status=>{if(status==='SUBSCRIBED')void read()});
-    const clock=setInterval(()=>tick(Date.now()),1000);
     const poll=setInterval(()=>void read(),30000);
     void read();
-    return ()=>{active=false;clearInterval(clock);clearInterval(poll);void db.removeChannel(channel)};
+    return ()=>{active=false;clearInterval(poll);void db.removeChannel(channel)};
   },[id,merge]));
+  const moving=until>now||(!compact&&temperature(heat,now).value>0);
+  useVisibleEffect(useCallback(()=>{
+    tick(Date.now());
+    if(!moving)return;
+    const clock=setInterval(()=>tick(Date.now()),1000);
+    return ()=>clearInterval(clock);
+  },[moving]));
   async function cheer(){
     if(!supabase||sending.current||until>Date.now())return;
     sending.current=true;wait(true);tell('');

@@ -1,4 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
+import {useCallback,useRef,useState} from 'react';
 import {Image,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {router,useLocalSearchParams} from 'expo-router';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -29,7 +31,7 @@ function Edition({game,offline}:{game:Match;offline:boolean}){
     :Number(own)>Number(against)?'I molossi vincono '+place+(against===0?' senza subire gol.':'.')
     :'Sconfitta '+place+' per i rossoneri.';
   const day=new Date(game.kickoff).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Rome'});
-  useEffect(()=>{
+  useVisibleEffect(useCallback(()=>{
     const db=supabase;
     if(!db||offline)return;
     let active=true,revision=0;
@@ -46,7 +48,7 @@ function Edition({game,offline}:{game:Match;offline:boolean}){
       .subscribe(status=>{if(status==='SUBSCRIBED')void load()});
     const timer=setInterval(()=>void load(),60000);
     return ()=>{active=false;clearInterval(timer);void db.removeChannel(channel)};
-  },[game.id,offline]);
+  },[game.id,offline]));
   return <>
     <View ref={print} collapsable={false} style={c.paper}>
       <View style={c.strap}><Text style={c.issue}>EDIZIONE TIFOSI</Text><Text style={c.issue}>{day}</Text></View>

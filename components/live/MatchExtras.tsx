@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState} from 'react';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {router} from 'expo-router';
@@ -21,7 +22,7 @@ export function Field({game,roster,local}:{game:Match;roster:Player[];local:bool
  const total=Object.values(poll?.votes??{}).reduce((a,b)=>a+b,0);
  const leader=members.filter(p=>poll?.votes[p.id]).sort((a,b)=>(poll?.votes[b.id]??0)-(poll?.votes[a.id]??0))[0];
  const revision=useRef(0);
- useEffect(()=>{
+ useVisibleEffect(useCallback(()=>{
    if(!voting)return;
    function refresh(){
     const seq=revision.current;
@@ -29,7 +30,7 @@ export function Field({game,roster,local}:{game:Match;roster:Player[];local:bool
    }
    refresh();const timer=setInterval(refresh,20000);
    return ()=>{revision.current++;clearInterval(timer)};
- },[voting,game.id]);
+ },[voting,game.id]));
  async function vote(p:Player){
   if(!voting||busy)return;
   wait(true);tell('');revision.current++;

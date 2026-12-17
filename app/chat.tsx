@@ -1,3 +1,6 @@
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
+import {nextBoundary} from '@/lib/refreshPolicy';
 import {Finder,useBookmarks} from '@/components/bar/Finder';
 import {barPulse,suggestions} from '@/lib/barTools';
 import {Voice} from '@/components/bar/Voice';
@@ -174,12 +177,20 @@ export default function Chat() {
   const showPoll=!!survey&&Date.parse(survey.ends)>stamp;
   const paused=!!board?.ban&&Date.parse(board.ban)>stamp;
   const foldId=(fixed?.id??'')+(showPoll?survey?.id:'');
-  useEffect(()=>{
-    if(!pin&&!survey&&!board?.ban)return;
-    updateClock(Date.now());
-    const timer=setInterval(()=>updateClock(Date.now()),showPoll&&survey?.game?1000:10000);
-    return ()=>clearInterval(timer);
-  },[pin,survey,board?.ban,showPoll]);
+  useVisibleEffect(useCallback(()=>{
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const ends=Date.parse(survey?.ends??'');
+    const deadlines=[Date.parse(pin?.until??''),ends,Date.parse(board?.ban??'')];
+    function check(){
+      const time=Date.now();
+      updateClock(time);
+      const remaining=ends-time-offset;
+      const delay=nextBoundary(time+offset,deadlines);
+      if(delay!==null)timer=setTimeout(check,survey?.game&&remaining>0?Math.min(delay,remaining%1000||1000):delay);
+    }
+    check();
+    return ()=>clearTimeout(timer);
+  },[pin?.until,survey?.ends,survey?.game,board?.ban,offset]));
   function launch(page:Panel,message?:ChatMessage){
     Keyboard.dismiss();menu(undefined);
     const open=()=>setPanel({page,message,target:message?.author_id});
@@ -265,10 +276,10 @@ export default function Chat() {
     return ()=>{live=false};
   },[chat.me]);
   useEffect(()=>{if(!above&&recent)readTo(recent)},[recent,above]);
-  useEffect(()=>{
-    if(!active)return;
+  useVisibleEffect(useCallback(()=>{
+    tick(Date.now());
     const timer=setInterval(()=>tick(Date.now()),15000);return ()=>clearInterval(timer);
-  },[active]);
+  },[]));
   useFocusEffect(useCallback(()=>{
    if(active&&!above&&chat.me&&lastRead?.me===chat.me&&recent)void AsyncStorage.setItem('bar.read.'+chat.me,recent).catch(()=>{});
   },[active,chat.me,recent,lastRead,above]));

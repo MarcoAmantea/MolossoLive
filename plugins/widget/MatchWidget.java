@@ -26,15 +26,17 @@ import org.json.JSONObject;
 public final class MatchWidget extends AppWidgetProvider {
   private static final String UPDATE="it.molossolive.app.MATCH_REFRESH";
   private static final ExecutorService worker=Executors.newSingleThreadExecutor();
+  // Never queue Realtime data from the app behind a slow HTTP request.
+  private static final ExecutorService network=Executors.newFixedThreadPool(2);
   private static final int FLAGS=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
   private static final Object lock=new Object();
-  private static long lastFetch;
+  private static long lastTap;
   private static SharedPreferences prefs(Context c){return c.getSharedPreferences("widget.matches.v1",Context.MODE_PRIVATE);}
   private static int[] widgets(Context c){
     return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,MatchWidget.class));
   }
   private static PendingIntent refresh(Context c,int id){
-    return PendingIntent.getBroadcast(c,id,new Intent(c,MatchWidget.class).setAction(UPDATE),FLAGS);
+    return PendingIntent.getBroadcast(c,id,new Intent(c,MatchWidget.class).setAction(UPDATE).putExtra("manual",id==1).putExtra("alarm",id==2),FLAGS);
   }
   static void signal(Context c){
     if(widgets(c).length>0)c.sendBroadcast(new Intent(c,MatchWidget.class).setAction(UPDATE));
@@ -57,23 +59,40 @@ public final class MatchWidget extends AppWidgetProvider {
     if(widgets(c).length==0)return;
     PendingResult result=goAsync();
     long now=System.currentTimeMillis();
-    synchronized(lock){
-      if(now-lastFetch<1800&&now>=lastFetch){result.finish();return;}
-      lastFetch=now;
+    // Only repeated taps are throttled. Pushes and kickoff always get through.
+    if(intent.getBooleanExtra("manual",false)){
+      synchronized(lock){
+        long tick=SystemClock.elapsedRealtime();
+        if(lastTap!=0&&tick-lastTap<1800){result.finish();return;}
+        lastTap=tick;
+      }
     }
-    worker.execute(()->{
-      try{
-        draw(c,false);
-        if(MatchConfig.URL.isEmpty())return;
-        save(c,download(),now);
-      }catch(Exception e){
-        try{draw(c,true);}catch(Exception ignored){}
-      }finally{result.finish();}
+    boolean initial=AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(action);
+    boolean boundary=intent.getBooleanExtra("alarm",false)&&now>=prefs(c).getLong("boundary",Long.MAX_VALUE);
+    if(initial||boundary||MatchConfig.URL.isEmpty()){
+      worker.execute(()->{
+        try{draw(c,false);}catch(Exception ignored){}
+        finally{if(MatchConfig.URL.isEmpty())result.finish();}
+      });
+    }
+    if(MatchConfig.URL.isEmpty())return;
+    network.execute(()->{
+      String snapshot;
+      try{snapshot=download();}catch(Exception e){snapshot=null;}
+      final String data=snapshot;
+      worker.execute(()->{
+        try{
+          if(data==null)throw new java.io.IOException();
+          save(c,data,now);
+        }catch(Exception e){
+          try{if(now>=prefs(c).getLong("time",0))draw(c,true);}catch(Exception ignored){}
+        }finally{result.finish();}
+      });
     });
   }
   private static String download() throws Exception {
     // Public fixtures only. Do not copy the user's session into the widget.
-    URL url=new URL(MatchConfig.URL+"/rest/v1/matches?select=id,kickoff,home,away,home_score,away_score,status,competition,phase:commentary-%3E%3Ephase,manual_phase:desk-%3Eclock-%3E%3Ephase&order=kickoff.desc&limit=100");
+    URL url=new URL(MatchConfig.URL+"/rest/v1/matches?select=id,kickoff,home,away,home_score,away_score,status,phase:commentary-%3E%3Ephase,manual_phase:desk-%3Eclock-%3E%3Ephase&order=kickoff.desc&limit=100");
     HttpsURLConnection http=(HttpsURLConnection)url.openConnection();
     http.setInstanceFollowRedirects(false);
     http.setConnectTimeout(2500);http.setReadTimeout(3300);
@@ -111,6 +130,7 @@ public final class MatchWidget extends AppWidgetProvider {
   private static int logo(Context c,String club){
     String id=Normalizer.normalize(club,Normalizer.Form.NFD).replaceAll("\\p{M}","")
       .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+","_");
+    if(id.equals("nocerina"))return R.drawable.mol_nocerina;
     if(id.equals("real_normanna"))id="puteoli_real_normanna";
     int res=c.getResources().getIdentifier("mol_"+id,"drawable",c.getPackageName());
     return res!=0?res:R.drawable.mol_crest;
@@ -131,6 +151,7 @@ public final class MatchWidget extends AppWidgetProvider {
     AlarmManager alarm=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
     PendingIntent wake=refresh(c,2);
     alarm.cancel(wake);
+    long boundary=Long.MAX_VALUE;
     if(game!=null){
       long start=MatchTime.parse(game.getString("kickoff"));
       boolean live=index==choice.live, waiting=index==choice.waiting, upcoming=index==choice.next;
@@ -139,15 +160,18 @@ public final class MatchWidget extends AppWidgetProvider {
       if(phase.isEmpty()||phase.equals("null"))phase=game.optString("phase","");
       String label=live?MatchTime.liveLabel(phase):upcoming?"AL VIA":waiting?"IN ATTESA":"FINALE";
       views.setTextViewText(R.id.mol_status,label);
-      views.setTextColor(R.id.mol_status,live?0xffffa7ac:0xffffdf9c);
+      views.setTextColor(R.id.mol_status,live?0xffffffff:0xffffdf9c);
+      views.setInt(R.id.mol_status,"setBackgroundResource",live?R.drawable.mol_live:R.drawable.mol_pill);
       views.setTextViewText(R.id.mol_home,home);views.setTextViewText(R.id.mol_away,away);
-      views.setImageViewResource(R.id.mol_home_badge,logo(c,home));views.setImageViewResource(R.id.mol_away_badge,logo(c,away));
+      views.setImageViewResource(R.id.mol_home_badge,logo(c,home));
+      views.setImageViewResource(R.id.mol_away_badge,logo(c,away));
       views.setTextViewText(R.id.mol_date,MatchTime.format(start,"EEE dd MMM · HH:mm").toUpperCase(Locale.ITALIAN));
       views.setViewVisibility(R.id.mol_clock,upcoming?View.VISIBLE:View.GONE);
       views.setViewVisibility(R.id.mol_score,upcoming?View.GONE:View.VISIBLE);
       if(upcoming){
         views.setChronometerCountDown(R.id.mol_clock,true);
         views.setChronometer(R.id.mol_clock,SystemClock.elapsedRealtime()+start-now,null,true);
+        boundary=start;
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,start,wake);
       }else{
         views.setTextViewText(R.id.mol_score,waiting?"VS":game.getInt("home_score")+" – "+game.getInt("away_score"));
@@ -164,6 +188,7 @@ public final class MatchWidget extends AppWidgetProvider {
       views.setTextViewText(R.id.mol_info,failed?"Offline · Tocca per riprovare":"Apri per sincronizzare");
       views.setTextViewText(R.id.mol_date,"MOLOSSO LIVE");
     }
+    if(p.getLong("boundary",Long.MAX_VALUE)!=boundary)p.edit().putLong("boundary",boundary).apply();
     Intent launch=new Intent(Intent.ACTION_VIEW,Uri.parse(route)).setClassName(c,c.getPackageName()+".MainActivity")
        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
     views.setOnClickPendingIntent(R.id.mol_root,PendingIntent.getActivity(c,1,launch,FLAGS));

@@ -16,9 +16,9 @@ const gold='#FFDA8F';
 export default function Statistics(){
  const {season,games,stats,sheet,league,club,form,voteState,reload,stale,refreshing}=useSeason();
  const [tab,select]=useState(0),[search,find]=useState(''),[team,filter]=useState(''),[open,show]=useState(false),[limit,more]=useState(20);
- const teams=useMemo(()=>[...new Set(league.map(p=>p.team))].sort((a,b)=>a.localeCompare(b,'it')),[league]);
+ const teams=useMemo(()=>[...new Set(league.flatMap(p=>p.clubs??[p.team]))].sort((a,b)=>a.localeCompare(b,'it')),[league]);
  const rows=[league,stats.assists,stats.games,stats.ratings][tab]??[];
- const visible=rows.filter(r=>(tab!==0||!team||team===r.team)&&normalized(r.name+' '+r.team).includes(normalized(search)));
+ const visible=rows.filter(r=>(tab!==0||!team||(r.clubs??[r.team]).includes(team))&&normalized(r.name+' '+r.detail).includes(normalized(search)));
  function choose(i:number){select(i);find('');filter('');more(20);show(false)}
  return <TabPage title="Statistiche" compact back keyboardAware>
    <View style={c.hero}>
@@ -70,7 +70,7 @@ export default function Statistics(){
    {!!visible.length&&<View style={c.panel}>
     <View style={[s.row,c.header]}><Text style={[c.mini,{width:27,textAlign:'center'}]}>#</Text><Text style={[s.flex,c.mini]}>GIOCATORE</Text><Text style={c.mini}>{units[tab]}</Text></View>
     {visible.slice(0,limit).map(r=>{
-      const key=r.name+'-'+r.team,top=r.position===1,own=!tab&&r.team==='Nocerina';
+      const key=r.name+'-'+r.team,top=r.position===1,own=!tab&&(r.clubs??[r.team]).includes('Nocerina');
       return <LinearGradient key={key} start={{x:0,y:0}} end={{x:1,y:0}} colors={own?['#6D1126','#27131B']:top?['#533822','#251B1B']:['#1A171D','#18161A']} style={c.row}>
        <Text style={[c.rank,top&&{color:gold}]}>{r.position}</Text>
        {tab===0&&<View style={{width:28,alignItems:'center'}}><TeamBadge name={r.team} size={28}/></View>}

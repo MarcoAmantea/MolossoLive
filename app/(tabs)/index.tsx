@@ -1,7 +1,8 @@
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDays, Trophy, ChevronRight, Star, Newspaper } from 'lucide-react-native';
 import {CurvaHeat} from '@/components/live/CurvaHeat';
@@ -16,23 +17,22 @@ import { supabase } from '@/lib/supabase';
 
 export default function Live() {
   const { bottom } = useSafeAreaInsets();
-  const {data,local,calendarLoading,calendarNote,fallbackKeys,error,update} = useClub();
+  const {data,local,calendarLoading,calendarNote,fallbackKeys,error,update,refreshMatch} = useClub();
   const [now,setNow] = useState(Date.now);
   const [listening,listen] = useState<Station|null>(null);
   const [report,setReport]=useState(true);
   const [refreshing,setRefreshing] = useState(false);
-  useFocusEffect(useCallback(()=>{
+  useVisibleEffect(useCallback(()=>{
     const tick=()=>setNow(Date.now());
     tick();
     const timer=setInterval(tick,15000);
-    const sub=AppState.addEventListener('change',value=>{if(value==='active')tick();else if(value==='background')listen(null)});
-    return ()=>{clearInterval(timer);sub.remove();listen(null)};
+    return ()=>{clearInterval(timer);listen(null)};
   },[]));
   const refresh = useCallback(async()=>{
     setRefreshing(true);
     try { await update(); } finally {setRefreshing(false);setNow(Date.now())}
   },[update]);
-  const kickoff = useCallback(()=>{setNow(Date.now());void update()},[update]);
+  const kickoff = useCallback(()=>{setNow(Date.now());void refreshMatch()},[refreshMatch]);
   const game = calendarLoading?undefined:featuredMatch(data.matches, now);
   useEffect(()=>setReport(true),[game?.id,game?.status]);
   const rank = useMemo(()=>leagueTable(data.teams).find(t=>isClub(t.team)),[data.teams]);

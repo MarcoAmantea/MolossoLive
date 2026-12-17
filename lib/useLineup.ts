@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import archived from '@/constants/lineups.json';
 import type { Match, Player } from '@/services/club';
@@ -29,7 +30,7 @@ export function useLineup(game:Match,roster:Player[],local:boolean) {
   const [loading,setLoading]=useState(!report);
   const [retry,setRetry]=useState(0);
   const lineup=useMemo(()=>resolveLineup(report,roster),[report,roster]);
-  useFocusEffect(useCallback(()=>{
+  useVisibleEffect(useCallback(()=>{
     if(lineup || !roster.length){
       setLoading(false);
       return;

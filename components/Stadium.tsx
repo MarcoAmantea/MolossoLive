@@ -1,3 +1,4 @@
+import {dueFeeds,feedQueue,feeds,matchWindow,minute,type Feed} from '@/lib/refreshPolicy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bounded, readCalendar, validCalendar } from '@/lib/calendarCache';
 import {syncWidget} from '@/lib/widget';
@@ -46,7 +47,7 @@ type ClubData = { date: string; matches: Match[]; teams: Team[]; articles: Artic
 const fallback: ClubData={ ...offline, articles: [], matches:offline.matches as Match[] };
 const cacheKey='molossolive.calendar.v1.'+(process.env.EXPO_PUBLIC_SUPABASE_URL||'demo');
 const ClubContext = createContext<{
-  data: ClubData; local: boolean; calendarLoading:boolean; calendarNote:string; error: string; update: () => Promise<void>; fallbackKeys: string[];
+  data: ClubData; local: boolean; calendarLoading:boolean; calendarNote:string; error: string; update: () => Promise<void>; refreshMatch:()=>Promise<void>; fallbackKeys: string[];
 } | null>(null);
 
 export function useClub() {
@@ -58,80 +59,127 @@ export function useClub() {
 export function ClubProvider({ children }: PropsWithChildren) {
  const [data,setData]=useState(fallback);
  const [fallbackKeys,setFallbackKeys]=useState(['matches','teams','articles','players']);
- const [error,setError]=useState('');
+ const [failed,fail]=useState<string[]>([]);
  const [calendarLoading,waitForCalendar]=useState(!!supabase);
  const [calendarNote,note]=useState(cached);
- const saved=useRef('');
- const ready=useRef(false);
- const loading = useRef(false);
- const queued = useRef(false);
- const update=useCallback(async()=>{
-    if(!supabase||!ready.current)return;
-    if(loading.current){queued.current=true;return}
-    loading.current=true;
-    const read=async<T,>(get:()=>Promise<T[]>,empty=false)=>{
-      try{const rows=await bounded(get());if(rows.length||empty)return rows}catch{}
-    };
-    try{
-      const extras=Promise.all([read(async()=>leagueTable(await standings())),read(players),read(liveStreams,true)]);
-      const matches=await read(fixtures);
-      if(validCalendar(matches)){
-        const savedAt=new Date().toISOString();
-        setData(old=>({...old,date:savedAt,matches}));
-        setFallbackKeys(old=>old.filter(k=>k!=='matches'));
-        note('Calendario salvato il '+date(savedAt)+' · ora italiana');
-        const json=JSON.stringify(matches);
-        syncWidget(matches);
-        if(saved.current!==json){
-          saved.current=json;
-          void AsyncStorage.setItem(cacheKey,JSON.stringify({savedAt,matches})).catch(()=>{
-            if(saved.current===json)saved.current='';
-          });
-        }
-      }else{
-        setFallbackKeys(old=>old.includes('matches')?old:[...old,'matches']);
-      }
-      waitForCalendar(false);
-      const [teams,roster,articles]=await extras;
-      const missing=[...(!validCalendar(matches)?['matches']:[]),...(!teams?['teams']:[]),
-        ...(!roster?['players']:[]),...(!articles?['articles']:[])];
-      setData(old=>({...old,teams:teams??old.teams,players:roster??old.players,articles:articles??[]}));
-      setFallbackKeys(missing);
-      setError(missing.length?'Alcuni dati sono offline. Tocca per riprovare.':'');
-    }finally{
-      waitForCalendar(false);
-      loading.current=false;
-      if(queued.current){queued.current=false;void update()}
-    }
- },[]);
+ const run=useRef<(keys:readonly Feed[],urgent?:boolean)=>Promise<void>>(async()=>{});
+ const update=useCallback(()=>run.current(feeds,true),[]);
+ const refreshMatch=useCallback(()=>run.current(['matches']),[]);
  useEffect(()=>{
-   if (!supabase) return;
-   let active=true;
-   // Load disk before enabling refresh, so a slow local read can never undo a network update.
+   const db=supabase;
+   if(!db)return;
+   let alive=true,ready=false,foreground=false,restore=true;
+   let games=fallback.matches,stored='';
+   const last:Partial<Record<Feed,number>>={};
+   const versions:Partial<Record<Feed,string>>={};
+   const timers:Partial<Record<Feed,ReturnType<typeof setTimeout>>>={};
+   let timer:ReturnType<typeof setInterval>|undefined;
+   let channel:ReturnType<typeof db.channel>|undefined;
+   function mark(key:Feed,ok:boolean){
+     const toggle=(old:string[])=>ok?old.includes(key)?old.filter(k=>k!==key):old:old.includes(key)?old:[...old,key];
+     setFallbackKeys(toggle);
+     fail(toggle);
+   }
+   const queue=feedQueue(async(key,current)=>{
+     try{
+       const started=Date.now();
+       const read={matches:fixtures,teams:async()=>leagueTable(await standings()),players,articles:liveStreams};
+       const rows=await bounded<Match[]|Player[]|Team[]|Article[]>(read[key]());
+       if(!current())return;
+       if(key!=='articles'&&!rows.length)throw Error('empty');
+       const json=JSON.stringify(rows);
+       const now=Date.now();
+       if(key==='matches'){
+         if(!validCalendar(rows))throw Error('calendar');
+         const savedAt=new Date(now).toISOString();
+         const entering=!matchWindow(games,now)&&matchWindow(rows,now);
+         games=rows;
+         // Re-arm the foreground goal indicator on resume even if the score didn't change.
+         if(restore||versions.matches!==json){
+           setData(old=>({...old,date:savedAt,matches:rows}));
+           restore=false;
+         }
+         if(stored!==json){
+           stored=json;
+           note('Calendario salvato il '+date(savedAt)+' · ora italiana');
+           void AsyncStorage.setItem(cacheKey,JSON.stringify({savedAt,matches:rows})).catch(()=>{
+             if(stored===json)stored='';
+           });
+         }
+         if(versions.matches!==json)syncWidget(rows);
+         if(entering)void run.current(['articles']);
+       }else if(versions[key]!==json){
+         setData(old=>({...old,[key]:rows}));
+       }
+       versions[key]=json;last[key]=started;
+       mark(key,true);
+     }catch{
+       if(current()){delete last[key];mark(key,false)}
+     }finally{
+       if(current()&&key==='matches')waitForCalendar(false);
+     }
+   });
+   run.current=async(keys,urgent=false)=>{
+     if(!alive||!ready||!foreground)return;
+     await Promise.all(keys.map(key=>queue.request(key,urgent)));
+   };
+   function changed(key:Feed){
+     // Coalesce row batches, never postpone a score behind a standings update.
+     if(timers[key]!=null)return;
+     timers[key]=setTimeout(()=>{
+       delete timers[key];
+       void run.current([key],true);
+     },key==='matches'?40:250);
+   }
+   function stop(){
+     foreground=false;
+     queue.reset();
+     clearInterval(timer);
+     for(const k of feeds){clearTimeout(timers[k]);delete timers[k]}
+     const previous=channel;channel=undefined;
+     if(previous)void db!.removeChannel(previous);
+   }
+   function start(){
+     if(!alive||foreground||!ready)return;
+     foreground=true;restore=true;
+     const live=db!.channel('molosso-matchday');
+     channel=live;
+     let connected=false;
+     function listen(key:Feed,table:string){
+       live.on('postgres_changes',{event:'*',schema:'public',table},()=>{if(channel===live)changed(key)});
+     }
+     listen('matches','matches');listen('teams','standings');
+     listen('articles','news_videos');listen('players','players');
+     live.subscribe(status=>{
+       if(channel!==live||status!=='SUBSCRIBED')return;
+       // Cover the gap between the initial snapshot and joining Realtime.
+       if(connected)void update();
+       else changed('matches');
+       connected=true;
+     });
+     void update();
+     timer=setInterval(()=>{
+       void run.current(dueFeeds(games,last,Date.now()));
+     },minute);
+   }
+   const sub=AppState.addEventListener('change',state=>{
+     if(state==='active')start();else stop();
+   });
    void bounded(AsyncStorage.getItem(cacheKey),1200).then(raw=>{
-     if(!active)return;
+     if(!alive)return;
      const snapshot=readCalendar(raw,offline.date);
      if(!snapshot)return;
+     games=snapshot.matches;
      setData(old=>({...old,date:snapshot.savedAt,matches:snapshot.matches}));
      note('Calendario salvato il '+date(snapshot.savedAt)+' · ora italiana');
-     saved.current=JSON.stringify(snapshot.matches);
+     stored=JSON.stringify(snapshot.matches);
      waitForCalendar(false);
-   }).catch(()=>{}).finally(()=>{if(active){ready.current=true;void update()}});
-   const db=supabase;
-   let debounce: ReturnType<typeof setTimeout>;
-   function changed(){
-     clearTimeout(debounce);
-     debounce=setTimeout(()=>{if(AppState.currentState==='active')void update()},250);
-   }
-   const channel=db.channel('molosso-matchday')
-     .on('postgres_changes',{event:'*',schema:'public',table:'matches'},changed)
-     .on('postgres_changes',{event:'*',schema:'public',table:'standings'},changed)
-     .on('postgres_changes',{event:'*',schema:'public',table:'news_videos'},changed)
-     .on('postgres_changes',{event:'*',schema:'public',table:'players'},changed)
-     .subscribe(status=>{if(status==='SUBSCRIBED')changed()});
-   const timer=setInterval(()=>{if(AppState.currentState==='active')void update()},60000);
-   const sub=AppState.addEventListener('change',v=>{if(v==='active')void update()});
-   return ()=>{active=false;clearInterval(timer);clearTimeout(debounce);sub.remove();void db.removeChannel(channel)};
+   }).catch(()=>{}).finally(()=>{
+     ready=true;
+     if(AppState.currentState==null||AppState.currentState==='active')start();
+   });
+   return ()=>{alive=false;stop();sub.remove()};
  },[update]);
- return <ClubContext.Provider value={{data,local:fallbackKeys.includes('matches'),calendarLoading,calendarNote,error,update,fallbackKeys}}>{children}</ClubContext.Provider>;
+ const error=failed.length?'Alcuni dati sono offline. Tocca per riprovare.':'';
+ return <ClubContext.Provider value={{data,local:fallbackKeys.includes('matches'),calendarLoading,calendarNote,error,update,refreshMatch,fallbackKeys}}>{children}</ClubContext.Provider>;
 }

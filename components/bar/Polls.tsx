@@ -1,4 +1,6 @@
-import {useEffect,useState} from 'react';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
+import {useCallback,useState} from 'react';
 import {View,Text,Pressable,TextInput} from 'react-native';
 import {type Poll} from '@/lib/barSocial';
 import {blocked} from '@/lib/chat';
@@ -28,7 +30,18 @@ export function Compose({game,busy,run}:{game?:string;busy:boolean;run:Run}){
 export function Results({poll:p,offset,admin,busy,run}:{poll:Poll;offset:number;admin:boolean;busy:boolean;run:Run}){
  const [now,tick]=useState(Date.now),[confirm,ask]=useState<number>();
  const left=Math.max(0,Math.ceil((Date.parse(p.ends)-now-offset)/1000));
- useEffect(()=>{const t=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(t)},[]);
+ useVisibleEffect(useCallback(()=>{
+   let timer:ReturnType<typeof setTimeout>|undefined;
+   function update(){
+     const time=Date.now();
+     tick(time);
+     const ms=Date.parse(p.ends)-offset-time;
+     const step=ms>120000?60000:1000;
+     if(ms>0)timer=setTimeout(update,ms%step||step);
+   }
+   update();
+   return ()=>clearTimeout(timer);
+ },[p.ends,offset]));
  const total=Object.values(p.counts??{}).reduce((x,y)=>x+y,0);
  return <>
   <Text style={a.kicker}>{p.game?'Lampo · 10 XP':'Sondaggio'} · {left?(left>120?Math.ceil(left/60)+' min':left+' s'):'Chiuso'} · {total} voti</Text>

@@ -1,6 +1,8 @@
 import {useCallback,useMemo,useState} from 'react';
-import {useFocusEffect} from 'expo-router';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
 import {Platform} from 'react-native';
+import type {Move,Correction} from './seasonStats';
 import {leagueURL,readScorerPage,validSheet} from './scorerPage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import archived from '@/constants/lineups.json';
@@ -18,6 +20,8 @@ export function useSeason(){
  const games=useMemo(()=>fixturesOf(data.matches,season),[data.matches,season]);
  const roster=useMemo(()=>data.players.filter(p=>p.season===season),[data.players,season]);
  const [sheet,setSheet]=useState<Sheet>(offline);
+ const [moves,setMoves]=useState<Move[]>([{season:2026,name:'Cardella Federico',from_team:'Nocerina',to_team:'Turris',moved_on:'2026-12-11',goals:7,roster_name:'Federico Cardella'}]);
+ const [edits,setEdits]=useState<Correction[]>([]);
  const [assists,setAssists]=useState<Assist[]>(credits);
  const [votes,setVotes]=useState<Total[]>([]);
  const [voteState,mark]=useState<'loading'|'offline'|'ok'>('loading');
@@ -25,7 +29,7 @@ export function useSeason(){
  const [revision,retry]=useState(0);
  const [refreshing,refresh]=useState(false);
  const [stale,flag]=useState(false);
- useFocusEffect(useCallback(()=>{
+ useVisibleEffect(useCallback(()=>{
    let active=true;
    const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),18000);
    const id='molosso.stats.v1.'+season;
@@ -39,22 +43,34 @@ export function useSeason(){
      if(save)void AsyncStorage.setItem(id,JSON.stringify(candidate)).catch(()=>{});
    }
    async function load(){
-     const cached=await AsyncStorage.getItem(id).catch(()=>null);
+     const [cached,history]=await Promise.all([id,id+'.desk'].map(k=>AsyncStorage.getItem(k).catch(()=>null)));
      if(!active)return;
+     try{
+       const h=JSON.parse(history??'null');
+       if(Array.isArray(h?.moves)&&Array.isArray(h.edits)&&Array.isArray(h.assists)){
+         setMoves(h.moves);setEdits(h.edits);setAssists(h.assists);
+       }
+     }catch{}
      try{
        const p=cached?JSON.parse(cached):null;
        accept(p,false);
      }catch{}
      if(!supabase){mark('offline');return}
      const db=client();
-     const [goal,assist,ratings]=await Promise.all([
+     const [goal,assist,ratings,transfers,overrides]=await Promise.all([
        db.from('season_scorers').select('*').eq('season',season).abortSignal(ctrl.signal).maybeSingle(),
        db.from('season_assists').select('*').like('match_id','d-'+season+'-%').abortSignal(ctrl.signal),
-       db.from('rating_totals').select('match_id,player_id,vote_count,rating_sum').like('match_id','d-'+season+'-%').gt('vote_count',0).abortSignal(ctrl.signal)
+       db.from('rating_totals').select('match_id,player_id,vote_count,rating_sum').like('match_id','d-'+season+'-%').gt('vote_count',0).abortSignal(ctrl.signal),
+       db.from('season_moves').select('*').eq('season',season).abortSignal(ctrl.signal),
+       db.from('season_overrides').select('*').eq('season',season).abortSignal(ctrl.signal)
      ]);
      if(!active)return;
      accept(goal.data);
      if(Array.isArray(assist.data))setAssists(assist.data);
+     if(transfers.data&&overrides.data&&assist.data){
+       setMoves(transfers.data);setEdits(overrides.data);
+       void AsyncStorage.setItem(id+'.desk',JSON.stringify({moves:transfers.data,edits:overrides.data,assists:assist.data})).catch(()=>{});
+     }
      if(!ratings.error&&Array.isArray(ratings.data)){setVotes(ratings.data);mark('ok')}else mark('offline');
    }
    async function onDemand(){
@@ -73,7 +89,7 @@ export function useSeason(){
    });
    return ()=>{active=false;clearTimeout(timeout);ctrl.abort()};
  },[season,revision]));
- useFocusEffect(useCallback(()=>{
+ useVisibleEffect(useCallback(()=>{
    const ctrl=new AbortController();
    const timeout=setTimeout(()=>ctrl.abort(),24000);
    // Reuse the same verified team sheets as Pagelle. Read missing fixtures in order.
@@ -107,7 +123,8 @@ export function useSeason(){
    }
    return playerStats(games,roster,sheets,assists,votes);
  },[games,roster,reports,assists,votes]);
- const league=useMemo(()=>sheet.season===season?tableRows(sheet):[],[sheet,season]);
+ const league=useMemo(()=>sheet.season===season?tableRows(sheet,moves,edits):[],[sheet,season,moves,edits]);
  return {season,games,stats,sheet,league,voteState,stale,refreshing,reload:()=>retry(v=>v+1),form:seasonForm(games),
+   edits,moves,assists,roster,
    club:data.teams.find(t=>t.season===season&&t.team==='Nocerina')};
 }

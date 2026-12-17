@@ -1,7 +1,7 @@
 import {useFan} from './fan';
 import { useCallback, useId, useRef, useState } from 'react';
-import { AppState } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+
 import { supabase } from '@/lib/supabase';
 import { ratingTotals, submitRatings, votes, type Player } from '@/services/club';
 import { personalTotals, summarize, type Ballot, type RatingTotal, type Summary } from './ratings';
@@ -36,13 +36,13 @@ export function useRatings(matchId: string, roster: Player[], local: boolean) {
     }
   },[matchId]);
 
-  useFocusEffect(useCallback(()=>{
+  useVisibleEffect(useCallback(()=>{
     if (local || !supabase) return;
     const db = supabase;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     function schedule() {
-      if (!active || AppState.currentState === 'background') return;
+      if (!active) return;
       clearTimeout(timer);
       timer = setTimeout(()=>void refresh(),200);
     }
@@ -55,13 +55,11 @@ export function useRatings(matchId: string, roster: Player[], local: boolean) {
       .on('postgres_changes',{event:'*',schema:'public',table:'rating_totals',filter:'match_id=eq.'+matchId},schedule)
       .subscribe(status=>{if(status==='SUBSCRIBED') schedule()});
     const interval = setInterval(schedule,30000);
-    const listener = AppState.addEventListener('change',state=>{if(state==='active') schedule()});
     return ()=>{
       active = false;
       sequence.current++;
       clearTimeout(timer);
       clearInterval(interval);
-      listener.remove();
       void db.removeChannel(channel);
     };
   },[instance,local,matchId,refresh]));

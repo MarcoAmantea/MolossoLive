@@ -1,10 +1,11 @@
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
 import { MatchClock } from './MatchClock';
 import { CreatorSignature } from './CreatorSignature';
 import { TeamBadge } from '../TeamBadge';
-import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { useRef, useState, type PropsWithChildren } from 'react';
 import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Menu, ChevronRight, MapPin } from 'lucide-react-native';
 import { typography } from '@/constants/theme';
@@ -15,7 +16,7 @@ import { StadiumLights } from './StadiumLights';
 
 export function Pulse({ children }: PropsWithChildren) {
   const opacity = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
+  useVisibleEffect(useCallback(() => {
     let active = true;
     const animation = Animated.loop(Animated.sequence([
       Animated.timing(opacity,{toValue:0.73,duration:850,useNativeDriver:true}),
@@ -29,7 +30,7 @@ export function Pulse({ children }: PropsWithChildren) {
     void AccessibilityInfo.isReduceMotionEnabled().then(motion).catch(()=>undefined);
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged',motion);
     return () => {active=false; sub.remove(); animation.stop()};
-  },[opacity]);
+  },[opacity]));
   return <Animated.View style={{opacity}}>{children}</Animated.View>;
 }
 
@@ -56,7 +57,7 @@ function Team({ name }: { name:string }) {
 
 function Countdown({ kickoff, onZero }: {kickoff:string;onZero:()=>void}) {
   const [now,setNow]=useState(Date.now);
-  useFocusEffect(useCallback(()=>{
+  useVisibleEffect(useCallback(()=>{
     function tick(){
       const time=Date.now();
       setNow(time);

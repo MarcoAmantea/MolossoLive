@@ -6,7 +6,9 @@ export type Sheet={season:number;source:string;checked_at:string;scorers:Scorer[
 export type Assist={match_id:string;credit_no:number;player:string;source:string};
 export type Total=RatingTotal&{match_id:string};
 export type Appearance={starters:string[];subs:string[];source:string};
-export type ListRow={name:string;team:string;value:number;detail:string;links?:{url:string;label:string}[]};
+export type Move={season:number;name:string;from_team:string;to_team:string;moved_on:string;goals:number;roster_name:string|null};
+export type Correction=Scorer&{season:number};
+export type ListRow={name:string;team:string;value:number;detail:string;clubs?:string[];links?:{url:string;label:string}[]};
 
 export function rank(rows:ListRow[]){
  const sorted=[...rows].sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'it'));
@@ -19,8 +21,29 @@ export function rank(rows:ListRow[]){
 export function normalized(s:string){
  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 }
-export function tableRows(sheet:Sheet){
- return rank(sheet.scorers.map(p=>({name:p.name,team:p.team,value:p.goals,detail:p.team})));
+export function tableRows(sheet:Sheet,moves:Move[]=[],corrections:Correction[]=[]){
+ const remaining=new Set(sheet.scorers);
+ const results:ListRow[]=[];
+ const changes=moves.filter(m=>m.season===sheet.season).sort((a,b)=>a.moved_on.localeCompare(b.moved_on));
+ const edits=corrections.filter(c=>c.season===sheet.season);
+ const keys=new Set([...changes,...edits].map(m=>normalized(m.name)));
+ for(const key of keys){
+   const history=changes.filter(m=>normalized(m.name)===key);
+   const last=history.at(-1), edit=edits.find(e=>normalized(e.name)===key);
+   const team=last?.to_team??edit!.team;
+   const clubs=[...new Set([...history.map(h=>h.from_team),team])];
+   const feed=[...remaining].filter(p=>normalized(p.name)===key&&clubs.includes(p.team));
+   feed.forEach(p=>remaining.delete(p));
+   const locked=history.reduce((s,m)=>s+m.goals,0);
+   const current=feed.find(p=>p.team===team)?.goals??0;
+   // A single row normally contains the season total. Two club rows are separate.
+   const added=feed.length>1||current<locked?current:current-locked;
+   const value=edit?Math.max(locked,edit.goals):locked+added;
+   if(!value)continue;
+   const detail=history.length?[...history.map(m=>m.from_team+' '+m.goals),team+' '+(value-locked)].join('  ·  '):team;
+   results.push({name:last?.name??edit!.name,team,clubs,value,detail});
+ }
+ return rank([...results,...[...remaining].map(p=>({name:p.name,team:p.team,value:p.goals,detail:p.team}))]);
 }
 export function fixturesOf(matches:Match[],year:number){
  return matches.filter(m=>m.status==='finished'&&new RegExp('^d-'+year+'-\\d+$').test(m.id)

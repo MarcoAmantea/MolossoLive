@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import {useVisibleEffect} from '@/lib/useVisibleEffect';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   Linking,
@@ -24,6 +25,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useBarRole } from '@/components/BarAdmin';
+import {SeasonDesk} from '@/components/SeasonDesk';
 import { TabPage } from '@/components/TabPage';
 import { TeamBadge } from '@/components/TeamBadge';
 import { MatchClock } from '@/components/live/MatchClock';
@@ -162,11 +164,12 @@ function TimeEdit({ game: g, ask }: Edit) {
     [extra, setExtra] = useState(String(initial.extra ?? ''));
   const [follow, track] = useState(initial.seconds !== undefined);
   const [reading, tick] = useState(initial);
-  useEffect(() => {
+  useVisibleEffect(useCallback(() => {
     if (!follow) return;
+    tick(clockReading(g, Date.now()));
     const timer = setInterval(() => tick(clockReading(g, Date.now())), 1000);
     return () => clearInterval(timer);
-  }, [follow, g]);
+  }, [follow, g]));
   const running = follow && reading.period === p && reading.seconds !== undefined;
   const phaseChanged = follow && !running;
   const shownMin = running ? String(Math.floor(reading.seconds! / 60)) : min;
@@ -636,6 +639,7 @@ function Console({ toTop }: { toTop: () => void }) {
     ].filter(Boolean).join(' · ');
   return (
     <>
+      <SeasonDesk/>
       <View style={s.row}>
         <Pressable
           accessibilityRole='button'
