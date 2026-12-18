@@ -13,6 +13,12 @@
       "buildNumber": "1",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [{
+          "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+          "NSPrivacyAccessedAPITypeReasons": ["CA92.1", "1C8F.1"]
+        }]
+      },
       "entitlements": {
         "com.apple.security.application-groups": ["group.it.molossolive.app"]
       },

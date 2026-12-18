@@ -26,11 +26,16 @@ module.exports=config=>withXcodeProject(config,async c=>{
     ClubURL:url,ClubKey:key,
   }));
   write(name+'.entitlements',plist.build(spec.entitlements));
+  // The extension only reads and writes defaults shared with the host app.
+  write('PrivacyInfo.xcprivacy',plist.build({NSPrivacyAccessedAPITypes:[{
+    NSPrivacyAccessedAPIType:'NSPrivacyAccessedAPICategoryUserDefaults',
+    NSPrivacyAccessedAPITypeReasons:['1C8F.1'],
+  }]}));
   for(const file of ['Widgets.swift','HomeBridge.swift','HomeBridge.m']){
     fs.copyFileSync(path.join(__dirname,'apple',file),path.join(folder,file));
   }
   const sharp=require('sharp');
-  const files=['stadium.jpg','stands.jpg','sunset.jpg','nocerina.png'];
+  const files=['stadium.jpg','stands.jpg','sunset.jpg','nocerina.png','PrivacyInfo.xcprivacy'];
   for(const [target,source] of [['stadium.jpg','san-francesco-sera.jpg'],['stands.jpg','san-francesco.jpg'],['sunset.jpg','tramonto.png']]){
     await sharp(path.join(root,'assets/matchday',source)).resize(800,390).jpeg({quality:84}).toFile(path.join(folder,target));
   }
@@ -71,6 +76,7 @@ module.exports=config=>withXcodeProject(config,async c=>{
     for(const field of Object.keys(file))if(file[field]===undefined)delete file[field];
     if(relative.endsWith('.jpg'))file.lastKnownFileType='image.jpeg';
     if(relative.endsWith('.png'))file.lastKnownFileType='image.png';
+    if(relative.endsWith('.xcprivacy'))file.lastKnownFileType='text.xml';
     if(relative.startsWith(name+'/'))file.sourceTree='SOURCE_ROOT';
   }
   const list=objects.XCConfigurationList[targets[target].buildConfigurationList];

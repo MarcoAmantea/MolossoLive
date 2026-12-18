@@ -53,6 +53,14 @@ async function main(){
     assert.ok(hostEnt['com.apple.developer.applesignin']);
     assert.deepEqual(hostEnt[group],app.ios.entitlements[group]);
     const folder=path.join(ios,widget.targetName);
+    for(const target of [host,extension]){
+      const resources=target.buildPhases.map(p=>obj.PBXResourcesBuildPhase[p.value]).find(Boolean);
+      const names=resources.files.map(f=>obj.PBXFileReference[obj.PBXBuildFile[f.value].fileRef].path.replaceAll('"','').replaceAll('\\','/'));
+      const privacy=names.filter(s=>s.endsWith('PrivacyInfo.xcprivacy'));
+      assert.equal(privacy.length,1,JSON.stringify(names));
+      const declaration=read(path.join(ios,privacy[0]));
+      assert.ok(declaration.NSPrivacyAccessedAPITypes.some(item=>item.NSPrivacyAccessedAPITypeReasons.includes('1C8F.1')));
+    }
     assert.deepEqual(read(path.join(folder,widget.targetName+'.entitlements'))[group],hostEnt[group]);
     assert.equal(read(path.join(folder,'Info.plist')).ClubURL,process.env.EXPO_PUBLIC_SUPABASE_URL);
     for(const ref of Object.values(obj.PBXFileReference)){
