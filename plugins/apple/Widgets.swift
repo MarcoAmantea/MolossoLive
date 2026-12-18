@@ -325,8 +325,17 @@ private struct Board: View {
     }
 }
 
-private struct SupporterWidget: Widget {
-    let style: Style
+private protocol WidgetVariant {
+    static var style: Style { get }
+}
+private enum MatchdayVariant: WidgetVariant { static let style = Style.premium }
+private enum HeartVariant: WidgetVariant { static let style = Style.heart }
+private enum StripVariant: WidgetVariant { static let style = Style.strip }
+private enum TableVariant: WidgetVariant { static let style = Style.table }
+private enum IdentityVariant: WidgetVariant { static let style = Style.identity }
+
+private struct SupporterWidget<Variant: WidgetVariant>: Widget {
+    private var style: Style { Variant.style }
     var body: some WidgetConfiguration {
         StaticConfiguration(kind:style.rawValue,provider:Provider(style:style)) { entry in
             Board(entry:entry,style:style)
@@ -340,10 +349,10 @@ private struct SupporterWidget: Widget {
 @main
 struct MolossoWidgets: WidgetBundle {
     var body: some Widget {
-        SupporterWidget(style:.premium)
-        SupporterWidget(style:.heart)
-        SupporterWidget(style:.strip)
-        SupporterWidget(style:.table)
-        SupporterWidget(style:.identity)
+        SupporterWidget<MatchdayVariant>()
+        SupporterWidget<HeartVariant>()
+        SupporterWidget<StripVariant>()
+        SupporterWidget<TableVariant>()
+        SupporterWidget<IdentityVariant>()
     }
 }
