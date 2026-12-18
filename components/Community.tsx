@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {supabase} from '@/lib/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFan } from '@/lib/fan';
 import { Action, a } from './arena/Common';
@@ -22,11 +23,44 @@ function PublicLink({ label, url }: { label: string; url: string }) {
   </View>;
 }
 
+function AccountDeletion(){
+  const [busy,setBusy]=useState(false);
+  const unavailable=()=>Alert.alert('Richiesta non confermata','Verifica la connessione e riprova con la tessera che vuoi eliminare.');
+  const received=()=>Alert.alert('Richiesta ricevuta','La cancellazione è in attesa di verifica. Di norma riceverai risposta entro un mese.');
+  async function send(owner:string){
+    setBusy(true);
+    try{
+      if(!supabase||(await supabase.auth.getSession()).data.session?.user.id!==owner)return unavailable();
+      const {error}=await supabase.from('account_deletion_requests').insert({owner_id:owner});
+      if(error&&error.code!=='23505')return unavailable();
+      received();
+    }catch{unavailable()}finally{setBusy(false)}
+  }
+  async function confirm(){
+    if(busy)return;
+    setBusy(true);
+    try{
+      const owner=(await supabase?.auth.getSession())?.data.session?.user.id;
+      if(!supabase||!owner)return unavailable();
+      const {data,error}=await supabase.from('account_deletion_requests').select('requested_at').eq('owner_id',owner).maybeSingle();
+      if(error)return unavailable();
+      if(data)return received();
+      Alert.alert('Eliminare la tua tessera?',
+        'La richiesta riguarda la tessera attuale e i dati associati, inclusi messaggi, vocali, voti e progressi. Dopo la verifica, l’eliminazione sarà definitiva. Il tuo account Apple o Google resterà attivo.',
+        [{text:'Annulla',style:'cancel'},{text:'Richiedi eliminazione',style:'destructive',onPress:()=>void send(owner)}]);
+    }catch{unavailable()}finally{setBusy(false)}
+  }
+  return <Pressable accessibilityRole="button" disabled={busy} style={c.link} onPress={()=>void confirm()}>
+    <Text style={[a.gold,{color:'#FFADB9'}]}>{busy?'Attendi…':'Elimina account e dati'}</Text>
+  </Pressable>;
+}
+
 export function PrivacyLinks() {
   return <View style={c.links}>
     <PublicLink label="Informativa sulla privacy" url={host + '/'} />
     <PublicLink label="Regolamento della community" url={rules} />
-    <PublicLink label="Elimina account e dati" url={host + '/elimina-account/'} />
+    <PublicLink label={Platform.OS==='ios'?'Tempi e informazioni sulla cancellazione':'Elimina account e dati'} url={host + '/elimina-account/'} />
+    {Platform.OS==='ios'&&<AccountDeletion/>}
   </View>;
 }
 

@@ -27,10 +27,10 @@ export async function supporter<T=Fan>(action:string,args:object={}):Promise<T>{
  }finally{clearTimeout(timer)}
 }
 type Change=(action?:string,args?:object,onFailure?:(msg:string)=>void)=>Promise<Fan|undefined>;
-const FanContext=createContext<{info?:Fan;change:Change;error:string;linked:boolean}>({change:async()=>undefined,error:'',linked:false});
+const FanContext=createContext<{info?:Fan;change:Change;error:string;linked:boolean;provider?:string}>({change:async()=>undefined,error:'',linked:false});
 export const useFan=()=>useContext(FanContext);
 export function FanProvider({children}:PropsWithChildren){
- const [info,set]=useState<Fan>(),[error,tell]=useState(''),[linked,link]=useState(false);
+ const [info,set]=useState<Fan>(),[error,tell]=useState(''),[provider,link]=useState<string>();
  const revision=useRef(0),account=useRef('');
  // Serialize local actions so a delayed refresh cannot replace a saved profile or a bonus.
  const queue=useRef<Promise<unknown>>(Promise.resolve());
@@ -60,7 +60,7 @@ export function FanProvider({children}:PropsWithChildren){
  useEffect(()=>{
    const sub=supabase?.auth.onAuthStateChange((event,session)=>{
      const user=session?.user;
-     link(!!user?.identities?.some(i=>i.provider==='google'));
+     link(user?.identities?.find(i=>i.provider==='google'||i.provider==='apple')?.provider);
      if(account.current===(user?.id??''))return;
      if(account.current){revision.current++;set(undefined);void AsyncStorage.removeItem(profileKey).catch(()=>{})}
      account.current=user?.id??'';
@@ -68,5 +68,5 @@ export function FanProvider({children}:PropsWithChildren){
    });
    return ()=>sub?.data.subscription.unsubscribe();
  },[change]);
- return <FanContext.Provider value={{info,change,error,linked}}>{children}</FanContext.Provider>
+ return <FanContext.Provider value={{info,change,error,linked:!!provider,provider}}>{children}</FanContext.Provider>
 }

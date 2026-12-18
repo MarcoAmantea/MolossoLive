@@ -1,7 +1,7 @@
 import {NativeModules,Platform} from 'react-native';
 import type {Match,Team} from '@/services/club';
 
-const bridge=Platform.OS==='android'?NativeModules.MolossoWidget:undefined;
+const bridge=Platform.OS==='web'?undefined:NativeModules.MolossoWidget;
 let previous='',sent=0;
 
 export function syncWidget(matches:Match[]){

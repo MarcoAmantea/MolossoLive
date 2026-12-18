@@ -109,7 +109,7 @@ export function Voice({id,send,busy}:{id?:string;send:(value:string,seconds:numb
   }catch{tell('Registrazione non disponibile.')}
  }
  if(id)return uri?<Listen uri={uri} voice auto/>:<Text style={a.sub}>{msg||'Apro il vocale…'}</Text>;
- if(Platform.OS==='web')return <Text style={a.sub}>Registra dall’app Android. Qui puoi ascoltare i vocali.</Text>;
+ if(Platform.OS==='web')return <Text style={a.sub}>Qui puoi ascoltare i vocali. Per registrarli usa l’app per iPhone o Android.</Text>;
  return <>
   <Text style={a.sub}>Fino a 20 secondi · 5 vocali in 24 ore. Solo dopo l’invio il Bar potrà ascoltarti per 48 ore. Evita dati privati e voci di altre persone.</Text>
   <View style={[s.row,{alignSelf:'center',padding:12}]}><Mic color={recording?'#FF526A':'#FFCA7A'}/><Text style={a.heading}>0:{String(seconds).padStart(2,'0')}</Text></View>

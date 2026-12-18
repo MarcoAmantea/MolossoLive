@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats','20261217151821_season_desk'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats','20261217151821_season_desk','20261218163936_apple_device_handover','20261218170456_account_deletion_requests'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -74,6 +74,8 @@ try{
  await q('insert into auth.users values($1),($2)',[user,other]);
  await q("set role anon");
  await denied("select * from push_tokens");await denied("select * from claim_push()");
+ await denied("select * from account_deletion_requests");
+ await denied("insert into account_deletion_requests(owner_id) values ('"+user+"')");
  await denied("select register_device('fake','ios')");
  await denied("select goal_alerts(false)");
  await denied("select sync_commentary('x',now(),'{}')");
@@ -82,6 +84,17 @@ try{
  for (const t of ['standings','matches','players','news_videos']) await q("select * from "+t);
  await q("set role authenticated; set request.jwt.claim.sub='"+user+"'");
  const register="select register_device('ExpoPushToken[abc123456789xyz]','android')";
+ const askDeletion="insert into account_deletion_requests(owner_id) values ('"+user+"')";
+ await denied("insert into account_deletion_requests(owner_id,requested_at) values ('"+user+"',now())");
+ await q(askDeletion);
+ await assert.rejects(q(askDeletion),{code:'23505'});
+ await denied("delete from account_deletion_requests");
+ assert.equal(await scalar('select count(*)::int from account_deletion_requests'),1);
+ await q("set request.jwt.claim.sub='"+other+"'");
+ assert.equal(await scalar('select count(*)::int from account_deletion_requests'),0);
+ await denied(askDeletion);
+ await q("set request.jwt.claim.sub='"+user+"'");
+ console.log('Account deletion requests, identity, duplicates and isolation OK');
  await q(register);await q(register);await denied("select * from push_tokens");
  assert.equal(await scalar('select goal_alerts(false)'),false);
  await q(register);
@@ -696,6 +709,23 @@ try{
  assert.deepEqual(await admin(a,'status'),{owner:null,can_manage:false});
  await denied("select bar_admin('preview')");
  console.log('Bar owner: verified identity, privileges, confirmation, expiry, concurrent posts and cleanup OK');
+ }
+ // A guest may restore a verified Apple identity without inheriting moderation privileges.
+ {
+  const guest=crypto.randomUUID(), member=crypto.randomUUID(), identity=crypto.randomUUID();
+  await q('reset role');
+  await q("insert into auth.users(id,is_anonymous) values ($1,true),($2,false)",[guest,member]);
+  await q("update auth.users set email='apple@example.invalid',email_confirmed_at=now() where id=$1",[member]);
+  await q("insert into auth.identities values($1,$2,'apple',$3)",[identity,member,{email:'apple@example.invalid',email_verified:false}]);
+  const register="select register_device('ExpoPushToken[AppleDevice1910]','ios')";
+  await session(a,guest);await q(register);
+  await session(a,member);await assert.rejects(q(register),/device_already_linked/);
+  await q('reset role');
+  await q("update auth.identities set identity_data=$2 where id=$1",[identity,{email:'apple@example.invalid',email_verified:true}]);
+  await session(a,member);await q(register);
+  assert.equal((await scalar("select public.bar_admin('status')")).can_manage,false);
+  await q('reset role');
+  console.log('Apple device handover OK');
  }
  // Device registration must survive a guest restoring a verified Google account.
  {

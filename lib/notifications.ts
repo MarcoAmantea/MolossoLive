@@ -176,7 +176,7 @@ export function useGoalAlerts() {
         if (stale()) return;
         saved = undefined;
         problem = error instanceof Error && error.message === 'device_already_linked'
-          ? 'Telefono già associato a un altro profilo. Recupera la tessera collegata a Google.'
+          ? 'Telefono già associato a un altro profilo. Recupera la tessera con l’account già collegato.'
           : stage === 'permission' ? 'Impossibile leggere i permessi del telefono.'
           : stage === 'expo' ? 'Il telefono non ha ottenuto il codice per le notifiche. Controlla la rete e riprova.'
           : stage === 'device' ? 'Impossibile collegare il telefono al profilo. Riprova.'
@@ -208,7 +208,7 @@ export function useGoalAlerts() {
       last = request.identifier;
       void N.clearLastNotificationResponseAsync().catch(() => undefined);
     }
-    // A restored Google session may keep exactly the same Expo token.
+    // Restoring a Google or Apple profile can keep the same Expo token.
     // Invalidate any guest request and defer Supabase work until the auth callback exits.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const next = session?.user.id ?? null;

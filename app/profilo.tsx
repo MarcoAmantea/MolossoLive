@@ -17,10 +17,11 @@ import {Avatar,grade,symbols,useFan} from '@/lib/fan';
 import {NicknameField} from '@/components/NicknameField';
 import {asProfile,nicknameError,profileKey,sectors,type Profile} from '@/lib/chat';
 import {googleIdentity} from '@/lib/google';
+import {AppleAccess} from '@/components/AppleAccess';
 import {supabase} from '@/lib/supabase';
 import {World,Progress,cities,choices} from '@/components/FanPanels';
 export default function Profilo(){
- const {info,change,error,linked}=useFan();
+ const {info,change,error,linked,provider}=useFan();
  const rules=usePublicationRules();
  const role=useBarRole(info?.player);
  const [name,nick]=useState(''),[badge,sector]=useState<Profile['badge']>('Curva Sud'),[avatar,picture]=useState<string|null>(null);
@@ -105,8 +106,10 @@ export default function Profilo(){
     {existing&&<Action secondary disabled={busy} onPress={()=>{edit(false);tell('');showProblem('');find('')}}>Annulla</Action>}
    </View>:!info?.nickname?<Action onPress={()=>edit(true)}>Personalizza la tessera</Action>:null}
    <Progress xp={xp} owner={role?.can_manage}/>
-   {linked?<Text style={a.gold}>✓ Tessera collegata a Google</Text>:process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'&&!!supabase?<View style={a.panel}>
-    {recover?<><Text style={s.body}>Usa l’account già collegato. Sostituirai il profilo attuale su questo dispositivo e perderai l’accesso ai progressi anonimi. I punti non si sommano.</Text>
+   {linked?<Text style={a.gold}>✓ Tessera collegata a {provider==='apple'?'Apple':'Google'}</Text>:process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'&&!!supabase?<View style={a.panel}>
+    {recover&&<Text style={s.body}>Usa l’account già collegato. Sostituirai il profilo attuale su questo dispositivo e perderai l’accesso ai progressi anonimi. I punti non si sommano.</Text>}
+    <AppleAccess recover={recover} busy={busy} onBusy={work} onError={tell} onSuccess={()=>{edit(false);confirm(false)}}/>
+    {recover?<>
     <Action disabled={busy} onPress={()=>google(true)}>Continua con Google</Action><Action secondary onPress={()=>confirm(false)}>Annulla</Action></>:<>
     <Action disabled={busy} onPress={()=>google(false)}>Collega a Google</Action><Action secondary onPress={()=>confirm(true)}>Recupera una tessera</Action></>}
    </View>:<Text style={a.sub}>Profilo anonimo su questo dispositivo. Se cancelli i dati dell’app puoi perdere l’accesso.</Text>}

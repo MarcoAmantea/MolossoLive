@@ -3,6 +3,21 @@
     "appVersionSource": "local"
   },
   "build": {
+    "ios-simulator": {
+      "extends": "preview",
+      "ios": { "simulator": true, "image": "sdk-54" }
+    },
+    "iphone": {
+      "extends": "preview",
+      "distribution": "internal",
+      "env": { "EXPO_PUBLIC_GOOGLE_LOGIN": "1" },
+      "ios": { "simulator": false, "image": "sdk-54" }
+    },
+    "testflight": {
+      "extends": "production",
+      "distribution": "store",
+      "ios": { "simulator": false, "autoIncrement": true, "image": "sdk-54" }
+    },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
@@ -19,5 +34,8 @@
         "buildType": "app-bundle"
       }
     }
+  },
+  "submit": {
+    "testflight": { "ios": { "language": "it-IT" } }
   }
 }

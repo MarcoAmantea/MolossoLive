@@ -16,6 +16,11 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.ipa
+*.ipa.7z
+*.xcarchive/
+*.cer
+*.pfx
 .DS_Store
 credentials.json
 *-firebase-adminsdk-*.json

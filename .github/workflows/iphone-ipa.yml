@@ -1,0 +1,114 @@
+name: MolossoLive iPhone IPA
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: iphone per dispositivi registrati, testflight per App Store Connect
+        required: true
+        type: choice
+        options: [iphone, testflight]
+      build_number:
+        description: Numero build iOS intero, maggiore di quelli già usati
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: molossolive-iphone-signed
+  cancel-in-progress: false
+
+jobs:
+  signed:
+    if: github.repository == 'MarcoAmantea/MolossoLive' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      PROFILE: ${{ inputs.profile }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Controlla parametri e credenziali
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          [[ "$PROFILE" == iphone || "$PROFILE" == testflight ]]
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]] || { echo "::error::Numero build tra 1 e 9999."; exit 1; }
+          test -n "$EXPO_TOKEN" || { echo "::error::Manca EXPO_TOKEN."; exit 1; }
+          test "${#IPA_PASSWORD}" -ge 20 || { echo "::error::Imposta IPA_PASSWORD con almeno 20 caratteri."; exit 1; }
+      - name: Verifica il progetto iPhone
+        run: |
+          xcodebuild -version
+          npm ci
+          npm run iphone:check
+          npm install --global eas-cli@18.4.0
+          command -v 7zz || brew install sevenzip
+      - name: Compila IPA firmata sul Mac di GitHub
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {execFileSync}=require('node:child_process');
+          const {parseEnv}=require('node:util');
+          const {BUILD_NUMBER,PROFILE,RUNNER_TEMP}=process.env;
+          const app=require('./app.json'), eas=require('./eas.json');
+          // This checkout is disposable. Honor the requested build number exactly.
+          app.expo.ios.buildNumber=BUILD_NUMBER;
+          eas.build[PROFILE].ios.autoIncrement=false;
+          fs.writeFileSync('app.json',JSON.stringify(app,null,2));
+          fs.writeFileSync('eas.json',JSON.stringify(eas,null,2));
+          const file=RUNNER_TEMP+'/public.env';
+          execFileSync('eas',['env:pull','--environment',PROFILE==='iphone'?'preview':'production','--path',file,'--non-interactive'],{stdio:'inherit'});
+          const vars=parseEnv(fs.readFileSync(file,'utf8'));
+          for(const k of ['EXPO_PUBLIC_SUPABASE_URL','EXPO_PUBLIC_SUPABASE_ANON_KEY']){
+            if(!vars[k])throw Error('Manca '+k);
+            process.env[k]=vars[k];
+          }
+          process.env.EXPO_PUBLIC_GOOGLE_LOGIN='1';
+          require('./plugins/publicWidgetConfig')();
+          execFileSync('eas',['build','--platform','ios','--profile',PROFILE,'--local','--non-interactive','--output',RUNNER_TEMP+'/MolossoLive.ipa'],{stdio:'inherit'});
+          NODE
+      - name: Verifica firma, app, widget e tipo di distribuzione
+        run: |
+          mkdir "$RUNNER_TEMP/verify"
+          cd "$RUNNER_TEMP/verify"
+          unzip -q ../MolossoLive.ipa
+          app=Payload/MolossoLive.app
+          widget="$app/PlugIns/MolossoWidgets.appex"
+          codesign --verify --deep --strict "$app"
+          test -s "$app/main.jsbundle"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = it.molossolive.app
+          test "$(plutil -extract CFBundleIdentifier raw "$widget/Info.plist")" = it.molossolive.app.widgets
+          for bundle in "$app" "$widget"; do
+            test "$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")" = "$BUILD_NUMBER"
+            security cms -D -i "$bundle/embedded.mobileprovision" > profile.plist
+            if [[ "$PROFILE" == iphone ]]; then
+              plutil -extract ProvisionedDevices.0 raw profile.plist >/dev/null
+            elif plutil -extract ProvisionedDevices xml1 -o - profile.plist >/dev/null 2>&1; then
+              echo "::error::Profilo ad hoc non valido per App Store Connect."
+              exit 1
+            fi
+          done
+      - name: Proteggi archivio IPA
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          cd "$RUNNER_TEMP"
+          7zz a -t7z -mhe=on -p"$IPA_PASSWORD" MolossoLive.ipa.7z MolossoLive.ipa
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MolossoLive-${{ inputs.profile }}-${{ inputs.build_number }}
+          path: ${{ runner.temp }}/MolossoLive.ipa.7z
+          if-no-files-found: error
+          retention-days: 1

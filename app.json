@@ -8,7 +8,20 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "icon": "./assets/images/icon.png",
-    "ios": { "supportsTablet": true },
+    "ios": {
+      "bundleIdentifier": "it.molossolive.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.it.molossolive.app"]
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "it",
+        "CFBundleLocalizations": ["it"],
+        "NSMotionUsageDescription": "Usa il movimento del telefono per le interazioni della Curva."
+      }
+    },
     "android": {
       "package": "it.molossolive.app",
       "versionCode": 3,
@@ -26,6 +39,8 @@
     "web": { "bundler": "metro", "output": "single", "favicon": "./assets/images/favicon.png" },
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
+      "./plugins/withAppleWidgets",
       "./plugins/withMolossoWidget",
       ["expo-splash-screen", {
         "backgroundColor": "#0A0A0A",
@@ -52,6 +67,23 @@
     ],
     "experiments": { "typedRoutes": true },
     "owner": "subzillamark",
-    "extra": { "eas": { "projectId": "68587d84-38d5-42f7-be2d-3c52bace93d6" } }
+    "extra": {
+      "eas": {
+        "projectId": "68587d84-38d5-42f7-be2d-3c52bace93d6",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [{
+                "targetName": "MolossoWidgets",
+                "bundleIdentifier": "it.molossolive.app.widgets",
+                "entitlements": {
+                  "com.apple.security.application-groups": ["group.it.molossolive.app"]
+                }
+              }]
+            }
+          }
+        }
+      }
+    }
   }
 }

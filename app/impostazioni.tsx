@@ -130,13 +130,13 @@ export default function Settings(){
         <View style={c.group}>
           <Text style={c.heading} accessibilityRole="header">Dentro l’app</Text>
           <GoalToggle/>
-          {Platform.OS==='android'&&<Pressable accessibilityRole="button"
+          {Platform.OS!=='web'&&<Pressable accessibilityRole="button"
             style={({pressed})=>[c.list,c.profile,pressed&&{opacity:.75}]}
             onPress={()=>router.push('/widget')}>
             <LayoutGrid color="#FFD495" size={22}/>
             <View style={[s.flex,{gap:4}]}>
               <Text style={s.label}>Personalizza la tua Home</Text>
-              <Text style={c.caption}>Cinque widget, tre temi. Guarda le anteprime e scegli cosa seguire.</Text>
+              <Text style={c.caption}>Cinque widget, tre temi. Scegli cosa seguire.</Text>
             </View>
             <ChevronRight color="#FFD495" size={20}/>
           </Pressable>}

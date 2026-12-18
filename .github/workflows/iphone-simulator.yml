@@ -1,0 +1,56 @@
+name: MolossoLive iPhone Simulator
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: molossolive-iphone-simulator
+  cancel-in-progress: false
+
+jobs:
+  simulator:
+    if: github.repository == 'MarcoAmantea/MolossoLive' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      # Default to offline fixtures. Only public client variables belong in this artifact.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_GOOGLE_LOGIN: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Prepara iOS
+        run: |
+          xcodebuild -version
+          npm ci
+          npm run iphone:check
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Compila app e widget per il simulatore
+        run: |
+          xcodebuild -workspace ios/MolossoLive.xcworkspace -scheme MolossoLive \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" -quiet \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          cd "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator"
+          test -x MolossoLive.app/MolossoLive
+          test -s MolossoLive.app/main.jsbundle
+          test -x MolossoLive.app/PlugIns/MolossoWidgets.appex/MolossoWidgets
+          tar -czf "$RUNNER_TEMP/MolossoLive-simulator.tar.gz" MolossoLive.app
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MolossoLive-iPhone-Simulator-arm64
+          path: ${{ runner.temp }}/MolossoLive-simulator.tar.gz
+          if-no-files-found: error
+          retention-days: 7
