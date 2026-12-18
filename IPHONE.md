@@ -32,7 +32,7 @@ La versione web di MolossoLive non include i widget WidgetKit, le push native o 
 ### Verificare la compilazione nativa da Windows
 
 1. Porta su `main` i file modificati, compreso `.github/workflows/iphone-simulator.yml`. Lascia fuori file .env e credenziali.
-2. In GitHub vai su **Actions → MolossoLive iPhone Simulator → Run workflow → main → Run workflow**. È un avvio manuale su [macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Verifica prima il budget di Actions del repository.
+2. In GitHub vai su **Actions → MolossoLive iPhone Simulator → Run workflow → main → Run workflow**. In alternativa aggiungi il marcatore `[ios-simulator]` al messaggio dell’ultimo commit inviato su main per richiedere la prova. Gli altri push non avviano il job. Il simulatore usa [macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Verifica prima il budget di Actions del repository.
 3. Il controllo installa le dipendenze, genera il progetto Expo, compila con Xcode e verifica che la app includa il bundle JavaScript e l’estensione. Per impostazione predefinita usa i dati offline. Per i dati reali puoi impostare le variabili del repository in **Settings → Secrets and variables → Actions → Variables**. Usa soltanto `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` con chiave pubblicabile o anon. Le variabili del client sono leggibili nel pacchetto.
 4. Se l’esecuzione riesce, scarica l’artefatto **MolossoLive-iPhone-Simulator-arm64** e decomprimi sia lo ZIP sia il file tar.gz. Per aprirlo usa un Mac Apple Silicon con Xcode e trascina `MolossoLive.app` sul simulatore iPhone avviato. L’artefatto è esclusivo per il simulatore. Per il telefono fisico usa TestFlight.
 
