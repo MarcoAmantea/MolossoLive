@@ -1,1 +1,12 @@
-<resources><string name="mol_description">Il conto alla rovescia e il risultato della Nocerina sulla schermata Home.</string></resources>
+<resources>
+  <string name="mol_title_match">MolossoLive · Matchday Premium</string>
+  <string name="mol_description_match">Risultato, cronometro, ultimo gol e accesso alla radio.</string>
+  <string name="mol_title_heart">MolossoLive · Cuore Molosso</string>
+  <string name="mol_description_heart">Lo scudo con conto alla rovescia o punteggio.</string>
+  <string name="mol_title_strip">MolossoLive · Live Strip</string>
+  <string name="mol_description_strip">La partita su una sola riga.</string>
+  <string name="mol_title_table">MolossoLive · La nostra classifica</string>
+  <string name="mol_description_table">Posizione, distacchi e forma della Nocerina.</string>
+  <string name="mol_title_identity">MolossoLive · Identità Rossonera</string>
+  <string name="mol_description_identity">Una frase rossonera ogni giorno.</string>
+</resources>

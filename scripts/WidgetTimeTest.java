@@ -7,6 +7,15 @@ public class WidgetTimeTest {
     long now=MatchTime.parse("2026-12-20T14:00:00.000Z");
     assert now>0 && now==MatchTime.parse("2026-12-20T15:00:00+01:00");
     assert MatchTime.format(now,"HH:mm").equals("15:00");
+    assert MatchTime.firstRow(0,18)==0 && MatchTime.firstRow(10,18)==8 && MatchTime.firstRow(17,18)==13;
+    assert MatchTime.dayLabel(now,now-3600000).equals("OGGI SI GIOCA");
+    assert MatchTime.dayLabel(now,now-24*h).equals("DOMANI IN CAMPO");
+    assert MatchTime.dayLabel(now,now-48*h).equals("TRA 2 GIORNI");
+    assert MatchTime.yesterday(now,now+24*h);
+    assert !MatchTime.yesterday(now,now+48*h);
+    assert MatchTime.radioWindow(now,now-90*60000L);
+    assert !MatchTime.radioWindow(now,now-91*60000L);
+    assert !MatchTime.radioWindow(now,now+4*h);
     assert MatchTime.format(MatchTime.parse("2026-08-05T13:00:00Z"),"HH:mm").equals("15:00");
     assert MatchTime.parse("missing")==0;
     assert MatchTime.liveLabel("break").equals("INTERVALLO");

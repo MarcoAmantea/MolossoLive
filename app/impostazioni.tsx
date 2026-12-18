@@ -11,7 +11,6 @@ import { changeAlerts, openNotificationSettings, getAlertStatus, watchAlertStatu
 import { Avatar, useFan } from '@/lib/fan';
 import { GoalToggle } from '@/components/live/GoalShow';
 import {LayoutGrid} from 'lucide-react-native';
-import {pinWidget} from '@/lib/widget';
 import { s } from '@/components/Stadium';
 
 const match = [
@@ -31,7 +30,6 @@ export default function Settings(){
   const {info,change} = useFan();
   const [saving,setSaving] = useState<Topic | 'mute'>();
   const [error,warn] = useState('');
-  const [manualPin,manual] = useState(false);
   const lock = useRef(false);
   const muted = Date.parse(info?.muted_until ?? '') > Date.now();
   const busy = state === 'busy';
@@ -134,11 +132,11 @@ export default function Settings(){
           <GoalToggle/>
           {Platform.OS==='android'&&<Pressable accessibilityRole="button"
             style={({pressed})=>[c.list,c.profile,pressed&&{opacity:.75}]}
-            onPress={async()=>manual(!await pinWidget())}>
+            onPress={()=>router.push('/widget')}>
             <LayoutGrid color="#FFD495" size={22}/>
             <View style={[s.flex,{gap:4}]}>
-              <Text style={s.label}>Aggiungi widget alla Home</Text>
-              <Text style={c.caption}>{manualPin?'Tieni premuta la schermata Home, scegli Widget e cerca MolossoLive.':'Countdown e risultato. Attiva gli avvisi di partita per aggiornamenti più rapidi.'}</Text>
+              <Text style={s.label}>Personalizza la tua Home</Text>
+              <Text style={c.caption}>Cinque widget, tre temi. Guarda le anteprime e scegli cosa seguire.</Text>
             </View>
             <ChevronRight color="#FFD495" size={20}/>
           </Pressable>}

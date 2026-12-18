@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+ android:initialLayout="@layout/mol_heart" android:previewLayout="@layout/mol_heart"
+ android:description="@string/mol_description_heart" android:minWidth="110dp" android:minHeight="113dp"
+ android:targetCellWidth="2" android:targetCellHeight="2" android:minResizeWidth="110dp"
+ android:minResizeHeight="113dp" android:resizeMode="horizontal|vertical"
+ android:widgetCategory="home_screen" android:updatePeriodMillis="1800000"/>

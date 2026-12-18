@@ -30,6 +30,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="menu" options={{presentation:'transparentModal',animation:'fade'}} />
           <Stack.Screen name="partita" />
+          <Stack.Screen name="radio" />
+          <Stack.Screen name="widget" />
           <Stack.Screen name="pagelle" />
           <Stack.Screen name="campionato" />
           <Stack.Screen name="statistiche" />

@@ -7,6 +7,28 @@ import java.util.TimeZone;
 /** Android API 24 compatible. Times arrive as UTC or ISO-8601 with offset. */
 final class MatchTime {
   static final long HOUR=3600000L;
+  static int firstRow(int index,int total){
+    return Math.max(0,Math.min(index-2,total-5));
+  }
+  static boolean radioWindow(long start,long now){
+    return now>=start-90*60000L&&now<start+4*HOUR&&format(start,"yyyyMMdd").equals(format(now,"yyyyMMdd"));
+  }
+  static boolean yesterday(long start,long now){
+    java.util.Calendar day=java.util.Calendar.getInstance(TimeZone.getTimeZone("Europe/Rome"));
+    day.setTimeInMillis(now);
+    day.add(java.util.Calendar.DATE,-1);
+    return format(start,"yyyyMMdd").equals(format(day.getTimeInMillis(),"yyyyMMdd"));
+  }
+  static String dayLabel(long start,long now){
+    if(start<=now)return "IN ATTESA";
+    if(format(start,"yyyyMMdd").equals(format(now,"yyyyMMdd")))return "OGGI SI GIOCA";
+    java.util.Calendar day=java.util.Calendar.getInstance(TimeZone.getTimeZone("Europe/Rome"));
+    day.setTimeInMillis(now);
+    long localNow=now+day.getTimeZone().getOffset(now);
+    long localStart=start+day.getTimeZone().getOffset(start);
+    long n=localStart/(24*HOUR)-localNow/(24*HOUR);
+    return n==1?"DOMANI IN CAMPO":"TRA "+n+" GIORNI";
+  }
   static String liveLabel(String phase) {
     if("break".equals(phase))return "INTERVALLO";
     if("first".equals(phase))return "● LIVE · 1° T";

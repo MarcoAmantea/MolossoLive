@@ -1,0 +1,16 @@
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/mol_root" android:background="@drawable/mol_dusk" android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:orientation="horizontal" android:gravity="center" >
+    <ImageView  android:layout_width="19dp" android:layout_height="20dp" android:src="@drawable/mol_crest" android:scaleType="fitCenter" android:contentDescription="@null" />
+    <TextView  android:layout_width="0dp" android:layout_height="match_parent" android:text="MOLOSSO LIVE" android:gravity="start|center_vertical" android:textColor="#FFFFFF"
+     android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:textSize="12sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="12sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" android:layout_marginStart="5dp" android:textStyle="bold|italic"/>
+    <TextView android:id="@+id/mol_day" android:layout_width="wrap_content" android:layout_height="match_parent" android:text="DAL 1910" android:gravity="center" android:textColor="#FFDB91"
+     android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:textSize="10sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="10sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:orientation="horizontal" android:gravity="center" android:layout_weight="1">
+    <TextView android:id="@+id/mol_quote" android:layout_width="0dp" android:layout_height="match_parent" android:text="Ovunque tu sia, il San Francesco è casa tua." android:gravity="start|center_vertical" android:textColor="#FFFFFF"
+     android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:textSize="20sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="20sp" android:autoSizeStepGranularity="1sp" android:maxLines="3" android:ellipsize="end" android:layout_weight="1" android:textStyle="bold|italic"/>
+    <ImageView  android:layout_width="43dp" android:layout_height="match_parent" android:src="@drawable/mol_nocerina" android:scaleType="fitCenter" android:contentDescription="@null" android:layout_marginStart="9dp"/>
+  </LinearLayout>
+  <TextView android:id="@+id/mol_detail" android:layout_width="match_parent" android:layout_height="20dp" android:text="NOCERA INFERIORE" android:gravity="start|center_vertical" android:textColor="#FFDB91"
+   android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:textSize="11sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold"/>
+</LinearLayout>

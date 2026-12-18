@@ -1,7 +1,7 @@
 import {dueFeeds,feedQueue,feeds,matchWindow,minute,type Feed} from '@/lib/refreshPolicy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bounded, readCalendar, validCalendar } from '@/lib/calendarCache';
-import {syncWidget} from '@/lib/widget';
+import {syncWidget,syncStandings} from '@/lib/widget';
 import { TeamBadge } from './TeamBadge';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
@@ -109,6 +109,7 @@ export function ClubProvider({ children }: PropsWithChildren) {
          if(versions.matches!==json)syncWidget(rows);
          if(entering)void run.current(['articles']);
        }else if(versions[key]!==json){
+         if(key==='teams')syncStandings(rows as Team[]);
          setData(old=>({...old,[key]:rows}));
        }
        versions[key]=json;last[key]=started;
