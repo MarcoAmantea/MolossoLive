@@ -31,16 +31,19 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '22.16.0'
+          node-version: '24'
           package-manager-cache: false
-      - name: Prepara iOS
+      - name: Installa dipendenze
+        run: npm ci
+      - name: Genera progetto iOS
+        run: npx expo prebuild --platform ios --no-install
+      - name: Controlla TypeScript e test mobile
         run: |
-          xcodebuild -version
-          npm ci
-          npm run iphone:check
-          npx expo prebuild --platform ios --no-install
-          cd ios
-          pod install
+          npm run typecheck
+          npm run test:mobile
+      - name: Installa CocoaPods
+        working-directory: ios
+        run: pod install
       - name: Compila app e widget per il simulatore
         run: |
           set -o pipefail
