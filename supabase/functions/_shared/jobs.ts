@@ -1,3 +1,4 @@
+import { footballPoll } from "./football.ts";
 import {
   fetchChannel,
   forzaChannel,
@@ -284,11 +285,11 @@ export function endpoint(
     if (!base || !key) {
       return Response.json({ error: "config" }, { status: 500 });
     }
-    async function rpc(name: string, params: unknown = {}) {
+    async function rpc(name: string, params: unknown = {}, timeout = 12000) {
       const result = await http(base + "/rest/v1/rpc/" + name, {
         method: "POST",
         redirect: "error",
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(timeout),
         headers: {
           "Content-Type": "application/json",
           apikey: key,
@@ -514,8 +515,9 @@ export function endpoint(
           signal(partita,matchFeed,"partita"),
           signal(dataSportUrl(g),dataSportFeed,"datasport"),
           env("ENABLE_IAMCALCIO")==="true" ? signal(leagueUrl(g),leagueFeed,"iamcalcio") : undefined,
+          footballPoll(g,now,env("API_FOOTBALL_KEY"),http,rpc,warnings),
         ]);
-        return { game:g, feeds:data.filter(f=>!!f), sources:["partita","datasport","iamcalcio"].filter((_,i)=>data[i]), data, blog };
+        return { game:g, feeds:data.filter(f=>!!f), sources:["partita","datasport","iamcalcio","api_football"].filter((_,i)=>data[i]), data, blog };
       };
       const [schedule, table, extra] = await Promise.all([
         (!split || scores) ? read("camp", (s) => calendar(s, observed), scores ? undefined : "results") : undefined,
@@ -704,7 +706,7 @@ export function endpoint(
               const feeds = extra && sameFixture(fixture,extra.game) ? extra.feeds : [];
               const quick = mode === "score" && !changed;
               if (quick && !feeds.length && (!fixture.period || fixture.period === previous?.phase)) return;
-              const fast = addSignals(fixture,observed,feeds);
+              const fast = addSignals(fixture,observed,feeds.filter(f=>!f.fallback));
               if (fast && !saved?.desk?.events) {
                 snapshots.set(fixture.id,{game:fixture,report:fast});
               }
@@ -721,7 +723,7 @@ export function endpoint(
                 fixture,
                 observed,
                 previous ?? null,
-                addSignals(fixture,observed,feeds,incoming) ?? fallback,
+                addSignals(fixture,observed,feeds,incoming,previous) ?? fallback,
               );
               if (!report) {
                 warnings.push("commentary_pending");

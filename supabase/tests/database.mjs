@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats','20261217151821_season_desk','20261218163936_apple_device_handover','20261218170456_account_deletion_requests'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats','20261217151821_season_desk','20261218163936_apple_device_handover','20261218170456_account_deletion_requests','20261222105305_api_football_live'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -64,6 +64,22 @@ try{
  assert.deepEqual((await q("select tablename from pg_publication_tables where pubname='supabase_realtime' order by tablename")).rows.map(r=>r.tablename),
    ['bar_revision','chat_hidden','chat_messages','curva_heat','matches','news_videos','players','rating_totals','standings']);
  console.log('Migration OK');
+ await q("begin");
+ await q("insert into matches(id,kickoff,competition,home,away,status,observed_at) values ('d-2026-18',now(),'Serie D','Ebolitana','Nocerina','scheduled',now())");
+ const poll="select public.claim_football_poll('d-2026-18',now())";
+ await q("set local role service_role");
+ const firstPoll=await scalar(poll);
+ assert.ok(firstPoll.sent && firstPoll.fixture===null);
+ assert.equal(await scalar(poll),null);
+ await q("select public.record_football_poll($1,1626019,'1H',0,0)",[firstPoll.sent]);
+ await q("update private.football_polls set sent_at=now()-interval '16 seconds'");
+ assert.equal((await scalar(poll)).fixture,1626019);
+ await q("update private.football_polls set sent_at=sent_at-interval '120 seconds'");
+ await q("insert into private.football_polls(sent_at,match_id,kickoff) select now()-i*interval '1 minute','other',now() from generate_series(4,93) i");
+ assert.equal(await scalar(poll),null);
+ await q('set local role authenticated');
+ await denied(poll);
+ await q('rollback');
  // Local PostgreSQL lacks the hosted Data API's safeupdate hook.
  for(const fn of ['private.bar_social(text,jsonb)','private.bar_unpin()']){
    const src=await scalar(`select prosrc from pg_proc where oid='${fn}'::regprocedure`);

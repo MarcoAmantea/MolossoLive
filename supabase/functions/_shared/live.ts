@@ -31,7 +31,9 @@ export async function fetchBoard(
   return res;
 }
 type Goal = Report["events"][number];
-type Signal = {
+export type Signal = {
+  fallback?: boolean;
+  incidents?: Goal[];
   status: "live" | "finished";
   home_score: number;
   away_score: number;
@@ -49,7 +51,7 @@ function score(value: unknown) {
   const m = String(value).trim().match(/^(\d{1,2})\s*[-:–]\s*(\d{1,2})$/);
   return m ? { home_score: Number(m[1]), away_score: Number(m[2]) } : null;
 }
-function goal(
+export function goal(
   side: string,
   name: string,
   time: string,
@@ -257,7 +259,7 @@ export function selectLive(
   // manual score as an automatic confirmation. Official FT can correct a goal.
   let best = feeds.find((f) =>
     f.status === "finished" &&
-    (f === calendar || feeds.every((x) => follows(f, x)))
+    (f === calendar || (follows(f,saved) && feeds.every((x) => follows(f, x))))
   );
   if (!best) {
     for (const f of feeds) {
@@ -300,6 +302,7 @@ export function addSignals(
   checked: string,
   signals: Signal[],
   incoming?: Report | null,
+  previous?: Report | null,
 ) {
   let report = incoming;
   for (const f of signals) {
@@ -320,8 +323,23 @@ export function addSignals(
       checked,
       events: goals,
     };
+    // A provider can give a different scorer for the same goal. Local reports
+    // get first choice, including when a partial report is a minute off.
+    if (f.fallback) {
+      const local = previous && {
+        ...previous,
+        events: previous.events.filter(e => !e.source?.includes("api-football.com")),
+      };
+      report = preserveEvents(local ?? null, report ?? { ...src, events: [] });
+      const known = report.events;
+      src.events = goals.filter(goal => !known.some(e =>
+        e.kind==="goal" && (!e.side || e.side===goal.side) &&
+        (e.minute==null || Math.abs(e.minute-(goal.minute??0))<=1)));
+      src.events.push(...(f.incidents ?? []));
+    }
     report = preserveEvents(src, report ?? { ...src, events: [] });
-    if (f.since && g.period === f.period) {
+    if (f.since && g.period === f.period && (!f.fallback ||
+        !(f.period==="first" ? report.first_since : report.second_since))) {
       if (f.period === "second") report.second_since = f.since;
       if (f.period === "first") report.first_since = f.since;
     }
