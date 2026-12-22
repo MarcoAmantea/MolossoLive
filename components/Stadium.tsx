@@ -1,4 +1,4 @@
-import {dueFeeds,feedQueue,feeds,matchWindow,minute,type Feed} from '@/lib/refreshPolicy';
+import {dueFeeds,feedQueue,feeds,matchWindow,minute,scoreFallbackMs,type Feed} from '@/lib/refreshPolicy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bounded, readCalendar, validCalendar } from '@/lib/calendarCache';
 import {syncWidget,syncStandings} from '@/lib/widget';
@@ -74,6 +74,20 @@ export function ClubProvider({ children }: PropsWithChildren) {
    const versions:Partial<Record<Feed,string>>={};
    const timers:Partial<Record<Feed,ReturnType<typeof setTimeout>>>={};
    let timer:ReturnType<typeof setInterval>|undefined;
+   let watchdog:ReturnType<typeof setTimeout>|undefined;
+   let connected=false;
+   function watchScore(){
+     clearTimeout(watchdog);
+     if(!foreground||!alive)return;
+     const delay=scoreFallbackMs(games,Date.now(),connected);
+     watchdog=setTimeout(()=>{
+       if(!foreground||!alive)return;
+       const now=Date.now();
+       const interval=scoreFallbackMs(games,now,connected);
+       if(interval<minute && now-(last.matches??0)>=interval-250)void run.current(['matches']);
+       watchScore();
+     },delay);
+   }
    let channel:ReturnType<typeof db.channel>|undefined;
    function mark(key:Feed,ok:boolean){
      const toggle=(old:string[])=>ok?old.includes(key)?old.filter(k=>k!==key):old:old.includes(key)?old:[...old,key];
@@ -94,6 +108,7 @@ export function ClubProvider({ children }: PropsWithChildren) {
          const savedAt=new Date(now).toISOString();
          const entering=!matchWindow(games,now)&&matchWindow(rows,now);
          games=rows;
+         watchScore();
          // Re-arm the foreground goal indicator on resume even if the score didn't change.
          if(restore||versions.matches!==json){
            setData(old=>({...old,date:savedAt,matches:rows}));
@@ -136,6 +151,7 @@ export function ClubProvider({ children }: PropsWithChildren) {
      foreground=false;
      queue.reset();
      clearInterval(timer);
+     clearTimeout(watchdog);
      for(const k of feeds){clearTimeout(timers[k]);delete timers[k]}
      const previous=channel;channel=undefined;
      if(previous)void db!.removeChannel(previous);
@@ -145,19 +161,24 @@ export function ClubProvider({ children }: PropsWithChildren) {
      foreground=true;restore=true;
      const live=db!.channel('molosso-matchday');
      channel=live;
-     let connected=false;
+     connected=false;
+     let joined=false;
      function listen(key:Feed,table:string){
        live.on('postgres_changes',{event:'*',schema:'public',table},()=>{if(channel===live)changed(key)});
      }
      listen('matches','matches');listen('teams','standings');
      listen('articles','news_videos');listen('players','players');
      live.subscribe(status=>{
-       if(channel!==live||status!=='SUBSCRIBED')return;
+       if(channel!==live)return;
+       connected=status==='SUBSCRIBED';
+       watchScore();
+       if(!connected)return;
        // Cover the gap between the initial snapshot and joining Realtime.
-       if(connected)void update();
+       if(joined)void update();
        else changed('matches');
-       connected=true;
+       joined=true;
      });
+     watchScore();
      void update();
      timer=setInterval(()=>{
        void run.current(dueFeeds(games,last,Date.now()));

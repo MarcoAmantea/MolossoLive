@@ -1,4 +1,13 @@
-import {dueFeeds,feedQueue,feeds,minute} from '../lib/refreshPolicy.ts';
+import {dueFeeds,feedQueue,feeds,minute,scoreFallbackMs} from '../lib/refreshPolicy.ts';
+
+test('Score fallback speeds up near kickoff, recovers a dead socket and stops after FT',()=>{
+  const kickoff='2027-01-06T13:30:00Z', now=Date.parse(kickoff);
+  const game={kickoff,status:'scheduled'};
+  assert.equal(scoreFallbackMs([game],now-3*minute,true),minute);
+  assert.equal(scoreFallbackMs([game],now,true),15000);
+  assert.equal(scoreFallbackMs([{...game,status:'live'}],now,false),5000);
+  assert.equal(scoreFallbackMs([{...game,status:'finished'}],now,false),minute);
+});
 import { validCalendar,readCalendar,bounded } from '../lib/calendarCache.ts';
 import {temperature} from '../lib/heat.ts';
 import { grade as fanGrade } from '../lib/fanGrade.ts';
@@ -434,13 +443,19 @@ test('The scheduled game stays through kickoff, is rescheduled correctly and can
   assert.equal(chooseMatch([{...game,status:'finished'},next],start+5000),next);
   assert.equal(chooseMatch([game,{...next,status:'live'}],start).id,next.id);
   assert.equal(awaitingKickoff({...game,kickoff:next.kickoff},start),false);
-  assert.match(matchClock(game,start),/attesa/);
+  assert.match(matchClock(game,start),/Inizio da confermare/);
+  assert.equal(matchClock(game,start+181000),'Inizio da confermare\n+03:01 dall’orario previsto');
+  const live={...game,status:'live',live_since:new Date(start+181000).toISOString()};
+  assert.equal(matchClock(live,start+181000),'1° tempo\n≈ 03:01');
+  assert.equal(matchClock({...live,commentary:{status:'live',first_since:new Date(start+91000).toISOString()}},start+181000),'1° tempo\n≈ 01:30');
 });
 test('Official updates, half time, estimated minutes and score corrections stay separate',()=>{
   const start=Date.parse('2026-12-20T14:30:00+01:00');
   const now=start+30*60000;
   const game={status:'live',kickoff:new Date(start).toISOString(),live_since:new Date(start+10*60000).toISOString(),home_score:1,away_score:0};
   assert.equal(matchClock(game,now),'1° tempo\n≈ 20:00');
+  const first_since=new Date(start+60000).toISOString();
+  assert.equal(matchClock({...game,commentary:{status:'live',phase:'first',first_since}},now),'1° tempo\n≈ 29:00');
   const commentary={status:'live',home:1,away:0,checked:new Date(now).toISOString(),phase:'first',minute:45,added:2,events:[{kind:'goal'},{kind:'yellow'}]};
   assert.equal(matchClock({...game,commentary},now),'Recupero\n≈ 45+01:00');
   assert.equal(matchClock({...game,commentary:{...commentary,phase:'break'}},now),'Intervallo');

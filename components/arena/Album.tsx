@@ -14,7 +14,7 @@ export function Pack(){
     <LinearGradient colors={['#1E0F16','#B20B22','#240C15']} start={{x:0,y:0}} end={{x:1,y:1}} style={c.wrapper}>
       {[0,1,2].map(n=><View key={n} style={[c.band,{left:(n*35)-2}]}/>)}
       <Text style={[a.kicker,{fontSize:9}]}>MolossoLive</Text>
-      <Image source={require('../../assets/images/crest.png')} resizeMode="contain" style={{width:67,height:70}}/>
+      <Image source={require('../../assets/images/mascot.png')} resizeMode="contain" style={{width:67,height:70}}/>
       <Text style={[a.gold,{fontStyle:'italic'}]}>1910</Text>
     </LinearGradient>
   </LinearGradient>

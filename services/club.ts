@@ -7,7 +7,7 @@ export type Incident = {
 };
 export type Commentary = {
   checked:string; status:'live'|'finished'; home:number; away:number;
-  first_added?:number; second_added?:number; second_since?:string;
+  first_added?:number; second_added?:number; first_since?:string; second_since?:string;
   phase?:'first'|'break'|'second'|'end'; minute?:number; added?:number;
   events:Incident[];
 };

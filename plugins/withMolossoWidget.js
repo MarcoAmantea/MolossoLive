@@ -80,7 +80,7 @@ module.exports=function withMolossoWidget(config){
     await sharp(path.join(root,'assets/brand/nocerina.png'))
       .extract({left:110,top:80,width:227,height:290}).ensureAlpha()
       .composite([{input:mask,blend:'dest-in'}]).png().toFile(path.join(img,'mol_nocerina.png'));
-    fs.copyFileSync(path.join(root,'assets/images/crest.png'),path.join(img,'mol_crest.png'));
+    fs.copyFileSync(path.join(root,'assets/images/mascot.png'),path.join(img,'mol_crest.png'));
     return c;
   }]);
 };

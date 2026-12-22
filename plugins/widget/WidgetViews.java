@@ -116,7 +116,10 @@ final class WidgetViews {
     if("break".equals(phase))return strip?"INT.":"INTERVALLO";
     if("end".equals(phase))return strip?"ATTESA":"ATTESA FINALE";
     long liveSince=MatchTime.parse(game.optString("live_since"));
-    long elapsed=Math.max(0,now-(liveSince>start+180000?liveSince:start))/1000;
+    long firstSince=report==null?0:MatchTime.parse(report.optString("first_since"));
+    long origin=firstSince>0&&firstSince<=now?firstSince:
+      (liveSince>0&&(liveSince<start||liveSince>start+300000)?liveSince:start);
+    long elapsed=Math.max(0,now-origin)/1000;
     boolean second="second".equals(phase);
     int endFirst=2700+60*(report==null?3:report.optInt("first_added",3));
     if(manual!=null){

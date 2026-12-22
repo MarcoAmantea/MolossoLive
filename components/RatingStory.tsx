@@ -85,7 +85,7 @@ export function RatingStory({game,recap,close}:{game:Match;recap:Recap;close:()=
             <LinearGradient colors={['#400914','#160F11','#160F0B','#593311']} style={[styles.canvas,{paddingHorizontal:18*unit,paddingVertical:33*unit}]}>
               <View style={styles.stripe}/>
               <View style={{alignItems:'center',gap:6*unit}}>
-                <Image source={require('../assets/images/crest.png')} resizeMode="contain" onLoadEnd={()=>setLoaded(true)}
+                <Image source={require('../assets/images/mascot.png')} resizeMode="contain" onLoadEnd={()=>setLoaded(true)}
                   style={{width:56*unit,height:62*unit}}/>
                 <Text allowFontScaling={false} style={[type(21,'white'),{fontStyle:'italic'}]}>MOLOSSO <Text style={{color:gold}}>LIVE</Text></Text>
                 <Text allowFontScaling={false} style={tagline}>{personal ? 'LE MIE PAGELLE' : 'PAGELLE DEI TIFOSI'}</Text>

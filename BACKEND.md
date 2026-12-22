@@ -1,5 +1,23 @@
 # MolossoLive · Stato del backend
 
+## Diretta del Girone H · 22 dicembre 2026
+
+La funzione `sync-match-and-notify` confronta il calendario di NocerinaLive, [il feed della singola partita](https://www.nocerinalive.it/wp-json/nli-automation/v1/partita) e il calendario DataSport della giornata. Le due letture aggiuntive sono limitate alle gare di campionato, da 10 minuti prima a 4 ore dopo l’orario previsto, finché la gara non è conclusa. I AM CALCIO è disabilitato perché il server riceve HTTP 403. Non serve cambiare lo schema o il cron.
+
+- Un trattino o l’orario da soli lasciano la gara in programma. Se NocerinaLive segnala esplicitamente l’inizio o il primo tempo, tra 2 minuti prima e 15 minuti dopo l’orario previsto, si può partire da 0–0 anche se manca il punteggio e non ci sono reti pubblicate. Una variazione di orario o un rinvio segnalato dal calendario impediscono di usare il vecchio incontro.
+- Nei primi 15 minuti, finché la partita è in programma, `score-report` verifica anche gli annunci espliciti del fischio iniziale nelle cronache testuali datate. Si controllano giorno, ora di aggiornamento e ordine delle squadre. L’avvio di uno streaming da solo non vale come conferma.
+- DataSport può confermare un punteggio ma non decide il fischio finale. Il sistema evita arretramenti durante la gara e accetta le rettifiche del risultato finale dal calendario principale. La regia mantiene la precedenza. Il cronometro è una stima. Con una conferma entro cinque minuti usa l’orario previsto salvo indicazioni più precise sul minuto di gioco o una correzione manuale.
+- Un gol può arrivare prima del nome del marcatore. La cronaca conserva le reti precedenti e recupera le attribuzioni dai tabellini. Per le gare concluse con reti mancanti il recupero può ripetersi fino a 14 giorni dopo la partita.
+- Per ricostruire un ritardo, filtrare subito i log della funzione per `match-sources`. I valori di `feeds` sono nell’ordine partita NocerinaLive, DataSport e I AM CALCIO opzionale. Il controllo autenticato `x-molosso-job: check` legge l’ultima partita terminata e restituisce anche `matchFeedGoals` e `dataSportScore`. Il feed può essere già passato all’incontro successivo.
+- Con l’app in primo piano la ricezione Realtime è affiancata da un controllo del solo calendario ogni 15 secondi durante la gara, ogni 5 se il canale si scollega. Prima della conferma il tempo mostrato dal Matchday misura solo il ritardo rispetto all’orario previsto.
+
+Verifiche dalla radice del progetto con Deno. Il secondo comando confronta le fonti pubbliche del 3–2 del 20 dicembre senza scritture o invii.
+
+```powershell
+deno test --config supabase/functions/deno.json --allow-read --allow-env supabase/functions/jobs_test.ts supabase/functions/live_test.ts
+deno run --config supabase/functions/deno.json --allow-net=www.nocerinalive.it,www.datasport.it,calciowebpuglia.it supabase/functions/check_live.ts
+```
+
 ## Calendario e controlli del 17 dicembre 2026
 
 Distribuire prima `sync-match-and-notify` con i comandi separati, poi applicare la migrazione `20261217103812_adaptive_matchday.sql`. Per una nuova installazione configurare Vault e infine eseguire `supabase/cron.sql`. Il job preesistente viene aggiornato senza crearne uno parallelo.

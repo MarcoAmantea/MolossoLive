@@ -792,7 +792,9 @@ Deno.test("Match jobs isolate the fast score path, radio, standings and rate lim
    return run(new Request("https://stub.invalid",{method:"POST",headers:{"x-molosso-job":mode,"x-cron-secret":secret}}));
  }
  assert.equal((await tick("score")).status,200);
- assert.equal(hit.filter(x=>x.startsWith("https://www.")).join(","),sources.camp);
+ assert.deepEqual(hit.filter(x=>x.startsWith("https://www.")).sort(),[sources.camp,
+   "https://www.nocerinalive.it/wp-json/nli-automation/v1/partita",
+   "https://www.datasport.it/calcio/serie-d-girone-h2026-2027/calendario/17.html"].sort());
  assert(hit.some(x=>x.endsWith("sync_sport")));
  assert.equal((await tick("score-report")).status,200);
  assert.equal(hit.filter(x=>x.includes("/wp-json/wp/v2/posts?")).length,2);

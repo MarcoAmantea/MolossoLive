@@ -190,13 +190,17 @@ Le notifiche remote richiedono un telefono fisico, una build nativa con credenzi
 
 ## Grafica
 
-Il marchio di MolossoLive è in `assets/brand/molosso.png`. Lo stemma della squadra in `assets/brand/nocerina.png` mantiene l’originale fornito. Il componente `ClubBadge` ritaglia solo lo sfondo durante la visualizzazione. Esegui `npm run assets` dopo ogni modifica al marchio. I file vengono scritti in `assets/images/`.
+In `assets/brand/` ci sono il logo completo `molosso.png`, il muso del molosso `mascot.png` e la variante a un colore `monochrome.png`. Lo stemma della Nocerina rimane separato in `nocerina.png`. Esegui `npm run assets` per rigenerare i file in `assets/images/` e verificare che entrambe le versioni Android rispettino l’area di sicurezza circolare.
 
 | File | Formato | Uso |
 | --- | --- | --- |
-| icon.png | 1024 × 1024 RGB | Icona principale con alone rosso |
+| icon.png | 1024 × 1024 RGB | Icona principale a strisce rossonere per iOS, Android e web |
 | adaptive-icon.png | 1024 × 1024 RGBA | Livello frontale Android con margine per le maschere |
-| crest.png | 1024 × 1024 RGBA | Marchio MolossoLive per intestazioni, condivisione e avvio |
+| adaptive-background.png | 1024 × 1024 RGB | Sfondo rossonero dell’icona adattiva |
+| adaptive-monochrome.png | 1024 × 1024 RGBA | Icone a tema Android |
+| notification.png | 96 × 96 RGBA | Simbolo monocromatico per le notifiche Android |
+| crest.png | 1024 × 1024 RGBA | Marchio completo per la condivisione e l’avvio |
+| mascot.png | 512 × 512 RGBA | Muso del molosso per intestazioni, avatar predefinito e widget |
 | favicon.png | 64 × 64 RGB | Browser |
 
 Per aggiornare le icone native occorre ricompilare l'app. Il riavvio di Metro aggiorna le immagini mostrate dentro la home.

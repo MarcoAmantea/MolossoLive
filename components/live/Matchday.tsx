@@ -38,7 +38,7 @@ export function Pulse({ children }: PropsWithChildren) {
 export function LiveHeader({ live }: { live: boolean }) {
   const {width}=useWindowDimensions();
   return <View style={h.row}>
-    <Image source={require('../../assets/images/crest.png')} resizeMode="contain" style={{width:36,height:44}}/>
+    <Image source={require('../../assets/images/mascot.png')} resizeMode="contain" style={{width:40,height:44}}/>
     <CreatorSignature live={live} width={width}/>
     <Pressable onPress={()=>router.push('/menu')} accessibilityRole="button"
       accessibilityLabel="Menu" accessibilityHint="Profilo, impostazioni, notifiche e pagelle"
@@ -115,7 +115,7 @@ export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:
             <MapPin size={14} color="#EE9CA7" />
             <Text style={h.muted}>{home?"Stadio San Francesco d'Assisi":'In trasferta'}</Text>
           </View>
-          {waiting&&<Text style={h.waiting} accessibilityLiveRegion="polite">In attesa del calcio d’inizio</Text>}
+          {waiting&&<MatchClock game={game} style={h.waiting}/>}
           {scheduled && !waiting && <Countdown kickoff={game.kickoff} onZero={onZero}/>}
         </View>
         {live&&<EventSummary game={game} expanded={expanded}/>}

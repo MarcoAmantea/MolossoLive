@@ -57,7 +57,7 @@ export function Commentary({game,collapsible=false}:{game:Match;collapsible?:boo
   const events=matchIncidents(game);
   const goals=events.filter(e=>e.kind==='goal').length;
   const missing=(game.home_score??0)+(game.away_score??0)-goals;
-  const sources=[...new Set(events.map(e=>e.source))].filter(url=>/^https:\/\/(?:www\.nocerinalive\.it|calciowebpuglia\.it|www\.realforio\.it)\//.test(url));
+  const sources=[...new Set(events.map(e=>e.source))].filter(url=>/^https:\/\/(?:www\.nocerinalive\.it|calciowebpuglia\.it|www\.iamcalcio\.it|www\.realforio\.it)\//.test(url));
   const Arrow=open?ChevronUp:ChevronDown;
   if(game.status==='scheduled'||(game.status==='finished'&&!events.length))return null;
   const heading=<View style={c.row}>
@@ -89,7 +89,7 @@ export function Commentary({game,collapsible=false}:{game:Match;collapsible?:boo
       {!!events.length&&<Text style={c.caption}>{events.some(e=>e.source==='regia')?'Cronaca integrata dalla regia.':'Solo eventi pubblicati dalle fonti.'}{events.some(e=>!e.minute)?' Trattino per il minuto non indicato.':''}</Text>}
       {sources.map((url,i)=><Pressable key={url} accessibilityRole="link" style={c.link}
         onPress={()=>{setFailed(false);void Browser.openBrowserAsync(url).catch(()=>setFailed(true))}}>
-        <Text style={c.more}>{url.includes('calciowebpuglia.it/')?'CalcioWebPuglia':url.includes('realforio.it/')?'Real Forio':'NocerinaLive'}{sources.length>1?' · '+(i+1):''}</Text>
+        <Text style={c.more}>{url.includes('calciowebpuglia.it/')?'CalcioWebPuglia':url.includes('iamcalcio.it/')?'I AM CALCIO':url.includes('realforio.it/')?'Real Forio':'NocerinaLive'}{sources.length>1?' · '+(i+1):''}</Text>
         <ArrowUpRight size={15} color="#FFD083"/>
       </Pressable>)}
       {failed&&<Text style={c.caption}>Fonte non raggiungibile.</Text>}

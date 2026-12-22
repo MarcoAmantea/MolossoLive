@@ -1,6 +1,7 @@
 import { load } from "npm:cheerio@1.2.0/slim";
 
 export type Game = {
+  kickoffHeld?: boolean;
   period?: "first" | "break" | "second";
   id: string;
   kickoff: string;
@@ -13,6 +14,7 @@ export type Game = {
 type Entry = {
   link: string;
   date: string;
+  modified_gmt?: string;
   modified?: string;
   content: { rendered: string };
 };
@@ -45,7 +47,7 @@ const aliases: Record<string, string[]> = {
   ischiaisolaverde: ["ischia", "ischiaisolaverde"],
   realforio: ["rforio"],
 };
-function same(raw: string, name: string) {
+export function same(raw: string, name: string) {
   const k = key(name), v = key(raw);
   return v === k || !!aliases[k]?.includes(v);
 }
@@ -116,7 +118,23 @@ function extraTime(text: string) {
 function goalList(text: string, g: Game, source: string) {
   const events: Event[] = [];
   let h = 0, a = 0;
-  for (const item of text.split(/[,;]\s*/)) {
+  // A match sheet can credit several minutes to the same player.
+  const items = text.split(/[,;]\s*/).flatMap((item) => {
+    const times: string[] = [];
+    let tail = item.trim();
+    while (times.length < 10) {
+      const m = tail.match(minute);
+      if (!m) break;
+      times.push(m[0].trim());
+      tail = tail.slice(m[0].length);
+      if (!/^e\s+\d/i.test(tail)) break;
+      tail = tail.slice(1).trim();
+    }
+    return times.length > 1 && person.test(tail)
+      ? times.map((t) => t + " " + tail)
+      : [item];
+  });
+  for (const item of items) {
     // Some match sheets use "Gigliotti 30 st" rather than "30' st Gigliotti".
     const tail = item.trim().match(
       /^([\p{L} '-]+?)\s+(\d{1,2})'?\s*([ps])\.?t\.?$/iu,
@@ -689,11 +707,38 @@ export function readCommentary(
   };
 }
 
+// A stream often starts during warm-up. Only accept an actual kickoff
+// announcement in a fresh, fixture-specific live blog.
+export function blogKickoff(g: Game, posts: Entry[], now: number) {
+  const start = Date.parse(g.kickoff);
+  if (g.status !== "scheduled" || g.kickoffHeld || now < start || now > start + 15*60000) return;
+  for (const post of posts) {
+    const changed = Date.parse((post.modified_gmt ?? "") + "Z");
+    if (!Number.isFinite(changed) || changed < start-60000 || changed>now+15000 ||
+        post.date?.slice(0,10)!==day(g) || typeof post.content?.rendered!=="string") continue;
+    const slug = post.link?.match(/^https:\/\/(?:www\.nocerinalive\.it|calciowebpuglia\.it)\/(?:\d+\/)*([^/?#]+)\/?$/i)?.[1];
+    if (!slug || !/live|diretta-testuale|cronaca-in-diretta/i.test(slug) ||
+        /radio|video|probabili|prepartita|risultati|giovanili|juniores|under-|primavera/i.test(slug)) continue;
+    const normalized = key(slug);
+    const variants = (club:string)=>[key(club),...(aliases[key(club)]??[])];
+    if (!variants(g.home).some(h=>variants(g.away).some(a=>{
+      const [before,after] = normalized.split(h+a);
+      return /^(live|direttatestuale|cronacaindiretta)?$/.test(before) &&
+        after!==undefined && (!after || /^(?:\d|live|direttatestuale|cronacaindiretta)/.test(after));
+    }))) continue;
+    const rows = lines(post.content.rendered);
+    if (rows.some(s=>/rinviat|sospes|annullat|secondo tempo|fine primo tempo|\b(?:gol|rete|vantaggio)\b/i.test(s))) continue;
+    const whistle = rows.some(s=>/^(?:(?:[01]'|minuto\s+[01])\s*[:|.-]?\s*(?:partiti|si parte|inizia la gara|inizia la partita|inizia il primo tempo)|gara iniziata|partita iniziata|l'arbitro (?:ha fischiato|fischia) l'inizio)(?:[!.]|$)/i.test(s));
+    if (whistle) return {status:"live" as const,period:"first" as const,home_score:0,away_score:0,goals:[]};
+  }
+}
+
 export async function collectCommentary(
   g: Game,
   checked: string,
   http: (url: string, init?: RequestInit) => Promise<Response>,
   historical = false,
+  prefetched?: Entry[],
 ) {
   const age = Date.parse(checked) - Date.parse(g.kickoff);
   if (
@@ -702,6 +747,12 @@ export async function collectCommentary(
   ) {
     return;
   }
+  const posts = prefetched ?? await commentaryPosts(g,checked,http);
+  return readCommentary(g, posts, checked);
+}
+export async function commentaryPosts(
+  g: Game, checked: string, http: (url: string, init?: RequestInit) => Promise<Response>,
+) {
   const date = day(g);
   const until =
     g.status === "finished" && day({ ...g, kickoff: checked }) > date
@@ -712,11 +763,11 @@ export async function collectCommentary(
     const term = host === hosts[0] ? "" : "&search=nocerina";
     const url = host + "/wp-json/wp/v2/posts?after=" + date +
       "T00:00:00&before=" + (host === hosts[0] ? until : date) +
-      "T23:59:59&per_page=50&_fields=link,date,content,modified" + term;
+      "T23:59:59&per_page=50&_fields=link,date,content,modified,modified_gmt" + term;
     const response = await http(url, {
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(g.status === "finished" ? 7000 : 2600),
     });
     if (!response.ok) throw Error("Unavailable");
     const raw = await response.text();
@@ -728,8 +779,7 @@ export async function collectCommentary(
   if (results.every((r) => r.status === "rejected")) {
     throw Error("No commentary service");
   }
-  const posts = results.flatMap((r) => r.status === "fulfilled" ? r.value : []);
-  return readCommentary(g, posts, checked);
+  return results.flatMap((r) => r.status === "fulfilled" ? r.value : []);
 }
 /** Cover the entire first idle polling interval, even when it starts at :04. */
 export function dueForReport(g: Game, checked: string) {
@@ -740,7 +790,7 @@ export function dueForReport(g: Game, checked: string) {
       new Date(checked).getUTCMinutes() < 5);
 }
 
-type Report = {
+export type Report = {
   status: string;
   home: number;
   away: number;
@@ -751,6 +801,7 @@ type Report = {
   added?: number;
   first_added?: number;
   second_added?: number;
+  first_since?: string;
   second_since?: string;
 };
 
@@ -783,6 +834,22 @@ export function syncPeriod(
     phase = old.phase;
   }
   report.phase = phase;
+  report.first_since = incoming?.first_since ?? old?.first_since;
+  // The first observation can arrive minutes after kickoff. Anchor once,
+  // using the first published minute if it contradicts the scheduled time.
+  const seen = Date.parse(checked);
+  const scheduled = Date.parse(g.kickoff);
+  const age = seen - scheduled;
+  if (phase==="first" && !report.first_since && !old && age>=-120000 && age<=15*60000) {
+    const minute = Math.max(incoming?.minute??0,
+      ...report.events.map(e=>e.minute??0));
+    const floor = Math.max(0,minute-1)*60000;
+    if (minute>0 && minute<=45 && floor<=age+120000) {
+      report.first_since = new Date(seen - Math.max(floor,Math.min(age,minute*60000-1000))).toISOString();
+    } else if (age<=5*60000) {
+      report.first_since = new Date(Math.min(scheduled,seen)).toISOString();
+    }
+  }
   report.first_added = incoming?.first_added ?? old?.first_added;
   report.second_added = incoming?.second_added ?? old?.second_added;
   if (phase !== incoming?.phase) {
@@ -791,7 +858,7 @@ export function syncPeriod(
   }
   if (phase === "second") {
     const played = Math.max(0, (report.minute ?? 46) - 46);
-    report.second_since = old?.second_since ??
+    report.second_since = incoming?.second_since ?? old?.second_since ??
       new Date(Date.parse(checked) - played * 60000).toISOString();
   }
   return report;
@@ -801,13 +868,27 @@ export function syncPeriod(
  * A score correction invalidates all earlier goals. */
 export function preserveEvents(previous: Report | null, report: Report) {
   if (!Array.isArray(previous?.events)) return report;
-  const sameScore = previous.home === report.home &&
-    previous.away === report.away;
+  const noCorrection = previous.home <= report.home &&
+    previous.away <= report.away;
   const priorGoals = previous.events.filter((e) => e.kind === "goal");
-  const keepGoals = sameScore &&
-    priorGoals.length > report.events.filter((e) => e.kind === "goal").length;
-  const events = report.events.filter((e) => !keepGoals || e.kind !== "goal");
-  if (keepGoals) events.push(...priorGoals);
+  const events = [...report.events];
+  const fresh = events.filter((e) => e.kind === "goal");
+  if (noCorrection && fresh.length < report.home + report.away) {
+    // Keep confirmed earlier goals across a score increase or delayed names.
+    // A newly published full sheet always wins, including corrections.
+    for (const goal of priorGoals) {
+      if (fresh.length >= report.home + report.away) break;
+      if (fresh.some((e) =>
+        (!e.side || !goal.side || e.side === goal.side) &&
+        (e.minute === goal.minute && (e.added ?? 0) === (goal.added ?? 0) ||
+          (key(e.player) === key(goal.player) &&
+            Math.abs((e.minute ?? 0) - (goal.minute ?? 0)) <= 1))
+      )) continue;
+      if (goal.side && fresh.filter((e) => e.side === goal.side).length >= report[goal.side]) continue;
+      events.push(goal);
+      fresh.push(goal);
+    }
+  }
   const updatedSources = new Set(report.events.map((e) => e.source));
   for (const old of previous.events) {
     if (old.kind === "goal" || updatedSources.has(old.source)) continue;

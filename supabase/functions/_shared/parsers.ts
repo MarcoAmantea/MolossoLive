@@ -1,3 +1,4 @@
+import { kickoffState } from "./kickoff.ts";
 import { forzaChannel, nocerinaChannel } from "./forza.ts";
 // Standalone npm specifier keeps both deployed entrypoints independent of CLI import maps.
 // deno-lint-ignore no-import-prefix
@@ -48,7 +49,7 @@ function fixture(
     away_score: status === "scheduled" ? null : Number(pair![2]),
   };
 }
-type Match = ReturnType<typeof fixture>;
+type Match = ReturnType<typeof fixture> & { kickoffHeld?: boolean };
 type RawMatch = {
   home: { name: string };
   away: { name: string };
@@ -87,29 +88,14 @@ export function calendar(body: string, observed = new Date().toISOString()) {
     const year = seasonYear(data.season);
     const add = (m: RawMatch, key: string, competition?: string) => {
       if (![m.home.name, m.away.name].includes(club)) return;
-      const phase = (m.phase ?? "").toLowerCase().trim().replace(/[-_ ]/g, "");
-      const period = /^(ht|halftime|intervallo|break)$/.test(phase)
-        ? "break"
-        : /^(secondhalf|secondotempo|ripresa|2h|2t)$/.test(phase)
-        ? "second"
-        : /^(firsthalf|primotempo|1h|1t)$/.test(phase)
-        ? "first"
-        : undefined;
-      const ended = m.isFinal || m.phase === "final";
-      matches.push(
-        fixture(
-          key,
-          m.kickoffAt,
-          m.home.name,
-          m.away.name,
-          m.score,
-          !ended && (m.isLive || m.phase === "live" || !!period),
-          ended,
-          observed,
-          competition,
-          ended ? undefined : period,
-        ),
+      const state = kickoffState(m, m.kickoffAt, Date.parse(observed));
+      const parsed: Match = fixture(
+        key, m.kickoffAt, m.home.name, m.away.name, state.score,
+        state.started, state.final, observed, competition,
+        state.started ? state.period : undefined,
       );
+      if (state.held) parsed.kickoffHeld = true;
+      matches.push(parsed);
     };
     for (const round of data.rounds) {
       for (const m of round.matches) add(m, "d-" + year + "-" + round.number);

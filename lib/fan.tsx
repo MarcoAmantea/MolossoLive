@@ -14,7 +14,7 @@ export function todayRome(){
 export function Avatar({value,size=42}:{value?:string|null;size?:number}){
  return <View style={{width:size,height:size,backgroundColor:'#311620',borderColor:'#E2AF6C',borderWidth:1,borderRadius:size,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
  {value&&symbols.includes(value)?<Text style={{fontSize:size*.53}}>{value}</Text>:
- <Image source={value?{uri:'data:image/jpeg;base64,'+value}:require('../assets/images/crest.png')} resizeMode={value?'cover':'contain'} style={{width:value?size:size*.75,height:value?size:size*.84}}/>}
+ <Image source={value?{uri:'data:image/jpeg;base64,'+value}:require('../assets/images/mascot.png')} resizeMode={value?'cover':'contain'} style={{width:value?size:size*.75,height:value?size:size*.84}}/>}
  </View>
 }
 export async function supporter<T=Fan>(action:string,args:object={}):Promise<T>{

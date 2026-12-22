@@ -19,7 +19,13 @@ export function matchClock(game:Match,now:number) {
 export function clockReading(game:Match,now:number):{text:string;period:number;seconds?:number;extra?:number} {
   const stopped=(text:string,period=0)=>({text,period});
   if(game.status==='finished')return stopped('Finale',3);
-  if(game.status==='scheduled')return stopped(awaitingKickoff(game,now)?'In attesa del calcio d’inizio':'In programma');
+  if(game.status==='scheduled'){
+    if(!awaitingKickoff(game,now))return stopped('In programma');
+    const seconds=Math.floor((now-Date.parse(game.kickoff))/1000);
+    if(seconds>=3600)return stopped('Inizio da confermare');
+    const display=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+    return stopped('Inizio da confermare\n+'+display+' dall’orario previsto');
+  }
   const manual=game.desk?.clock;
   if(manual?.phase==='break')return stopped('Intervallo',1);
   if(manual && Number.isFinite(Date.parse(manual.at))){
@@ -36,7 +42,9 @@ export function clockReading(game:Match,now:number):{text:string;period:number;s
   if(report?.phase==='break')return stopped('Intervallo',1);
   const scheduled=Date.parse(game.kickoff);
   const seen=Date.parse(game.live_since??'');
-  const start=Number.isFinite(seen)&&seen>scheduled+3*60000?seen:scheduled;
+  const confirmed=Date.parse(report?.first_since??'');
+  const start=Number.isFinite(confirmed)&&confirmed<=now?confirmed:
+    Number.isFinite(seen)&&(seen<scheduled||seen>scheduled+5*60000)?seen:scheduled;
   if(!Number.isFinite(start)||!Number.isFinite(now))return stopped('In diretta');
   const elapsed=Math.max(0,Math.floor((now-start)/1000));
   // Without a phase signal, budget three minutes for first-half stoppage

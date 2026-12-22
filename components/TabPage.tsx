@@ -29,7 +29,7 @@ export function TabPage({ title, children, back, compact=false, titleSize, scrol
                 {title}
               </Text>
             </View>
-            <Image source={require('../assets/images/crest.png')} resizeMode="contain"
+            <Image source={require('../assets/images/mascot.png')} resizeMode="contain"
               style={[styles.crest,compact&&{width:44,height:47}]} accessibilityLabel="MolossoLive" />
           </View>
           {children}
