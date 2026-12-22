@@ -30,6 +30,11 @@ export function validSheet(s:Sheet|undefined,year:number,prior?:Sheet):s is Shee
  if(!s||s.season!==year||s.source!==leagueURL(year)||!Number.isFinite(Date.parse(s.checked_at))||
    !Array.isArray(s.scorers)||!s.scorers.length||s.scorers.length>1500)return false;
  const seen=new Set<string>(),clubs=new Set<string>();
+ if(s.coverage&&(!Number.isInteger(s.coverage.base)||!Number.isInteger(s.coverage.pending)||
+   !s.coverage.done||typeof s.coverage.done!=='object'||
+   Object.values(s.coverage.done).some(v=>typeof v?.url!=='string'||!v.url.startsWith('https://'))))return false;
+ if(prior?.season===year&&prior.coverage&&(!s.coverage||s.coverage.base!==prior.coverage.base||
+    Object.keys(prior.coverage.done).some(k=>!s.coverage?.done[k])))return false;
  for(const p of s.scorers){
    if(!p||typeof p.name!=='string'||p.name.length<2||p.name.length>90||typeof p.team!=='string'||!p.team||
     p.team.length>60||!Number.isInteger(p.goals)||p.goals<1||p.goals>100)return false;

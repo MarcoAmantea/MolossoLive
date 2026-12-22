@@ -15,6 +15,8 @@ const units=['GOL','ASS','GARE','VOTO'];
 const gold='#FFDA8F';
 export default function Statistics(){
  const {season,games,stats,sheet,league,club,form,voteState,reload,stale,refreshing}=useSeason();
+ const coverage=sheet.season===season?sheet.coverage:null;
+ const covered=coverage?coverage.base*9+Object.keys(coverage.done).length:0;
  const [tab,select]=useState(0),[search,find]=useState(''),[team,filter]=useState(''),[open,show]=useState(false),[limit,more]=useState(20);
  const teams=useMemo(()=>[...new Set(league.flatMap(p=>p.clubs??[p.team]))].sort((a,b)=>a.localeCompare(b,'it')),[league]);
  const rows=[league,stats.assists,stats.games,stats.ratings][tab]??[];
@@ -55,6 +57,7 @@ export default function Statistics(){
    </View>
    {tab===0&&<>
     {stale&&league.length>0&&<Text style={s.meta}>Ultima classifica salvata · {date(sheet.checked_at)}</Text>}
+    {coverage&&<Text style={s.meta}>{covered} partite conteggiate{coverage.pending?' · Da verificare: '+coverage.pending:''}</Text>}
     <View style={s.row}>
      <View style={[s.row,c.search,s.flex]}>
       <Search size={16} color="#CEBEC8"/>
@@ -91,7 +94,7 @@ export default function Statistics(){
      {limit>=visible.length?<ChevronUp color="white" size={18}/>:<ChevronDown color="white" size={18}/>}
    </Pressable>}
    {tab===0&&league.length>0&&<Pressable style={s.row} accessibilityRole="link" onPress={()=>void Browser.openBrowserAsync(sheet.source).catch(()=>{})}>
-     <Text style={[s.meta,s.flex]}>Fonte Calciotel · {date(sheet.checked_at)}</Text><ExternalLink color={gold} size={16}/>
+     <Text style={[s.meta,s.flex]}>{coverage?'Base Calciotel + tabellini · Controllo':'Fonte Calciotel ·'} {date(sheet.checked_at)}</Text><ExternalLink color={gold} size={16}/>
    </Pressable>}
    <Pressable disabled={refreshing} onPress={reload} accessibilityRole="button" style={{alignItems:'center',padding:10}}><Text style={s.gold}>{refreshing?'Aggiornamento…':'Aggiorna statistiche'}</Text></Pressable>
  </TabPage>;

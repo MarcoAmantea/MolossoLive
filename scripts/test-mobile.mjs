@@ -68,6 +68,8 @@ test('On-demand leaderboard rejects missing clubs, duplicate players and a diffe
  const html='Serie D girone H — Stagione 2026/2027'+saved.scorers.map(p=>
   '<tr><td><span>'+p.goals+'</span></td><td><span>'+p.name+'</span> <span>(<a href="/rosa-squadra/team/1-00021/2026">'+p.team+'</a>)</span></td></tr>').join('');
  const live=readScorerPage(html,2026);
+ assert.equal(validSheet({...live,checked_at:'2098-01-01'},2026,saved),false);
+ assert.equal(validSheet({...saved,checked_at:'2098-01-01'},2026,saved),true);
  assert.equal(live.scorers.length,saved.scorers.length);
  assert.throws(()=>readScorerPage(html,2025));
  assert.throws(()=>readScorerPage('Access denied',2026));
@@ -81,7 +83,7 @@ test('Girone H includes every team and preserves ties, club totals use only comp
  const load=name=>JSON.parse(readFileSync(new URL('../constants/'+name+'.json',import.meta.url),'utf8'));
  const snap=load('offline'), lines=load('lineups');
  const played=fixturesOf(snap.matches,2026);
- assert.equal(played.length,16);
+ assert.equal(played.length,17);
  const sheets=Object.fromEntries(played.map(g=>{
   const l=resolveLineup(lines[g.id],snap.players);
   return [g.id,{starters:l.rows.flat().map(p=>p.id),subs:l.subs.map(s=>s.player.id)}];
@@ -90,14 +92,15 @@ test('Girone H includes every team and preserves ties, club totals use only comp
  const credits=load('assists');
  const st=playerStats(played,snap.players,sheets,[...credits,...credits],
    [vote,{...vote,match_id:played[1].id,vote_count:1,rating_sum:5},{...vote,match_id:'coppa'}]);
- assert.equal(st.covered,16);
- assert.equal(st.assists.reduce((n,r)=>n+r.value,0),6);
+ assert.equal(st.covered,17);
+ assert.equal(st.assists.reduce((n,r)=>n+r.value,0),12);
  assert.equal(st.ratings[0].value,7);
- assert.equal(st.games.reduce((n,r)=>n+r.value,0),16*11+Object.values(sheets).reduce((n,s)=>n+s.subs.length,0));
+ assert.equal(st.games.reduce((n,r)=>n+r.value,0),17*11+Object.values(sheets).reduce((n,s)=>n+s.subs.length,0));
  assert.equal(seasonForm(played).results.length,5);
  const board=tableRows(load('scorers'));
  assert.equal(new Set(board.map(r=>r.team)).size,18);
- assert.deepEqual(board.slice(0,5).map(r=>r.position),[1,2,2,2,5]);
+ assert.deepEqual(board.slice(0,5).map(r=>r.position),[1,2,3,3,3]);
+ assert.equal(board.reduce((n,r)=>n+r.value,0),382);
  assert.equal(normalized('Nardò'),'nardo');
 });
 
@@ -226,17 +229,17 @@ test('Bar RPCs get an anonymous alias, send text without user-controlled IDs and
 });
 test('Matchday photos show the correct Italian match day, real score or scheduled time',()=>{
   assert.equal(new Set(frameNames).size,4);
-  const now=Date.parse('2026-12-14T14:00:00Z');
+  const now=Date.parse('2026-12-21T14:00:00Z');
   const last=photoMatch(offline.matches,now);
-  assert.equal(last.id,'d-2026-16');
-  assert.deepEqual(matchStamp(last,now),{date:'13/12/2026',score:'Nardò   0 – 2   Nocerina',label:'FINALE'});
-  const next=photoMatch(offline.matches,Date.parse('2026-12-19T23:30:00Z'));
-  assert.equal(next.id,'d-2026-17');
-  assert.match(matchStamp(next,now).score,/15:00/);
+  assert.equal(last.id,'d-2026-17');
+  assert.deepEqual(matchStamp(last,now),{date:'20/12/2026',score:'Nocerina   3 – 2   Francavilla',label:'FINALE'});
+  const next=photoMatch(offline.matches,Date.parse('2027-01-05T23:30:00Z'));
+  assert.equal(next.id,'d-2026-18');
+  assert.match(matchStamp(next,now).score,/14:30/);
   const live={...last,status:'live',home_score:1,away_score:2};
   assert.equal(photoMatch([next,live],Date.parse(next.kickoff)),live);
   assert.equal(matchStamp(live,now).label,'IN DIRETTA');
-  assert.equal(photoMatch([{...live,away:'Test'}],now),undefined);
+  assert.equal(photoMatch([{...live,home:'Test'}],now),undefined);
   assert.equal(matchStamp(undefined,now).score,'');
 });
 test('Songbook matches titles, accent variants and lyrics and keeps sources distinct from originals',()=>{
@@ -333,7 +336,7 @@ test('Every historical explanation has a source and the timeline runs from 1910 
 });
 test('Pagelle select the last final, preserve season across January and use the offline roster',()=>{
   const [last] = finishedGames(offline.matches.slice().reverse());
-  assert.equal(last.id,'d-2026-16');
+  assert.equal(last.id,'d-2026-17');
   assert.deepEqual(finishedGames([{...last,home:'Others',away:'Two'}, {...last,status:'live'}, {...last,kickoff:'bad'}]),[]);
   const before=seasonRoster({kickoff:'2026-12-06T14:00Z'},offline.players);
   assert.equal(before.length,31);
@@ -412,11 +415,11 @@ test('Gazzetta matches home and away outcomes and suppresses scorers after corre
 test('Matchday prioritises live matches and otherwise selects the next valid Nocerina fixture',()=>{
   const now=Date.parse(offline.date);
   const next=chooseMatch(offline.matches,now);
-  assert.equal(next.id,'d-2026-17');
+  assert.equal(next.id,'d-2026-18');
   const live={...next,status:'live',id:'test-live',home_score:2,away_score:1};
   assert.equal(chooseMatch([...offline.matches,live],now),live);
-  assert.equal(chooseMatch([...offline.matches,{...live,home:'Others'}],now).id,next.id);
-  assert.equal(chooseMatch(offline.matches.filter(m=>m.status==='finished'),now).id,'d-2026-16');
+  assert.equal(chooseMatch([...offline.matches,{...live,away:'Others'}],now).id,next.id);
+  assert.equal(chooseMatch(offline.matches.filter(m=>m.status==='finished'),now).id,'d-2026-17');
   assert.equal(chooseMatch([],now),undefined);
 });
 test('A delayed kickoff resets the countdown on the same match and shifts the pre-match window',()=>{
@@ -432,7 +435,7 @@ test('A delayed kickoff resets the countdown on the same match and shifts the pr
  assert.equal(radioStations([],at1315,{...delayed,desk}).length,0);
 });
 test('The scheduled game stays through kickoff, is rescheduled correctly and cannot mask a confirmed live game',()=>{
-  const game=offline.matches.find(m=>m.id==='d-2026-17');
+  const game=offline.matches.find(m=>m.id==='d-2026-18');
   const start=Date.parse(game.kickoff);
   const next={...game,id:'later',kickoff:new Date(start+7*86400000).toISOString()};
   for(const time of [start-1,start,start+60000,start+90*60000]){
@@ -491,7 +494,8 @@ test('Countdown clamps to zero, handles elapsed time and Italian daylight saving
 test('Standings show one season, all 18 clubs, consistent records and four positions in each zone',()=>{
   const table=leagueTable([...offline.teams.slice().reverse(), {...offline.teams[10],season:2025}]);
   assert.equal(table.length,18);
-  assert.equal(table[10].team,'Nocerina');
+  assert.equal(table[8].team,'Nocerina');
+  assert.equal(table[8].points,24);
   assert.ok(table.every((row,i)=>row.position===i+1&&row.won+row.drawn+row.lost===row.played));
   for(const [name,positions] of [['Playoff',[2,3,4,5]],['Playout',[13,14,15,16]]]){
     assert.deepEqual(table.filter(row=>zone(row.position,18)===name).map(row=>row.position),positions);

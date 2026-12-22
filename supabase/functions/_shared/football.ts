@@ -6,7 +6,7 @@ const endpoint = "https://v3.football.api-sports.io/fixtures?";
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 type Rpc = (name: string, params: unknown, timeout: number) => Promise<unknown>;
 type Club = { id: number; name: string };
-type Fixture = {
+export type Fixture = {
   fixture: {
     id: number;
     date: string;
@@ -28,7 +28,7 @@ type Fixture = {
   >;
 };
 
-function matches(f: Fixture, g: Game) {
+export function matches(f: Fixture, g: Game) {
   return f?.league?.id === 433 &&
     f.league.season === Number(g.id.split("-")[1]) &&
     Number.isSafeInteger(f.fixture?.id) && f.fixture.id > 0 &&

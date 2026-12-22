@@ -20,7 +20,10 @@ export function useSeason(){
  const games=useMemo(()=>fixturesOf(data.matches,season),[data.matches,season]);
  const roster=useMemo(()=>data.players.filter(p=>p.season===season),[data.players,season]);
  const [sheet,setSheet]=useState<Sheet>(offline);
- const [moves,setMoves]=useState<Move[]>([{season:2026,name:'Cardella Federico',from_team:'Nocerina',to_team:'Turris',moved_on:'2026-12-11',goals:7,roster_name:'Federico Cardella'}]);
+ const [moves,setMoves]=useState<Move[]>([
+  {season:2026,name:'Cardella Federico',from_team:'Nocerina',to_team:'Turris',moved_on:'2026-12-11',goals:7,roster_name:'Federico Cardella'},
+  {season:2026,name:'Messina Antonio',from_team:'Ebolitana',to_team:'Brindisi',moved_on:'2026-12-11',goals:1,roster_name:null}
+ ]);
  const [edits,setEdits]=useState<Correction[]>([]);
  const [assists,setAssists]=useState<Assist[]>(credits);
  const [votes,setVotes]=useState<Total[]>([]);
@@ -32,7 +35,7 @@ export function useSeason(){
  useVisibleEffect(useCallback(()=>{
    let active=true;
    const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),18000);
-   const id='molosso.stats.v1.'+season;
+   const id='molosso.stats.v2.'+season;
    refresh(true);
    flag(false);
    let best:Sheet|undefined=offline.season===season?offline:undefined;
@@ -74,7 +77,7 @@ export function useSeason(){
      if(!ratings.error&&Array.isArray(ratings.data)){setVotes(ratings.data);mark('ok')}else mark('offline');
    }
    async function onDemand(){
-     if(!active||best&&Date.now()-Date.parse(best.checked_at)<3600000)return;
+     if(!active||best?.coverage||best&&Date.now()-Date.parse(best.checked_at)<3600000)return;
      const web=Platform.OS==='web';
      const response=await fetch(web?'/.netlify/functions/scorers':leagueURL(season),
        {signal:ctrl.signal,credentials:'omit'});

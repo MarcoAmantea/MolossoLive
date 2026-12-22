@@ -18,6 +18,24 @@
     "source": "https://www.corrieredisalerno.it/110999/sport/calcio/il-derby-rossonero-e-della-nocerina.html"
   },
   {
+    "match_id": "d-2026-9",
+    "credit_no": 1,
+    "player": "Edera",
+    "source": "https://www.nocerinalive.it/nocerina-gladiator-1-2-i-numeri-della-gara-partita-compromessa-in-cinque-minuti/"
+  },
+  {
+    "match_id": "d-2026-13",
+    "credit_no": 1,
+    "player": "Renelus",
+    "source": "https://www.nocerinalive.it/nocerina-virtus-francavilla-1-1-le-statistiche-cinque-tiri-in-porta-e-un-palo-per-i-molossi/"
+  },
+  {
+    "match_id": "d-2026-14",
+    "credit_no": 1,
+    "player": "Edera",
+    "source": "https://www.metropolisweb.it/2026/11/29/la-turris-spreca-la-nocerina-non-molla-mai-il-derby-finisce-2-2-tra-mille-rimpianti-corallini/"
+  },
+  {
     "match_id": "d-2026-15",
     "credit_no": 1,
     "player": "Renelus",
@@ -34,5 +52,23 @@
     "credit_no": 3,
     "player": "Stefanelli",
     "source": "https://www.nocerinalive.it/scafetta-e-stefanelli-on-fire-uno-sparandeo-che-non-ti-aspetti-le-pagelle-di-nocerina-real-aversa/"
+  },
+  {
+    "match_id": "d-2026-16",
+    "credit_no": 1,
+    "player": "Edera",
+    "source": "https://www.agro24.it/2026/12/13/nocerina-colpo-esterno-a-nardo-vitelli-ed-edera-firmano-il-ritorno-alla-vittoria/"
+  },
+  {
+    "match_id": "d-2026-17",
+    "credit_no": 1,
+    "player": "Vitelli",
+    "source": "https://lasiritide.it/sports.php?articolo=24388"
+  },
+  {
+    "match_id": "d-2026-17",
+    "credit_no": 3,
+    "player": "Renelus",
+    "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
   }
 ]

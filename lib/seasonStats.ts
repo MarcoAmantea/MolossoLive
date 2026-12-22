@@ -2,7 +2,8 @@ import type { Match, Player } from '@/services/club';
 import type { RatingTotal } from './ratings';
 
 export type Scorer={name:string;team:string;goals:number};
-export type Sheet={season:number;source:string;checked_at:string;scorers:Scorer[]};
+export type Sheet={season:number;source:string;checked_at:string;scorers:Scorer[];
+ coverage?:{base:number;pending:number;done:Record<string,{url:string;score:string;own:number}>}|null};
 export type Assist={match_id:string;credit_no:number;player:string;source:string};
 export type Total=RatingTotal&{match_id:string};
 export type Appearance={starters:string[];subs:string[];source:string};

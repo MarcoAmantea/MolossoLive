@@ -825,5 +825,56 @@
         "name": "Santaniello"
       }
     ]
+  },
+  "d-2026-17": {
+    "rows": [
+      [
+        "De Lorenzo"
+      ],
+      [
+        "Vesprini",
+        "Pretato",
+        "Brunetti",
+        "Petrucci"
+      ],
+      [
+        "Stefanelli",
+        "Romano",
+        "Scafetta"
+      ],
+      [
+        "Edera",
+        "Vitelli",
+        "Renelus"
+      ]
+    ],
+    "subs": [
+      {
+        "name": "Cecchi",
+        "out": "Petrucci",
+        "minute": 46
+      },
+      {
+        "name": "Di Nolfo",
+        "out": "Stefanelli",
+        "minute": 46
+      },
+      {
+        "name": "Russo",
+        "out": "Vesprini",
+        "minute": 65
+      },
+      {
+        "name": "Diop",
+        "out": "Edera",
+        "minute": 78
+      },
+      {
+        "name": "Maspero",
+        "out": "Vitelli",
+        "minute": 88
+      }
+    ],
+    "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T18:45:20.278Z",
+  "date": "2026-12-22T17:05:29.453Z",
   "matches": [
     {
       "id": "d-2026-1",
@@ -1807,10 +1807,169 @@
       "home": "Nocerina",
       "away": "Francavilla",
       "competition": "Serie D · Girone H",
-      "status": "scheduled",
-      "observed_at": "2026-12-17T09:08:03.612Z",
-      "home_score": null,
-      "away_score": null
+      "status": "finished",
+      "observed_at": "2026-12-20T16:00:06.547Z",
+      "home_score": 3,
+      "away_score": 2,
+      "commentary": {
+        "away": 2,
+        "home": 3,
+        "events": [
+          {
+            "out": "Vitelli",
+            "kind": "sub",
+            "side": "home",
+            "added": 0,
+            "minute": 88,
+            "player": "Maspero",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Cabrera",
+            "kind": "sub",
+            "side": "away",
+            "added": 0,
+            "minute": 87,
+            "player": "Dogramadzhiev",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Suplja",
+            "kind": "sub",
+            "side": "away",
+            "added": 0,
+            "minute": 82,
+            "player": "Coulibaly",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Edera",
+            "kind": "sub",
+            "side": "home",
+            "added": 0,
+            "minute": 78,
+            "player": "Diop",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Ilboudo",
+            "kind": "sub",
+            "side": "away",
+            "added": 0,
+            "minute": 72,
+            "player": "Contegno",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "goal",
+            "side": "home",
+            "added": 0,
+            "minute": 68,
+            "player": "Edera",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Vesprini",
+            "kind": "sub",
+            "side": "home",
+            "added": 0,
+            "minute": 65,
+            "player": "Russo",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Da Silva",
+            "kind": "sub",
+            "side": "away",
+            "added": 0,
+            "minute": 65,
+            "player": "Marinaj",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "goal",
+            "side": "home",
+            "added": 0,
+            "minute": 63,
+            "player": "Edera",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Solari",
+            "kind": "sub",
+            "side": "away",
+            "added": 0,
+            "minute": 63,
+            "player": "Pizzo",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Stefanelli",
+            "kind": "sub",
+            "side": "home",
+            "added": 0,
+            "minute": 46,
+            "player": "Di Nolfo",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "out": "Petrucci",
+            "kind": "sub",
+            "side": "home",
+            "added": 0,
+            "minute": 46,
+            "player": "Cecchi",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "goal",
+            "side": "away",
+            "added": 0,
+            "minute": 35,
+            "player": "Solari",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "goal",
+            "side": "away",
+            "added": 0,
+            "minute": 30,
+            "player": "Cabrera",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "goal",
+            "side": "home",
+            "added": 0,
+            "minute": 7,
+            "player": "Scafetta",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "yellow",
+            "side": "home",
+            "minute": null,
+            "player": "Pretato",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "yellow",
+            "side": "away",
+            "minute": null,
+            "player": "Vilardi",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          },
+          {
+            "kind": "yellow",
+            "side": "away",
+            "minute": null,
+            "player": "Franzese",
+            "source": "https://www.nocerinalive.it/nocerina-francavilla-3-2-cinque-minuti-di-magia-di-edera-e-il-san-francesco-esplode-di-gioia/"
+          }
+        ],
+        "status": "finished",
+        "checked": "2026-12-22T09:26:01.532Z"
+      }
     },
     {
       "id": "d-2026-18",
@@ -2168,33 +2327,33 @@
     {
       "season": 2026,
       "position": 1,
-      "team": "Martina",
-      "played": 16,
-      "difference": 15,
-      "points": 32,
-      "won": 10,
-      "drawn": 2,
-      "lost": 4
-    },
-    {
-      "season": 2026,
-      "position": 2,
       "team": "Virtus Francavilla",
-      "played": 16,
-      "difference": 8,
-      "points": 31,
-      "won": 9,
+      "played": 17,
+      "difference": 10,
+      "points": 34,
+      "won": 10,
       "drawn": 4,
       "lost": 3
     },
     {
       "season": 2026,
+      "position": 2,
+      "team": "Martina",
+      "played": 17,
+      "difference": 14,
+      "points": 32,
+      "won": 10,
+      "drawn": 2,
+      "lost": 5
+    },
+    {
+      "season": 2026,
       "position": 3,
       "team": "Gladiator",
-      "played": 16,
-      "difference": 6,
-      "points": 28,
-      "won": 8,
+      "played": 17,
+      "difference": 7,
+      "points": 31,
+      "won": 9,
       "drawn": 4,
       "lost": 4
     },
@@ -2202,166 +2361,166 @@
       "season": 2026,
       "position": 4,
       "team": "Palmese",
-      "played": 16,
-      "difference": 7,
-      "points": 26,
-      "won": 8,
+      "played": 17,
+      "difference": 8,
+      "points": 29,
+      "won": 9,
       "drawn": 2,
       "lost": 6
     },
     {
       "season": 2026,
       "position": 5,
-      "team": "Turris",
-      "played": 16,
-      "difference": 6,
-      "points": 26,
-      "won": 6,
-      "drawn": 8,
-      "lost": 2
+      "team": "Brindisi",
+      "played": 17,
+      "difference": 5,
+      "points": 28,
+      "won": 8,
+      "drawn": 4,
+      "lost": 5
     },
     {
       "season": 2026,
       "position": 6,
-      "team": "Manfredonia",
-      "played": 16,
-      "difference": 1,
-      "points": 25,
+      "team": "Real Normanna",
+      "played": 17,
+      "difference": 5,
+      "points": 27,
       "won": 7,
-      "drawn": 4,
-      "lost": 5
+      "drawn": 6,
+      "lost": 4
     },
     {
       "season": 2026,
       "position": 7,
-      "team": "Brindisi",
-      "played": 16,
-      "difference": 4,
-      "points": 25,
-      "won": 7,
-      "drawn": 4,
-      "lost": 5
+      "team": "Turris",
+      "played": 17,
+      "difference": 5,
+      "points": 26,
+      "won": 6,
+      "drawn": 8,
+      "lost": 3
     },
     {
       "season": 2026,
       "position": 8,
-      "team": "Real Normanna",
-      "played": 16,
-      "difference": 2,
-      "points": 24,
-      "won": 6,
-      "drawn": 6,
-      "lost": 4
-    },
-    {
-      "season": 2026,
-      "position": 9,
-      "team": "Gravina",
-      "played": 16,
-      "difference": 2,
-      "points": 24,
-      "won": 6,
-      "drawn": 6,
-      "lost": 4
-    },
-    {
-      "season": 2026,
-      "position": 10,
-      "team": "Fidelis Andria",
-      "played": 16,
-      "difference": -2,
-      "points": 24,
+      "team": "Manfredonia",
+      "played": 17,
+      "difference": 0,
+      "points": 25,
       "won": 7,
-      "drawn": 3,
+      "drawn": 4,
       "lost": 6
     },
     {
       "season": 2026,
-      "position": 11,
+      "position": 9,
       "team": "Nocerina",
-      "played": 16,
+      "played": 17,
+      "difference": 2,
+      "points": 24,
+      "won": 7,
+      "drawn": 3,
+      "lost": 7
+    },
+    {
+      "season": 2026,
+      "position": 10,
+      "team": "Gravina",
+      "played": 17,
       "difference": 1,
-      "points": 21,
+      "points": 24,
       "won": 6,
+      "drawn": 6,
+      "lost": 5
+    },
+    {
+      "season": 2026,
+      "position": 11,
+      "team": "Fidelis Andria",
+      "played": 17,
+      "difference": -3,
+      "points": 24,
+      "won": 7,
       "drawn": 3,
       "lost": 7
     },
     {
       "season": 2026,
       "position": 12,
-      "team": "Bisceglie",
-      "played": 16,
+      "team": "Real Forio",
+      "played": 17,
       "difference": 0,
-      "points": 21,
+      "points": 22,
       "won": 6,
-      "drawn": 3,
+      "drawn": 4,
       "lost": 7
     },
     {
       "season": 2026,
       "position": 13,
-      "team": "Real Forio",
-      "played": 16,
-      "difference": -1,
-      "points": 19,
-      "won": 5,
-      "drawn": 4,
-      "lost": 7
+      "team": "Bisceglie",
+      "played": 17,
+      "difference": -2,
+      "points": 21,
+      "won": 6,
+      "drawn": 3,
+      "lost": 8
     },
     {
       "season": 2026,
       "position": 14,
-      "team": "Melfi",
-      "played": 16,
-      "difference": -12,
-      "points": 16,
-      "won": 4,
-      "drawn": 4,
-      "lost": 8
-    },
-    {
-      "season": 2026,
-      "position": 15,
       "team": "Ischia Isola Verde",
-      "played": 16,
-      "difference": -3,
-      "points": 15,
-      "won": 3,
+      "played": 17,
+      "difference": -2,
+      "points": 18,
+      "won": 4,
       "drawn": 6,
       "lost": 7
     },
     {
       "season": 2026,
+      "position": 15,
+      "team": "Melfi",
+      "played": 17,
+      "difference": -13,
+      "points": 16,
+      "won": 4,
+      "drawn": 4,
+      "lost": 9
+    },
+    {
+      "season": 2026,
       "position": 16,
-      "team": "Francavilla",
-      "played": 16,
-      "difference": -9,
-      "points": 12,
+      "team": "Nardò",
+      "played": 17,
+      "difference": -12,
+      "points": 13,
       "won": 3,
-      "drawn": 3,
-      "lost": 10
+      "drawn": 6,
+      "lost": 8
     },
     {
       "season": 2026,
       "position": 17,
-      "team": "Ebolitana",
-      "played": 16,
-      "difference": -12,
+      "team": "Francavilla",
+      "played": 17,
+      "difference": -10,
       "points": 12,
-      "won": 2,
-      "drawn": 6,
-      "lost": 8
+      "won": 3,
+      "drawn": 3,
+      "lost": 11
     },
     {
       "season": 2026,
       "position": 18,
-      "team": "Nardò",
-      "played": 16,
-      "difference": -13,
-      "points": 10,
+      "team": "Ebolitana",
+      "played": 17,
+      "difference": -15,
+      "points": 12,
       "won": 2,
       "drawn": 6,
-      "lost": 8
+      "lost": 9
     }
   ],
   "players": [
