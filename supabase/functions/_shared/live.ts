@@ -249,6 +249,7 @@ export function selectLive(
   calendar: Game | undefined,
   signals: Signal[],
   checked: string,
+  decision?: {guard?:boolean;correction?:string|null},
 ) {
   if (calendar && (!sameFixture(calendar, saved) || calendar.kickoffHeld)) {
     return;
@@ -268,6 +269,13 @@ export function selectLive(
       }
       if (!best || (follows(f, best) && !equal(f, best))) best = f;
     }
+  }
+  if(saved.status==="live" && !saved.desk?.score && calendar?.status!=="finished"){
+    const corrected=decision?.correction && feeds.find(f=>f.status==="live" &&
+      f.home_score+"-"+f.away_score===decision.correction &&
+      (saved.home_score??0)+(saved.away_score??0)===(f.home_score??0)+(f.away_score??0)+1);
+    if(corrected)best=corrected;
+    else if(decision?.guard && best && !equal(best,saved))best=undefined;
   }
   const picked = best ??
     (!saved.desk?.score && saved.status === "live" ? saved : undefined);

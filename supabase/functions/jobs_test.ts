@@ -797,17 +797,23 @@ Deno.test("Match jobs isolate the fast score path, radio, standings and rate lim
    "https://www.datasport.it/calcio/serie-d-girone-h2026-2027/calendario/17.html"].sort());
  assert(hit.some(x=>x.endsWith("sync_sport")));
  assert.equal((await tick("score-report")).status,200);
- assert.equal(hit.filter(x=>x.includes("/wp-json/wp/v2/posts?")).length,2);
+ assert.equal(hit.filter(x=>x.includes("/wp-json/wp/v2/posts?")).length,3);
+ assert(hit.some(x=>x.startsWith("https://www.tuttocalciocampano.it/")));
  assert.equal((await tick("table")).status,200);
  assert(hit.includes(sources.ranking)&&!hit.includes(sources.camp));
  assert.equal((await tick("radio")).status,200);
  assert(!hit.includes(sources.camp)&&hit.includes(sources.live));
  pause=true;
  const failed=await tick("score");
- assert.equal(failed.status,502);
- assert.equal((await failed.json()).retryAfter,170);
+ assert.equal(failed.status,200);
+ const throttled=await failed.json();
+ assert.equal(throttled.backoff,undefined);
+ assert(throttled.pauses["www.nocerinalive.it"]>Date.now()+160000);
  assert.equal(hit.filter(x=>x===sources.camp).length,1);
  assert(!hit.includes(sources.results));
+ await tick("score");
+ assert(!hit.includes(sources.camp));
+ assert(hit.some(x=>x.startsWith("https://www.datasport.it/")));
 });
 Deno.test("Schedule changes use the match channel and deep link",async()=>{
  const rows:any[]=[{id:"s",kind:"schedule",match_id:"d-2026-17",token:"test",detail:"Nocerina – Francavilla alle 15:00"}];

@@ -27,7 +27,7 @@ try{
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
  const sql=readFileSync(new URL('../schema.sql',import.meta.url),'utf8');
- const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats','20261217151821_season_desk','20261218163936_apple_device_handover','20261218170456_account_deletion_requests','20261222105305_api_football_live'].map(name=>
+ const parts=['20261214235441_molossolive','20261214235448_matchday','20261214235452_pagelle','20261214235455_bar_del_molosso','20261215100401_goals_both_teams','20261215102439_match_commentary','20261215164737_notification_preferences','20261215164741_moderated_chants','20261215172742_arena_rossonera','20261215175036_radio_stations','20261215203237_media_video','20261215213030_tifosi','20261215223047_bar_owner','20261216082733_push_google_handover','20261216084639_curva_heat','20261216095723_delete_bar_message','20261216125246_owner_live_desk','20261216130556_auto_resume_score','20261217010729_bar_social','20261217084627_bar_targeted_updates','20261217091558_bar_push_context','20261217093849_unique_fan_nicknames','20261217103812_adaptive_matchday','20261217110153_league_stats','20261217151821_season_desk','20261218163936_apple_device_handover','20261218170456_account_deletion_requests','20261222105305_api_football_live','20261222111907_live_source_watch'].map(name=>
    readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8').trim());
  assert.ok(sql.trim().replaceAll('\r','')===parts.join('\n\n').replaceAll('\r',''),'Schema and migrations differ');
  await q('create publication supabase_realtime');
@@ -80,6 +80,41 @@ try{
  await q('set local role authenticated');
  await denied(poll);
  await q('rollback');
+ // A probe never turns the scheduled time into a real kickoff. Fast retries
+ // reserve the rest of the free plan, including the final minutes.
+ await q('begin');
+ await q("insert into matches(id,kickoff,competition,home,away,status,observed_at) values ('d-2026-18',now()+interval '901 seconds','Serie D','Ebolitana','Nocerina','scheduled',now()-interval '1 minute')");
+ await q("set local role service_role");
+ const ask=()=>scalar("select claim_football_poll(id,kickoff) from matches where id='d-2026-18'");
+ assert.equal(await ask(),null);
+ await q("update matches set kickoff=now()+interval '890 seconds' where id='d-2026-18'");
+ assert.ok((await ask()).sent);
+ assert.equal(await ask(),null);
+ await q("update matches set kickoff=now()-interval '4 minutes' where id='d-2026-18'");
+ await q("update private.football_polls set sent_at=now()-interval '16 seconds'");
+ assert.ok((await ask()).sent);
+ await q("update matches set status='live',home_score=0,away_score=1,observed_at=now()-interval '35 seconds' where id='d-2026-18'");
+ const sample=async(seconds,feeds)=> (await q("select note_live_poll(id,kickoff,now()-make_interval(secs=>$1),$2) from matches where id='d-2026-18'",[seconds,JSON.stringify(Object.fromEntries(Object.entries(feeds).map(([k,score])=>[k,{score,ms:50}])) )])).rows[0].note_live_poll;
+ await sample(35,{partita:'0-1',camp:'0-1',datasport:'0-0'});
+ await q("update private.football_polls set sent_at=sent_at-interval '17 seconds'");
+ assert.ok((await ask()).sent); // new goal without a name
+ assert.equal((await sample(29,{partita:'0-0',camp:'0-0'})).correction,null);
+ assert.equal((await sample(20,{partita:'0-0',camp:'0-0'})).correction,null);
+ assert.equal((await sample(14,{partita:'0-0',datasport:'0-0'})).correction,null);
+ assert.equal((await sample(5,{partita:'0-0',datasport:'0-0'})).correction,'0-0');
+ await q("update matches set away_score=0,observed_at=now()-interval '5 seconds' where id='d-2026-18'");
+ assert.equal((await sample(2,{partita:'0-1'})).guard,true);
+ assert.equal((await sample(1,{partita:'0-1',datasport:'0-1'})).guard,false);
+ assert.equal(await scalar("select count(*)>0 from private.live_lags"),true);
+ await q("update matches set commentary='{\"phase\":\"break\",\"events\":[]}',kickoff=now()-interval '49 minutes' where id='d-2026-18'");
+ await q("update private.football_polls set sent_at=sent_at-interval '160 seconds'");
+ assert.equal(await ask(),null);
+ await q("update matches set kickoff=now()-interval '60 minutes' where id='d-2026-18'");
+ assert.ok((await ask()).sent);
+ await q('set local role authenticated');
+ await denied("select note_live_poll('d-2026-18',now(),now(),'{}')");
+ await q('rollback');
+ console.log('Warmup, adaptive cadence, single-publisher guard, reversal and source timings OK');
  // Local PostgreSQL lacks the hosted Data API's safeupdate hook.
  for(const fn of ['private.bar_social(text,jsonb)','private.bar_unpin()']){
    const src=await scalar(`select prosrc from pg_proc where oid='${fn}'::regprocedure`);
@@ -186,6 +221,13 @@ try{
  assert.equal((await claims()).length,1);await finish("accepted");
  await sport(a,1,0,5);await sport(b,1,1,6);
  assert.equal((await claims()).length,0);
+ await q("begin");
+ await q("insert into private.live_samples(match_id,kickoff,seen,feeds,votes,degraded,correction) select id,kickoff,$1,'{}','{}',false,'1-0' from matches where id='test-123'",[new Date(start+7)]);
+ await sport(a,1,0,7);
+ assert.equal(await scalar("select count(*)::int from private.deliveries where match_id='test-123' and goal=1"),0);
+ await sport(a,1,1,8);
+ assert.equal(await scalar("select count(*)::int from private.deliveries where match_id='test-123' and goal=1 and state='pending'"),1);
+ await q("rollback");
  await sport(a,1,3,7,'finished');assert.equal((await claims()).length,2);
  await sport(b,1,1,8);assert.equal(await scalar("select away_score from matches where id='test-123'"),3);
  console.log("Simultaneous increments and claims, retry, correction, multiple goals, final status OK");
@@ -324,8 +366,10 @@ try{
  await q(jobs[0].command);
  assert.equal(await scalar("select schedule from cron.job where jobname='molosso-match'"),'5 seconds');
  assert.equal(await scalar("select count(*)::int from net.requests where mode='score-report'"),1); // in flight
- await q("insert into net._http_response select id,200,'{}' from net.requests");
+ await q(`insert into net._http_response select id,200,jsonb_build_object('pauses',
+    jsonb_build_object('www.nocerinalive.it',floor(extract(epoch from now())*1000+120000)::bigint))::text from net.requests`);
  await q(jobs[0].command);
+ assert.ok(await scalar("select pauses ? 'www.nocerinalive.it' from private.match_polls where task='score'"));
  assert.equal(await scalar("select count(*)::int from net.requests where mode='score'"),1);
  await q(`insert into net._http_response select request_id,502,'{"backoff":true,"retryAfter":170}' from private.match_polls where task='score'`);
  await q("update private.match_polls set sent_at=now()-interval '10 seconds' where task='score'");

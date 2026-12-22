@@ -11,7 +11,7 @@ export type Game = {
   home_score: number | null;
   away_score: number | null;
 };
-type Entry = {
+export type Entry = {
   link: string;
   date: string;
   modified_gmt?: string;
@@ -34,13 +34,17 @@ const rome = new Intl.DateTimeFormat("sv-SE", {
   month: "2-digit",
   day: "2-digit",
 });
-const day = (g: Game) => rome.format(new Date(g.kickoff));
+export const day = (g: Game) => rome.format(new Date(g.kickoff));
 const key = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(
     /[^a-z0-9]/g,
     "",
   );
 const aliases: Record<string, string[]> = {
+  francavilla: ["fcfrancavilla","francavillainsinni","francavillas"],
+  nardo: ["acnardo"],
+  gravina: ["fbcgravina"],
+  martina: ["martinafranca"],
   virtusfrancavilla: ["vfrancavilla"],
   fidelisandria: ["andria"],
   realnormanna: ["rnormanna", "realaversa", "raversa", "puteolirealnormanna"],
@@ -65,7 +69,7 @@ function clean(s: string) {
     "-",
   ).replace(/\s+/g, " ").trim();
 }
-function lines(html: string) {
+export function lines(html: string) {
   const $ = load(
     html.replace(/(<\/strong>)\s*<br\s*\/?>/gi, "$1 ").replace(
       /<br\s*\/?>|<\/(?:p|li|h\d|div)>/gi,
@@ -115,7 +119,7 @@ function extraTime(text: string) {
   const n = words[m[1]] ?? Number(m[1]);
   if (n > 0 && n <= 20) return n;
 }
-function goalList(text: string, g: Game, source: string) {
+export function goalList(text: string, g: Game, source: string) {
   const events: Event[] = [];
   let h = 0, a = 0;
   // A match sheet can credit several minutes to the same player.
@@ -145,7 +149,7 @@ function goalList(text: string, g: Game, source: string) {
     if (!at) continue;
     const { minute, added, rest } = at;
     const player = rest.replace(
-      /^(?:aut\.|rig\.|deviazione di|autorete di)\s*/i,
+      /^(?:aut\.|autogol|rig\.|deviazione di|autorete di)\s*/i,
       "",
     ).match(person)?.[1];
     if (
@@ -165,7 +169,7 @@ function goalList(text: string, g: Game, source: string) {
     if (!side && (g.home_score === 0) !== (g.away_score === 0)) {
       side = g.home_score ? "home" : "away";
     }
-    const note = /\baut\.|deviazione di|autorete di/i.test(rest)
+    const note = /\baut\.|autogol|deviazione di|autorete di/i.test(rest)
       ? " (aut.)"
       : /rigore|rig\./i.test(rest)
       ? " (rig.)"
@@ -225,7 +229,7 @@ export function readCommentary(
     const source = post?.link;
     if (
       !source ||
-      !/^https:\/\/(?:www\.nocerinalive\.it|calciowebpuglia\.it)\//.test(
+      !/^https:\/\/(?:www\.nocerinalive\.it|calciowebpuglia\.it|www\.puntosportstadio\.it)\//.test(
         source,
       ) ||
       !post.date || post.date.slice(0, 10) < date ||
@@ -315,7 +319,7 @@ export function readCommentary(
     if (!linked && !paired && !exactScore) continue;
     if (post.date.slice(0, 10) !== date && !paired) continue;
     if (
-      source.startsWith("https://calciowebpuglia.it/") && (!paired || haveSheet)
+      !source.startsWith("https://www.nocerinalive.it/") && (!paired || haveSheet)
     ) continue;
     if (paired) haveSheet = true;
     if (
@@ -759,9 +763,15 @@ export async function commentaryPosts(
       ? new Date(Date.parse(date) + 2 * 86400000).toISOString().slice(0, 10)
       : date;
   const hosts = ["https://www.nocerinalive.it", "https://calciowebpuglia.it"];
+  const age = Date.parse(checked) - Date.parse(g.kickoff);
+  if (g.id.startsWith("d-") && (g.status==="finished" || age<0 ||
+      Math.floor(age/1000)%90<15 || (g.home_score??0)+(g.away_score??0)>0 && Math.floor(age/1000)%60<10)) {
+    hosts.push("https://www.puntosportstadio.it");
+  }
   const results = await Promise.allSettled(hosts.map(async (host) => {
     const term = host === hosts[0] ? "" : "&search=nocerina";
-    const url = host + "/wp-json/wp/v2/posts?after=" + date +
+    const route = host === hosts[2] ? "/?rest_route=/wp/v2/posts&after=" : "/wp-json/wp/v2/posts?after=";
+    const url = host + route + date +
       "T00:00:00&before=" + (host === hosts[0] ? until : date) +
       "T23:59:59&per_page=50&_fields=link,date,content,modified,modified_gmt" + term;
     const response = await http(url, {

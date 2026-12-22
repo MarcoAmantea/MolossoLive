@@ -1,4 +1,5 @@
 import { footballPoll } from "./football.ts";
+import { boards, campano, instrument, type Decision } from "./watch.ts";
 import {
   fetchChannel,
   forzaChannel,
@@ -395,16 +396,27 @@ export function endpoint(
     const split = scores || mode === "radio" || mode === "table";
     let retryAfter = 0;
     const hostPause = new Set<string>();
+    if(scores) {
+      try{
+        for(const [host,value] of Object.entries(JSON.parse(req.headers.get("x-source-pauses")??"{}"))){
+          const until=Number(value);
+          if(Number.isSafeInteger(until) && until>Date.now() && until<=Date.now()+86460000)
+            pausedUntil.set(host,Math.max(until,pausedUntil.get(host)??0));
+        }
+      }catch{warnings.push("source_pauses");}
+    }
+    const watch=instrument(http);
     const sourceHttp: Fetcher = async (url, init) => {
       const host = new URL(url).hostname;
       if (hostPause.has(host) || (scores && (pausedUntil.get(host)??0)>Date.now())) throw Error("Rate limited");
-      const response = await http(url, init);
+      const response = await watch.fetch(url, init);
       if (response.status === 429 || response.status === 403 || (response.status === 503 && (split || response.headers.has("Retry-After")))) {
         const value = response.headers.get("Retry-After") || "";
         const delay = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);
-        retryAfter = Math.max(retryAfter, response.status === 403 ? 300 : 60, Number.isFinite(delay) ? Math.min(delay, 86400) : 0);
+        const cooldown = Math.max(response.status === 403 ? 300 : 60, Number.isFinite(delay) ? Math.min(delay, 86400) : 0);
+        retryAfter=Math.max(retryAfter,cooldown);
         hostPause.add(host);
-        if(scores) pausedUntil.set(host,Date.now()+retryAfter*1000);
+        if(scores) pausedUntil.set(host,Date.now()+cooldown*1000);
       }
       return response;
     };
@@ -493,11 +505,13 @@ export function endpoint(
       const savedGames = scores ? snapshot() : undefined;
       const signalsFor = async (rows: Saved[]) => {
         const g = rows.find(m => /^d-\d{4}-\d{1,2}$/.test(m.id) &&
-          m.status !== "finished" && now-Date.parse(m.kickoff) >= -10*60000 &&
+          m.status !== "finished" && now-Date.parse(m.kickoff) >= -15*60000 &&
           now-Date.parse(m.kickoff) <= 4*3600000);
         if (!g) return;
         const age = now - Date.parse(g.kickoff);
-        const blog = mode==="score-report" && g.status==="scheduled" && age>=0 && age<=15*60000
+        const preflight=age<0 && (age< -14*60000 || age> -60000);
+        const missing=(g.home_score??0)+(g.away_score??0)>(g.commentary?.events.filter(e=>e.kind==="goal").length??0);
+        const blog = mode==="score-report" && (preflight || (g.status==="scheduled" && age>=0 && age<=15*60000) || g.status==="live")
           ? commentaryPosts(g,observed,sourceHttp).catch(()=>{warnings.push("kickoff_blog");return [];})
           : undefined;
         async function signal(url:string, parse: typeof matchFeed | typeof leagueFeed, label:string) {
@@ -511,13 +525,18 @@ export function endpoint(
             warnings.push(label);
           }
         }
+        const probeLocal=preflight || age>=0 && mode==="score-report" &&
+          (missing || age<180000 || Math.floor(age/1000)%30<15);
         const data = await Promise.all([
           signal(partita,matchFeed,"partita"),
           signal(dataSportUrl(g),dataSportFeed,"datasport"),
           env("ENABLE_IAMCALCIO")==="true" ? signal(leagueUrl(g),leagueFeed,"iamcalcio") : undefined,
-          footballPoll(g,now,env("API_FOOTBALL_KEY"),http,rpc,warnings),
+          footballPoll(g,now,env("API_FOOTBALL_KEY"),watch.fetch,rpc,warnings),
+          probeLocal?campano(g,now,sourceHttp).catch(()=>{warnings.push("campano");return undefined;}):undefined,
         ]);
-        return { game:g, feeds:data.filter(f=>!!f), sources:["partita","datasport","iamcalcio","api_football"].filter((_,i)=>data[i]), data, blog };
+        if(preflight && blog)await blog;
+        if(age< -120000)data.fill(undefined);
+        return { game:g, feeds:data.filter(f=>!!f), sources:boards.filter((_,i)=>data[i]), data, blog,probeLocal };
       };
       const [schedule, table, extra] = await Promise.all([
         (!split || scores) ? read("camp", (s) => calendar(s, observed), scores ? undefined : "results") : undefined,
@@ -525,7 +544,7 @@ export function endpoint(
         savedGames?.then(signalsFor),
       ]);
       let matches = schedule;
-      if(extra?.blog && !extra.feeds.length && !schedule?.some(m=>m.id===extra.game.id && (m.status!=="scheduled" || m.kickoffHeld || !sameFixture(m,extra.game)))){
+      if(extra?.blog && extra.game.status==="scheduled" && !extra.feeds.length && !schedule?.some(m=>m.id===extra.game.id && (m.status!=="scheduled" || m.kickoffHeld || !sameFixture(m,extra.game)))){
         const start = blogKickoff(extra.game,await extra.blog,now);
         if(start) {
           extra.feeds.push(start);
@@ -535,8 +554,14 @@ export function endpoint(
       if(scores && !schedule && !extra?.feeds.length) matches = await read("results",(s)=>calendar(s,observed));
       if (extra) {
         const index = matches?.findIndex(m=>m.id===extra.game.id) ?? -1;
-        const live = selectLive(extra.game,matches?.[index],extra.feeds,observed);
         const row = extra.game;
+        const fixture=matches?.[index];
+        let decision: Decision|undefined;
+        try {
+          decision=await rpc("note_live_poll",{p_id:row.id,p_kickoff:row.kickoff,p_seen:observed,
+            p_feeds:watch.report(row,schedule?.find(m=>m.id===row.id),extra.data,warnings)},650);
+        }catch{warnings.push("live_samples");}
+        const live = selectLive(row,fixture,extra.feeds,observed,decision);
         if (row.status !== live?.status || live.home_score !== row.home_score ||
             live.away_score !== row.away_score || warnings.length) {
           const state = (m?:Game) => m && [m.status,m.home_score,m.away_score,m.period];
@@ -570,20 +595,23 @@ export function endpoint(
           }),
         );
         const latest = last
-          ? await collectCommentary(last, observed, http, true).catch(() =>
+          ? await collectCommentary(last, observed, watch.fetch, true).catch(() =>
             null
           )
           : null;
         const checks = last?.id.startsWith("d-") ? await Promise.all([
-          fetchBoard(partita,http).then(r=>r.text()).then(s=>matchFeed(s,last)?.goals.length).catch(()=>"error"),
-          fetchBoard(dataSportUrl(last),http).then(async r=>{
+          fetchBoard(partita,watch.fetch).then(r=>r.text()).then(s=>matchFeed(s,last)?.goals.length).catch(()=>"error"),
+          fetchBoard(dataSportUrl(last),watch.fetch).then(async r=>{
             if(!r.ok)return "HTTP "+r.status;
             const pair=dataSportFeed(await r.text(),last);
             return pair ? pair.home_score+"-"+pair.away_score : null;
           }).catch(()=>"error"),
+          campano(last,now,watch.fetch).then(s=>s?.goals.length??null).catch(()=>"error"),
         ]) : [];
         return Response.json({
           channels,
+          regionalGoals:checks[2]??null, providerConfigured:!!env("API_FOOTBALL_KEY")?.trim(),
+          probes:watch.samples,
           matchFeedGoals:checks[0]??null, dataSportScore:checks[1]??null,
           match: last?.id,
           goals: latest?.events.filter((e) => e.kind === "goal").map((e) =>
@@ -704,18 +732,24 @@ export function endpoint(
               const changed = !saved || saved.home_score !== fixture.home_score ||
                 saved.away_score !== fixture.away_score || saved.status !== fixture.status;
               const feeds = extra && sameFixture(fixture,extra.game) ? extra.feeds : [];
+              const missing=(fixture.home_score??0)+(fixture.away_score??0)>(previous?.events.filter(e=>e.kind==="goal").length??0);
               const quick = mode === "score" && !changed;
               if (quick && !feeds.length && (!fixture.period || fixture.period === previous?.phase)) return;
               const fast = addSignals(fixture,observed,feeds.filter(f=>!f.fallback));
               if (fast && !saved?.desk?.events) {
                 snapshots.set(fixture.id,{game:fixture,report:fast});
               }
-              const incoming = quick ? null : await collectCommentary(fixture, observed, sourceHttp, repair(fixture),
+              // A new score triggers an immediate independent lookup while
+              // dispatchGoals keeps its bounded wait for enrichment.
+              const recover=(changed && missing && extra && !extra.probeLocal && sameFixture(fixture,extra.game)) ||
+                (missing && fixture.status==="finished" && (repair(fixture) || (now-Date.parse(fixture.kickoff)<4*3600000 && new Date(now).getUTCMinutes()%10===0)));
+              const [incoming,regional] = await Promise.all([quick ? null : collectCommentary(fixture, observed, sourceHttp, repair(fixture),
                 extra && sameFixture(fixture,extra.game) ? await extra.blog : undefined)
                 .catch(() => {
                   warnings.push("commentary");
                   return null;
-                });
+                }),recover ? campano(fixture,now,sourceHttp).catch(()=>undefined) : undefined]);
+              const enriched=regional ? [regional,...feeds] : feeds;
               const fallback = fixture.status==="finished" && previous?.status==="live" &&
                 previous.home===fixture.home_score && previous.away===fixture.away_score
                 ? {...previous,status:"finished",phase:"end" as const,checked:observed} : null;
@@ -723,7 +757,7 @@ export function endpoint(
                 fixture,
                 observed,
                 previous ?? null,
-                addSignals(fixture,observed,feeds,incoming,previous) ?? fallback,
+                addSignals(fixture,observed,enriched,incoming,previous) ?? fallback,
               );
               if (!report) {
                 warnings.push("commentary_pending");
@@ -761,8 +795,9 @@ export function endpoint(
         totals,
         warnings,
         ...(extra ? { fixture:extra.game.id, liveSources:extra.sources } : {}),
-        ...(scores && (schedule || extra?.feeds.length) ? {} : limits()),
-      }, { status: !matches || (!scores && !table) ? 502 : 200 });
+        ...(scores ? {pauses:Object.fromEntries([...pausedUntil].filter(([,until])=>until>Date.now()))} : {}),
+        ...(scores && (schedule || extra) ? {} : limits()),
+      }, { status: (!matches && !extra) || (!scores && !table) ? 502 : 200 });
     } catch {
       console.error("Sync failed", job, warnings);
       return Response.json({ error: "sync failed", warnings }, { status: 500 });

@@ -2,20 +2,31 @@
 
 ## Diretta del Girone H · 22 dicembre 2026
 
-La funzione `sync-match-and-notify` confronta il calendario di NocerinaLive, [il feed della singola partita](https://www.nocerinalive.it/wp-json/nli-automation/v1/partita) e il calendario DataSport della giornata. Le due letture aggiuntive sono limitate alle gare di campionato, da 10 minuti prima a 4 ore dopo l’orario previsto, finché la gara non è conclusa. I AM CALCIO è disabilitato perché il server riceve HTTP 403. Non serve cambiare lo schema o il cron.
+Il server confronta il calendario di NocerinaLive, [il feed della singola partita](https://www.nocerinalive.it/wp-json/nli-automation/v1/partita), DataSport, Tutto Calcio Campano e API-Football. Nella finestra di campionato, da 15 minuti prima a 4 ore dopo il calcio d’inizio, controlla le fonti finché la partita è attiva. Le cronache provengono anche da CalcioWebPuglia e Punto Sport Stadio. Per questi tabellini servono la data giusta e le formazioni delle due squadre. I AM CALCIO rimane disabilitato per HTTP 403.
+
+Per installazioni esistenti applicare in ordine le migrazioni `20261222105305_api_football_live.sql` e `20261222111907_live_source_watch.sql`, impostare `API_FOOTBALL_KEY` nei segreti delle Edge Functions e distribuire `sync-match-and-notify`. La chiave è facoltativa e rimane sul server. L’integrazione cerca il Girone H (433) e la Nocerina (9548) per data, poi usa l’ID della gara o cerca tra le partite in corso. Il limite interno è di 92 chiamate nelle 24 ore mobili. Al massimo due tentativi prima della gara. Il controllo si intensifica durante l’attesa del fischio iniziale, dopo una rete senza nome e se i tabelloni tardano. All’intervallo rallenta e poi accelera in vista della ripresa. La riserva per il finale può allungare gli intervalli.
 
 - Un trattino o l’orario da soli lasciano la gara in programma. Se NocerinaLive segnala esplicitamente l’inizio o il primo tempo, tra 2 minuti prima e 15 minuti dopo l’orario previsto, si può partire da 0–0 anche se manca il punteggio e non ci sono reti pubblicate. Una variazione di orario o un rinvio segnalato dal calendario impediscono di usare il vecchio incontro.
 - Nei primi 15 minuti, finché la partita è in programma, `score-report` verifica anche gli annunci espliciti del fischio iniziale nelle cronache testuali datate. Si controllano giorno, ora di aggiornamento e ordine delle squadre. L’avvio di uno streaming da solo non vale come conferma.
-- DataSport può confermare un punteggio ma non decide il fischio finale. Il sistema evita arretramenti durante la gara e accetta le rettifiche del risultato finale dal calendario principale. La regia mantiene la precedenza. Il cronometro è una stima. Con una conferma entro cinque minuti usa l’orario previsto salvo indicazioni più precise sul minuto di gioco o una correzione manuale.
+- DataSport può confermare il risultato. Per togliere una rete in diretta occorrono due editori concordi, una conferma ripetuta a distanza di almeno 8 secondi e almeno una fonte che abbia già riportato la rete. Le due pagine NocerinaLive valgono un solo voto. Per tre minuti dopo una rettifica automatica una singola fonte può essere in ritardo e non ripristina il gol. Una notifica già consegnata rimane sul telefono. La regia mantiene la precedenza e il cronometro rimane una stima.
 - Un gol può arrivare prima del nome del marcatore. La cronaca conserva le reti precedenti e recupera le attribuzioni dai tabellini. Per le gare concluse con reti mancanti il recupero può ripetersi fino a 14 giorni dopo la partita.
-- Per ricostruire un ritardo, filtrare subito i log della funzione per `match-sources`. I valori di `feeds` sono nell’ordine partita NocerinaLive, DataSport e I AM CALCIO opzionale. Il controllo autenticato `x-molosso-job: check` legge l’ultima partita terminata e restituisce anche `matchFeedGoals` e `dataSportScore`. Il feed può essere già passato all’incontro successivo.
+- I log `match-sources` elencano nell’ordine partita NocerinaLive, DataSport, I AM CALCIO opzionale, API-Football e Tutto Calcio Campano. Il controllo autenticato `check` restituisce le risposte HTTP e confronta i tabellini dell’ultima gara senza inviare notifiche. Le attese HTTP sono gestite per sito. Per diagnosticare ritardi dal pannello SQL, sostituire l’ID nell’esempio con quello della gara. Il ritardo è relativo alla prima rilevazione dello stesso punteggio. Il tempo della richiesta misura l’attesa degli header. I campioni sono conservati per circa 14 giorni con pulizia durante i controlli.
+
+```sql
+select source,score,detected,delay_seconds,max_request_ms
+from private.live_lags where match_id='d-2026-18' order by detected;
+select seen,feeds,degraded,correction from private.live_samples
+where match_id='d-2026-18' order by seen desc limit 25;
+select sent_at,fixture,state,home_score,away_score from private.football_polls
+where match_id='d-2026-18' order by sent_at desc limit 25;
+```
 - Con l’app in primo piano la ricezione Realtime è affiancata da un controllo del solo calendario ogni 15 secondi durante la gara, ogni 5 se il canale si scollega. Prima della conferma il tempo mostrato dal Matchday misura solo il ritardo rispetto all’orario previsto.
 
 Verifiche dalla radice del progetto con Deno. Il secondo comando confronta le fonti pubbliche del 3–2 del 20 dicembre senza scritture o invii.
 
 ```powershell
-deno test --config supabase/functions/deno.json --allow-read --allow-env supabase/functions/jobs_test.ts supabase/functions/live_test.ts
-deno run --config supabase/functions/deno.json --allow-net=www.nocerinalive.it,www.datasport.it,calciowebpuglia.it supabase/functions/check_live.ts
+deno test --config supabase/functions/deno.json --allow-read --allow-env supabase/functions/jobs_test.ts supabase/functions/live_test.ts supabase/functions/football_test.ts supabase/functions/watch_test.ts
+deno run --config supabase/functions/deno.json --allow-net=www.nocerinalive.it,www.datasport.it,calciowebpuglia.it,www.tuttocalciocampano.it,www.puntosportstadio.it supabase/functions/check_live.ts
 ```
 
 ## Calendario e controlli del 17 dicembre 2026
@@ -23,7 +34,7 @@ deno run --config supabase/functions/deno.json --allow-net=www.nocerinalive.it,w
 Distribuire prima `sync-match-and-notify` con i comandi separati, poi applicare la migrazione `20261217103812_adaptive_matchday.sql`. Per una nuova installazione configurare Vault e infine eseguire `supabase/cron.sql`. Il job preesistente viene aggiornato senza crearne uno parallelo.
 
 - `private.match_tick()` verifica ogni minuto se c’è una gara imminente. Da 92 minuti prima fino a fine gara passa a un controllo interno ogni 5 secondi. Nessun telefono interroga direttamente i siti.
-- Il punteggio si aggiorna ogni 5 minuti lontano dalla gara, ogni minuto nell’ultima ora e ogni 15 secondi negli ultimi dieci minuti. Dal calcio d’inizio previsto interroga ogni 5 secondi per 15 minuti anche se manca la conferma. In diretta continua ogni 5 secondi, all’intervallo ogni 15. Se la gara non parte, l’attesa rallenta prima a 15 e poi a 60 secondi. La finestra termina dopo 4 ore.
+- Il punteggio si aggiorna ogni 5 minuti lontano dalla gara, ogni minuto nell’ultima ora e ogni 15 secondi negli ultimi quindici minuti. Dal calcio d’inizio previsto interroga ogni 5 secondi per 15 minuti anche se manca la conferma. In diretta continua ogni 5 secondi, all’intervallo ogni 15 fino al minuto 55 dall’orario previsto, poi ogni 5. Se la gara non parte, l’attesa rallenta prima a 15 e poi a 60 secondi. La finestra termina dopo 4 ore.
 - La cronaca si controlla circa ogni 10 secondi durante il gioco e al cambio di punteggio o fase. Radio e classifica sono chiamate indipendenti, rispettivamente ogni 30 e 120 secondi nella finestra di gara. Il primo controllo utile dopo il fischio finale riflette la disponibilità dei dati a monte.
 - `private.match_polls` contiene gli ultimi ID di richiesta per `score`, `radio` e `table`. Per verificare gli esiti collegare `request_id` a `net._http_response.id`. Una richiesta ancora in corso fa saltare il giro successivo per quello stesso compito. Errori ripetuti e limiti HTTP riducono la frequenza.
 - Un anticipo o posticipo aggiorna subito il calendario. La notifica `schedule` usa il consenso `start` e parte solo dopo una seconda lettura coerente. Il primo inserimento, le variazioni annullate prima della conferma e le partite già iniziate sono esclusi. Le date sono espresse nel fuso Europe/Rome.

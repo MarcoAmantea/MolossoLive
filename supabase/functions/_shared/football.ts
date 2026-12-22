@@ -1,4 +1,4 @@
-import { type Game, same } from "./commentary.ts";
+import { day, type Game, same } from "./commentary.ts";
 import { goal, type Signal } from "./live.ts";
 
 export const footballSource = "https://www.api-football.com/";
@@ -153,7 +153,7 @@ export async function footballPoll(
   warnings: string[],
 ) {
   if (
-    !key?.trim() || now < Date.parse(g.kickoff) ||
+    !key?.trim() || now < Date.parse(g.kickoff) - 900000 ||
     now - Date.parse(g.kickoff) > 150 * 60000
   ) return;
   let sent: string | undefined,
@@ -168,14 +168,17 @@ export async function footballPoll(
     if (!claim?.sent) return;
     sent = claim.sent;
     const id = claim.fixture;
-    const path = id !== null && Number.isSafeInteger(id) && id > 0
+    const warmup = now < Date.parse(g.kickoff);
+    const path = warmup
+      ? "date=" + day(g)
+      : id !== null && Number.isSafeInteger(id) && id > 0
       ? "id=" + id
       : "live=all&league=433";
     const response = await http(endpoint + path, {
       headers: { "x-apisports-key": key.trim() },
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(1600),
+      signal: AbortSignal.timeout(warmup ? 4500 : 1600),
     });
     if (!response.ok) throw Error();
     const raw = await response.json();
@@ -192,6 +195,10 @@ export async function footballPoll(
     }
     const game: Fixture = games[0];
     fixture = game.fixture.id;
+    if (warmup) {
+      state = "ready";
+      return;
+    }
     signal = footballSignal(game, g, now);
     state = signal ? game.fixture.status.short : "unconfirmed";
     return signal;
