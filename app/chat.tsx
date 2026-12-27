@@ -488,7 +488,7 @@ export default function Chat() {
       <View style={[c.shade,c.center]}>
         <View style={[s.card,c.box]}>
           <Text style={s.title}>Sfidi {rival.nickname} ai rigori?</Text>
-          <Text style={s.body}>Contano i cinque tiri di oggi. Trovi il duello nell’Arena fino a mezzanotte.</Text>
+          <Text style={s.body}>Un turno in porta, uno al tiro. Apri Arena → Rigori → Sfide e gioca entro mezzanotte.</Text>
           <Pressable disabled={inviting} onPress={invite} accessibilityRole="button" style={surfaces.action}><Text style={s.label}>{inviting?'Invio…':'Invia sfida'}</Text></Pressable>
           <Pressable disabled={inviting} onPress={()=>selectRival(undefined)} accessibilityRole="button" style={{padding:12}}><Text style={s.label}>Annulla</Text></Pressable>
         </View>

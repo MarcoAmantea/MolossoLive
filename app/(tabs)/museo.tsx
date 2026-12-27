@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Browser from 'expo-web-browser';
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, Crown, RotateCcw, Trophy, X } from 'lucide-react-native';
+import {Memories} from '@/components/arena/Memories';
 import { Arena } from '@/components/arena/Arena';
 import { s } from '@/components/Stadium';
 import { colors, gradients, surfaces, typography } from '@/constants/theme';
@@ -108,6 +109,7 @@ function Chapter({event,reverse}:{event:typeof milestones[number];reverse:boolea
 export default function Museo() {
   return <Arena quiz={<Quiz/>} history={<>
     <Anniversary/>
+    <Memories/>
     <View style={c.heading}>
       <Text style={c.kicker}>ARCHIVIO ROSSONERO</Text>
       <Text style={[s.title,c.center]} accessibilityRole="header">Dal 1910 a oggi</Text>

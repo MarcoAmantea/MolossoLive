@@ -3,7 +3,8 @@ import { Animated,AppState,Easing,Pressable,ScrollView,StyleSheet,Text,View,type
 import { Volume2,VolumeX } from 'lucide-react-native';
 import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
-import { aimAt,duelResult,field,practiceShot,tally,type Aim,type Shot } from '@/lib/arena';
+import {Duel,DuelTable} from './Duel';
+import { aimAt,field,practiceShot,tally,type Aim,type Shot } from '@/lib/arena';
 import { arena } from '@/services/arena';
 import { a,Action,gold,Ranking,type ArenaProps } from './Common';
 import { s } from '../Stadium';
@@ -36,11 +37,13 @@ function useCrowd(enabled:boolean){
 type Props=Omit<ArenaProps,'data'>&{data?:ArenaProps['data'];record:(day:string,number:number,shot:Shot)=>void};
 const tabs=['Tira','Classifica','Sfide'];
 export function Penalties({data,busy,run,record}:Props){
-  const [page,setPage]=useState(0),[practice,setPractice]=useState(!data);
+  const [page,setPage]=useState(data?.duels.some(d=>d.incoming&&!d.accepted)?2:0),[practice,setPractice]=useState(!data);
   useEffect(()=>{if(!data)setPractice(true)},[data]);
   const training=practice||!data;
   const [free,setFree]=useState<Shot[]>([]),[sound,toggle]=useState(true);
-  const play=useCrowd(sound&&page===0);
+  const [target,focus]=useState('');
+  const rival=data?.duels.find(d=>d.player===target&&d.accepted);
+  const play=useCrowd(sound&&(page===0||page===2&&!!rival));
   const [width,resize]=useState(0);
   const [message,tell]=useState('');
   const [aim,setAim]=useState<Aim>({x:0,y:0}),[marker,mark]=useState<Aim>();
@@ -127,15 +130,16 @@ export function Penalties({data,busy,run,record}:Props){
         }}/>
         <Text style={a.sub}>Cinque tiri al giorno. La classifica riparte il lunedì. Segna cinque gol in una serie per ottenere il distintivo Cecchino.</Text>
       </>:<>
+        {rival?<Duel key={data.day+rival.player} target={rival.player} day={data.day} name={rival.name} play={play} close={()=>focus('')}/>:<>
         <Text style={a.heading}>Duelli di oggi</Text>
-        <Text style={a.sub}>Sfida un tifoso dal Bar o dalla classifica. Vince chi segna di più nei cinque tiri di oggi. Avete tempo fino a mezzanotte.</Text>
+        <Text style={a.sub}>Sfida dal Bar o dalla classifica. Cinque tiri a testa, poi a oltranza. Stessa direzione? Parata! Finite entro mezzanotte italiana.</Text>
         {data.duels.map(d=><View style={a.panel} key={d.player}>
           <Text style={a.gold}>Tu contro {d.name}</Text>
-          {d.accepted?<><Text style={a.heading}>{tally(data.shots)} – {d.goals}  ·  {duelResult(data.shots,d.goals,d.played)}</Text>
-            <Text style={a.sub}>Tiri effettuati · Tu {data.shots.length}/5 · {d.name} {d.played}/5</Text></>:
-            d.incoming?<Action disabled={busy} onPress={()=>void run('accept',{target:d.player,day:data.day})}>Accetta sfida</Action>:<Text style={a.sub}>Invito inviato · In attesa</Text>}
+          {d.accepted?<Action onPress={()=>focus(d.player)}>Entra in campo</Action>:
+            d.incoming?<Action disabled={busy} onPress={()=>void run('accept',{target:d.player,day:data.day}).then(next=>{if(next)focus(d.player)})}>Accetta sfida</Action>:<Text style={a.sub}>Invito inviato · In attesa</Text>}
         </View>)}
         {!data.duels.length&&<Text style={a.gold}>Ancora nessuna sfida oggi.</Text>}
+        <DuelTable/></>}
       </>}
     </ScrollView>}
   </View>;

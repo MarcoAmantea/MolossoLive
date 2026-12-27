@@ -169,7 +169,7 @@ function stationFor(source:string):Station|null{
 }
 
 // A video may be announced days ahead. Require a recent on-air confirmation.
-function confirmed(items:Article[],now:number) {
+function confirmed(items:Article[],now:number,video=false) {
   const found=new Map<Station,Broadcast>();
   const newest=[...items].sort((a,b)=>Date.parse(b.live_checked_at??'')-Date.parse(a.live_checked_at??''));
   for(const a of newest){
@@ -181,17 +181,29 @@ function confirmed(items:Article[],now:number) {
     const title=a.title.trim();
     if(/conferenza|intervista|highlights|replica|integrale|sintesi|post[- ]?(?:gara|partita)|calciomercato/i.test(title))continue;
     if(!/radio[\s-]*cronac|diretta studio stadio|cronaca audio|diretta audio|\bnocerina\s*(?:[–—-]|\bvs\b)\s*\w|[\wÀ-ÿ']\s*(?:[–—-]|\bvs\b)\s*nocerina\b/i.test(title))continue;
+    const isVideo=/diretta video|video diretta|diretta tv|telecronaca|live streaming/i.test(title)&&!/radio|studio stadio|audio/i.test(title);
+    if(isVideo!==video)continue;
     const id=youtubeId(a.url);
     if(id&&![...found.values()].some(s=>s.id===id))found.set(station,{id,title,station});
   }
   return found;
 }
 
-export function radioStations(items:Article[],now:number,game?:Match):Broadcast[]{
-  if(!game||game.status==='finished')return [];
+export function onMatchday(now:number,game?:Match){
+  if(!game||game.status==='finished')return false;
   const kickoff=Date.parse(game.kickoff);
-  if(!Number.isFinite(kickoff)||italianDay.format(kickoff)!==italianDay.format(now)||
-    now<kickoff-90*60000||now>=kickoff+4*3600000)return [];
+  return Number.isFinite(kickoff)&&italianDay.format(kickoff)===italianDay.format(now)&&
+    now>=kickoff-90*60000&&now<kickoff+4*3600000;
+}
+export function matchVideo(items:Article[],now:number,game?:Match){
+  if(!game||!onMatchday(now,game))return;
+  const opponent=isClub(game.home)?game.away:game.home;
+  const stream=[...confirmed(items,now,true).values()].find(v=>v.title.toLowerCase().includes(opponent.toLowerCase())&&
+    !game.desk?.[v.station]&&game.desk?.NocerinaLive!==v.id&&game.desk?.ForzaNocerina!==v.id);
+  if(stream)return {url:'https://www.youtube.com/watch?v='+stream.id,paid:false};
+}
+export function radioStations(items:Article[],now:number,game?:Match):Broadcast[]{
+  if(!game||!onMatchday(now,game))return [];
   const byName=confirmed(items,now);
   for(const station of ['NocerinaLive','ForzaNocerina'] as const){
     const id=game.desk?.[station];

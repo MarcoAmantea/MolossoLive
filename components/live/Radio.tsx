@@ -21,21 +21,22 @@ function Wave({live=true}:{live?:boolean}){
   return live?<Pulse>{bars}</Pulse>:<View style={{opacity:.45}}>{bars}</View>;
 }
 
-export function RadioCard({streams,onListen}:{streams:Broadcast[];onListen:(id:string)=>void}){
+export function RadioCard({streams,onListen,tv}:{tv?:import('./VideoLink').Tv;streams:Broadcast[];onListen:(id:string)=>void}){
   const {width,fontScale}=useWindowDimensions();
-  const live=streams.length>0;
+  const [linkError,fail]=useState(false);
+  const live=streams.length>0||!!tv?.url;
   if(!live)return <View style={[r.shell,r.panel,{backgroundColor:'#1C181E',borderColor:'#FFFFFF16'}]}>
     <Mic size={19} color="#AE9BA7"/>
-    <Text style={[r.title,r.fill]}>Radiocronaca</Text>
+    <Text style={[r.title,r.fill]}>Segui la partita</Text>
     <View style={r.offline}/><Text accessibilityLiveRegion="polite" style={r.offText}>Offline</Text>
   </View>;
   return <LinearGradient style={[r.shell,{padding:11,gap:9,borderColor:'#DB4158'}]}
     colors={['#731328','#391321','#201117']} start={{x:0,y:0}} end={{x:1,y:.7}}>
     <View style={r.row}>
       <Mic size={19} color="#FFE7CE"/>
-      <Text style={[r.title,r.fill]}>Radiocronaca</Text>
+      <Text style={[r.title,r.fill]}>Segui la partita</Text>
       {width>=380&&fontScale<=1.05&&<Wave/>}
-      <Text style={r.station}>IN DIRETTA</Text>
+      <Text style={r.station}>{streams.length?'IN DIRETTA':'VIDEO'}</Text>
     </View>
     <View style={[r.row,{flexWrap:'wrap'}]}>
       {streams.map(stream=><Pressable key={stream.id} onPress={()=>onListen(stream.id)}
@@ -43,10 +44,15 @@ export function RadioCard({streams,onListen}:{streams:Broadcast[];onListen:(id:s
         style={({pressed})=>[r.action,pressed&&{opacity:.73}]}>
         <Headphones size={16} color="#2C0D11" strokeWidth={2.6}/>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[r.cta,{flexShrink:1}]}>
-          {streams.length===1?'Ascolta · ':''}{stream.station}
+          {streams.length===1&&!tv?.url?'Ascolta · ':''}{stream.station}
         </Text>
       </Pressable>)}
+      {!!tv?.url&&<Pressable style={[r.action,{backgroundColor:'#F7E7E6'}]} accessibilityRole="link"
+        onPress={()=>{fail(false);void Linking.openURL(tv.url!).catch(()=>fail(true))}}>
+        <ArrowUpRight size={17} color="#2C0D11"/><Text style={r.cta}>{tv.paid?'Video a pagamento':'Guarda video'}</Text>
+      </Pressable>}
     </View>
+    {linkError&&<Text style={r.detail}>Link video non disponibile.</Text>}
   </LinearGradient>;
 }
 

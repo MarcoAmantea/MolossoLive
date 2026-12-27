@@ -126,9 +126,9 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
             </Pressable>}
           </View>
           {!!error&&<Text accessibilityRole="alert" style={a.gold}>{error}</Text>}
-          {game==='rigori'&&online===undefined?<ActivityIndicator color={gold}/>:game==='rigori'?<Penalties busy={busy} data={online?data:undefined} run={run} record={record}/>:<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{gap:14,paddingBottom:24}}>
+          {game==='rigori'&&online===undefined?<ActivityIndicator color={gold}/>:game==='rigori'?<Penalties busy={busy} data={online?data:undefined} run={run} record={record}/>:<ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{gap:14,paddingBottom:24}}>
             {game==='daily'?<Daily reload={()=>void run('state',undefined,true)}/>:game==='quiz'?quiz:game==='history'?history:online&&props?
-              game==='pick'?<Predictions key={props.data.match?.id} {...props}/>:<Album {...props}/>:busy?<ActivityIndicator color={gold}/>:<View style={a.panel}>
+              game==='pick'?<Predictions key={props.data.match?.id} {...props}/>:<Album key={props.data.me} {...props}/>:busy?<ActivityIndicator color={gold}/>:<View style={a.panel}>
                 <Text style={s.body}>Per giocare qui serve una connessione. Puoi allenarti ai rigori anche offline.</Text>
                 <Action onPress={()=>void run('state')}>Riprova</Action>
               </View>}

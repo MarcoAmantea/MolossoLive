@@ -12,7 +12,8 @@ import { LiveHeader, Matchday } from '@/components/live/Matchday';
 import { RadioCard, RadioDock } from '@/components/live/Radio';
 import { Commentary } from '@/components/live/Commentary';
 import { colors } from '@/constants/theme';
-import { radioStations, type Station, featuredMatch, leagueTable, isClub } from '@/lib/matchday';
+import {useBroadcast} from '@/components/live/VideoLink';
+import { onMatchday, matchVideo, radioStations, type Station, featuredMatch, leagueTable, isClub } from '@/lib/matchday';
 import { supabase } from '@/lib/supabase';
 
 export default function Live() {
@@ -37,6 +38,8 @@ export default function Live() {
   useEffect(()=>setReport(true),[game?.id,game?.status]);
   const rank = useMemo(()=>leagueTable(data.teams).find(t=>isClub(t.team)),[data.teams]);
   const streams = fallbackKeys.includes('matches') ? [] : radioStations(fallbackKeys.includes('articles')?[]:data.articles,now,game);
+  const official=useBroadcast(!fallbackKeys.includes('matches')&&onMatchday(now,game)?game?.id:undefined);
+  const video=official?.url?official:fallbackKeys.includes('matches')||fallbackKeys.includes('articles')?undefined:matchVideo(data.articles,now,game);
   const selectStation=(id:string)=>listen(streams.find(item=>item.id===id)?.station??null);
   const playing=streams.find(item=>item.station===listening);
   const alternate=streams.find(item=>item.station!==listening);
@@ -68,7 +71,7 @@ export default function Live() {
             <Newspaper size={17} color="#FFD495"/><Text style={l.label}>Gazzetta</Text>
           </Pressable>
         </View>}
-        {!playing&&<RadioCard streams={streams} onListen={selectStation}/>}
+        {!playing&&<RadioCard tv={video} streams={streams} onListen={selectStation}/>}
         <View style={s.row}>
           <Pressable accessibilityRole="button" style={l.tile} onPress={()=>router.push({pathname:'/campionato',params:{vista:'calendario'}})}>
             <View style={s.row}><CalendarDays size={20} color="#FF8799"/><Text style={[s.flex,l.label]}>Calendario</Text></View>

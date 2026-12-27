@@ -1,5 +1,6 @@
+import {Rewards} from './Levels';
 import {Tilt} from './Tilt';
-import { useRef,useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -66,13 +67,22 @@ function Exchange({data,run,busy}:ArenaProps){
 
 export function Album(props:ArenaProps){
   const {data,run,busy}=props;
+  const [legend,flash]=useState(0);
   const [market,toggle]=useState(false),[selected,select]=useState(0);
+  const glow=useRef(new Animated.Value(0)).current;
+  useEffect(()=>{
+    if(!legend)return;
+    const pulse=Animated.sequence([Animated.timing(glow,{toValue:1,duration:450,useNativeDriver:true}),
+      Animated.timing(glow,{toValue:0,duration:850,useNativeDriver:true})]);
+    pulse.start();return ()=>pulse.stop();
+  },[legend,glow]);
+  useEffect(()=>flash(0),[data.day]);
   const scale=useRef(new Animated.Value(1)).current;
   const {owned,doubles}=albumCounts(data.cards);
   async function unpack(){
     Animated.timing(scale,{toValue:.78,duration:160,useNativeDriver:true}).start();
     const ok=await run('pack',{day:data.day});
-    if(ok){void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});scale.setValue(.15)}
+    if(ok){flash(ok.pack?.find(id=>id>20)??0);void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});scale.setValue(.15)}
     Animated.spring(scale,{toValue:1,tension:60,friction:6,useNativeDriver:true}).start();
   }
   return <>
@@ -90,7 +100,10 @@ export function Album(props:ArenaProps){
       <Action onPress={()=>select(0)} secondary>Torna alla raccolta</Action>
     </View>:<>
       <LinearGradient colors={['#59321B','#2B141B','#191217']} style={a.panel}>
-        <Text style={[a.kicker,{textAlign:'center'}]}>La bustina di oggi</Text>
+        {legend>0&&<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:20,overflow:'hidden',opacity:glow}]}>
+          <LinearGradient colors={['#FFDC75AD','#C6671811','#FFDC7580']} style={StyleSheet.absoluteFill}/>
+        </Animated.View>}
+        <Text style={[a.kicker,{textAlign:'center'}]}>{legend?'★ Leggendaria · '+cardName(legend)+' ★':'La bustina di oggi'}</Text>
         <Animated.View style={[c.grid,{transform:[{scale}]}]}>
           {data.pack?data.pack.map(id=><Sticker key={id} id={id} count={data.cards[id]??0} open={()=>select(id)}/>):<View style={{marginHorizontal:'auto',transform:[{rotate:'-7deg'}]}}><Pack/></View>}
         </Animated.View>
@@ -98,6 +111,7 @@ export function Album(props:ArenaProps){
           <Text style={[a.sub,{textAlign:'center'}]}>Tre figurine, di cui una rara o leggendaria.</Text>
           <Action disabled={busy} onPress={unpack}>Apri la bustina gratis</Action></>}
       </LinearGradient>
+      <Rewards reload={()=>run('state')} reveal={select}/>
       <Text style={a.heading}>{owned===cards.length?'Album completo!':'La tua raccolta'}</Text>
       <View style={c.grid}>{cards.map((v,i)=><Sticker id={i+1} key={i} open={()=>select(i+1)} count={data.cards[i+1]??0}/>)}</View>
     </>}

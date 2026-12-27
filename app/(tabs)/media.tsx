@@ -8,6 +8,7 @@ import { colors, gradients, typography } from '@/constants/theme';
 import { date } from '@/components/Stadium';
 import offline from '@/constants/offline.json';
 import { barGap, barHeight } from '@/components/TabPage';
+import {Universe} from '@/components/media/Universe';
 import { MediaCard } from '@/components/media/MediaCard';
 import { VideoModal } from '@/components/media/VideoModal';
 import { useMediaFeed } from '@/components/media/useMediaFeed';
@@ -105,7 +106,7 @@ function Feed({filter,select,source,choose}:{
       </View>}
       {openError && <Text accessibilityRole="alert" style={s.warning}>Non riesco ad aprire l’articolo. Tocca la notizia per riprovare.</Text>}
     </View>
-    <FlatList style={s.page} data={items} renderItem={render} keyExtractor={item=>item.url}
+    <FlatList ListHeaderComponent={Universe} style={s.page} data={items} renderItem={render} keyExtractor={item=>item.url}
       initialNumToRender={5} maxToRenderPerBatch={6} windowSize={7}
       contentContainerStyle={[s.list,{paddingBottom:bottom+barHeight+barGap+26}]}
       showsVerticalScrollIndicator={false} alwaysBounceVertical

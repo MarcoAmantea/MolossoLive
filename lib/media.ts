@@ -23,7 +23,7 @@ export function prepareMedia(records: Article[], filter: MediaFilter, source:Sou
     if (!article.title?.trim() || !Number.isFinite(Date.parse(article.published_at))) continue;
     const videoId = youtubeId(article.url);
     if (videoId ? filter === 'news' : filter === 'video' || !isNewsUrl(article.url)) continue;
-    const key = videoId ?? article.url;
+    const key = videoId ?? article.url.replace(/[?#].*$/,'').replace(/\/$/,'');
     if (seen.has(key)) continue;
     seen.add(key);
     items.push({ ...article, videoId });

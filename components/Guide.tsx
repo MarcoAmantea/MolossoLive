@@ -4,16 +4,16 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {ArrowRight,ChevronLeft,Radio,Clapperboard,MessagesSquare,Megaphone,Gamepad2} from 'lucide-react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {usePathname} from 'expo-router';
+import {router,usePathname} from 'expo-router';
 import {guideKey} from '@/lib/experience';
 import {NotificationInvite} from './NotificationInvite';
 
 export const stops=[
- {name:'Live',Icon:Radio,image:require('../assets/matchday/san-francesco-sera.jpg'),title:'Il San Francesco,\novunque sei.',hint:'Risultato, cronaca e radiocronaca',body:'Tocca Matchday per seguire le azioni. Quando c’è la diretta, scegli chi ascoltare in Radiocronaca.'},
+ {name:'Live',Icon:Radio,image:require('../assets/matchday/san-francesco-sera.jpg'),title:'Il San Francesco,\novunque sei.',hint:'Risultato, cronaca e radiocronaca',body:'Tocca Matchday per seguire le azioni. Quando c’è la diretta, scegli chi ascoltare in “Segui la partita”.'},
  {name:'Media',Icon:Clapperboard,image:require('../assets/matchday/tramonto.png'),title:'Due voci,\nuna passione.',hint:'Notizie e video delle due testate',body:'Filtra le notizie di Nocerina Live e ForzaNocerina. Tocca un video per guardarlo qui o usa la freccia per condividerlo.'},
- {name:'Bar',Icon:MessagesSquare,image:require('../assets/matchday/san-francesco.jpg'),title:'C’è posto anche\nper te al Bar.',hint:'Chat live, vocali e reazioni',body:'Scegli un nickname e il tuo settore. Per rispondere o reagire, tieni premuto un messaggio del Bar del Molosso.'},
+ {name:'Bar',Icon:MessagesSquare,image:require('../assets/matchday/san-francesco.jpg'),title:'C’è posto anche\nper te al Bar.',hint:'Chat live, vocali e reazioni',body:'Il nickname è solo tuo. Collega la tessera dal Profilo per ritrovarla anche su un nuovo telefono. Tieni premuto un messaggio per rispondere.'},
  {name:'Curva',Icon:Megaphone,image:require('../assets/matchday/san-francesco.jpg'),title:'Fai sentire\nla tua voce.',hint:'Foto Matchday, cori e suoni',body:'Ascolta i cori nel Canzoniere o scegli una cornice in Foto Matchday e condividi lo scatto con gli amici.'},
- {name:'Arena',Icon:Gamepad2,image:require('../assets/images/arena.png'),title:'Tocca a te\nentrare in campo.',hint:'Rigori, pronostici, figurine e quiz',body:'Sfida gli amici ai rigori o prova il quiz. Per votare i giocatori dopo la gara, apri il menu di Live e scegli Pagelle.'}
+ {name:'Arena',Icon:Gamepad2,image:require('../assets/images/arena.png'),title:'Tocca a te\nentrare in campo.',hint:'Rigori, pronostici, figurine e quiz',body:'Apri la bustina gratis ogni giorno. Nei duelli ti alterni tra tiro e parata. Per votare i giocatori dopo la gara, apri il menu di Live e scegli Pagelle.'}
 ] as const;
 
 export function FirstVisit(){
@@ -71,6 +71,7 @@ export function Guide({close}:{close:()=>void}){
        <Text style={c.copy}>{current.body}</Text>
       </View>
      </Animated.View>
+     {current.name==='Bar'&&<Pressable accessibilityRole="button" onPress={()=>{close();router.push('/profilo')}} style={{padding:12,alignItems:'center'}}><Text style={c.gold}>Apri la tessera del tifoso</Text></Pressable>}
      <View style={c.tabs}>
       {stops.map(({Icon,name},i)=><Pressable key={name} onPress={()=>go(i)} accessibilityRole="button" accessibilityState={{selected:step===i}} accessibilityLabel={'Guida '+name}
        style={[c.icon,step===i&&c.active]}><Icon size={21} color={step===i?'white':'#D2BEC9'}/></Pressable>)}

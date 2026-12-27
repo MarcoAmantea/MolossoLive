@@ -1,3 +1,4 @@
+import {Levels} from './arena/Levels';
 import {useEffect,useState} from 'react';
 import {View,Text,Linking,Pressable} from 'react-native';
 import Svg,{Path,Circle} from 'react-native-svg';
@@ -39,6 +40,7 @@ export function Progress({xp,owner}:{xp:number;owner?:boolean}){
   const {next,progress}=grade(xp,owner);
   return <View style={a.panel}><View style={s.row}><Text style={[a.heading,s.flex]}>{xp} XP</Text><Text style={a.gold}>{next}</Text></View>
     <View style={{backgroundColor:'#473441',borderRadius:6}}><View style={{width:progress+'%' as `${number}%`,height:6,borderRadius:6,backgroundColor:gold}}/></View>
-    <Text style={a.sub}>Rigore +3 · Nuova figurina +10 · Pronostico +20 · Pagelle +25 · Sfida del giorno +15 · Quiz +40</Text>
+    <Text style={a.sub}>Rigore giornaliero +3 · Risposta esatta al Bar +10 · Nuova figurina +10 · Pronostico +20 · Pagelle +25 · Sfida del giorno +15 · Quiz +40</Text>
+    <Levels xp={xp}/>
    </View>;
 }

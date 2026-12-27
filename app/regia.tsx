@@ -1,3 +1,4 @@
+import {VideoEdit} from '@/components/live/VideoLink';
 import {useVisibleEffect} from '@/lib/useVisibleEffect';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -40,7 +41,7 @@ const panels = [
   ['Risultato', Goal],
   ['Tempo', Timer],
   ['Cronaca', ListOrdered],
-  ['Radio', Headphones],
+  ['Radio/TV', Headphones],
   ['Avvisi', Bell],
 ] as const;
 const phases = ['1° tempo', 'Intervallo', '2° tempo', 'Finale'];
@@ -776,6 +777,7 @@ function Console({ toTop }: { toTop: () => void }) {
                   {(['NocerinaLive', 'ForzaNocerina'] as const).map((station) => (
                     <RadioEdit key={station} game={game} ask={ask} station={station} />
                   ))}
+                  <VideoEdit key={game.id} fixture={game.id}/>
                 </>
               )
               : <Bulletin ask={ask} count={state?.recipients ?? 0} />}

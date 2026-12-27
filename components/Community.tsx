@@ -6,7 +6,7 @@ import { useFan } from '@/lib/fan';
 import { Action, a } from './arena/Common';
 import { s } from './Stadium';
 
-const host = 'https://molossolive-assistenza.luckyferry18.chatgpt.site';
+const host = 'https://molossolive.netlify.app/assistenza';
 const contact = 'marcoamantea18@gmail.com';
 const rules = host + '/regolamento/';
 
@@ -46,7 +46,7 @@ function AccountDeletion(){
       if(error)return unavailable();
       if(data)return received();
       Alert.alert('Eliminare la tua tessera?',
-        'La richiesta riguarda la tessera attuale e i dati associati, inclusi messaggi, vocali, voti e progressi. Dopo la verifica, l’eliminazione sarà definitiva. Il tuo account Apple o Google resterà attivo.',
+        'La richiesta riguarda la tessera attuale e i dati associati, inclusi messaggi, vocali, foto della Curva, voti e progressi. Dopo la verifica, l’eliminazione sarà definitiva. Il tuo account Apple o Google resterà attivo.',
         [{text:'Annulla',style:'cancel'},{text:'Richiedi eliminazione',style:'destructive',onPress:()=>void send(owner)}]);
     }catch{unavailable()}finally{setBusy(false)}
   }
@@ -57,6 +57,7 @@ function AccountDeletion(){
 
 export function PrivacyLinks() {
   return <View style={c.links}>
+    <Text style={a.sub}>Le foto restano sul dispositivo finché non scegli di inviarle. Gli scatti proposti sono salvati su Supabase con tessera, credito e partita. Dopo l’approvazione sono visibili agli altri tifosi. Puoi ritirarli dalla galleria. Per richieste sui contenuti scrivi a {contact}.</Text>
     <PublicLink label="Informativa sulla privacy" url={host + '/'} />
     <PublicLink label="Regolamento della community" url={rules} />
     <PublicLink label={Platform.OS==='ios'?'Tempi e informazioni sulla cancellazione':'Elimina account e dati'} url={host + '/elimina-account/'} />

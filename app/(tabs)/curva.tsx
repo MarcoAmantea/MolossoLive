@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, BookOpen, AudioLines, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { TabPage } from '@/components/TabPage';
+import {GallerySwitch} from '@/components/curva/Gallery';
 import { MatchdayPhoto } from '@/components/curva/MatchdayPhoto';
 import { Songbook } from '@/components/curva/Songbook';
 import { Soundboard } from '@/components/curva/Soundboard';
@@ -16,6 +17,7 @@ const tabs = [
 
 export default function Curva() {
   const [section,setSection] = useState(0);
+  const [gallery,show]=useState(false);
   const [crest,setCrest] = useState(false);
   return <TabPage title="Curva" compact keyboardAware>
     <View style={c.selector}>
@@ -25,10 +27,11 @@ export default function Curva() {
         <Text style={[c.label,section===i && {color:'white'}]}>{i===2?'Soundboard':label}</Text>
       </Pressable>)}
     </View>
-    <MatchdayPhoto visible={section===0}/>
+    {section===0&&<GallerySwitch open={gallery} toggle={()=>show(!gallery)}/>}
+    <MatchdayPhoto visible={section===0&&!gallery}/>
     {section===1 && <Songbook/>}
     {section===2 && <Soundboard/>}
-    {section===0 && <View>
+    {section===0&&!gallery && <View>
       <Pressable style={[s.row,s.line]} onPress={()=>setCrest(!crest)} accessibilityRole="button"
         accessibilityState={{expanded:crest}}>
         <Text style={[s.flex,s.label]}>Condividi il logo MolossoLive</Text>

@@ -77,7 +77,7 @@ export default function Profilo(){
     <View style={{height:44}}/>
     <View style={s.row}><Avatar value={avatar} size={66}/><View style={s.flex}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={c.name}>{name.trim()||'Il tuo nickname'}</Text>
-      <Text style={a.gold}>{badge}{info?'  ·  Dal '+info.joined.slice(0,4):''}</Text></View></View>
+      <Text style={a.gold}>{badge}{info?'  ·  Dal '+info.joined.slice(0,10).split('-').reverse().join('/'):''}</Text></View></View>
     {role?.can_manage&&<View style={{marginTop:12}}><OwnerBadge/></View>}
     <View style={[s.row,{borderTopWidth:1,borderColor:'#FFE9BD44',paddingTop:14,marginTop:16}]}>
       <Text style={[a.kicker,s.flex]} numberOfLines={1} adjustsFontSizeToFit>★ {title}</Text><Text style={s.label}>Liv. {level}</Text>
@@ -86,6 +86,15 @@ export default function Profilo(){
    {!visible&&<Pressable accessibilityRole="button" onPress={()=>edit(true)} style={c.edit}>
     <Pencil color={gold} size={17}/><Text style={s.label}>Modifica profilo</Text>
    </Pressable>}
+   {linked?<Text style={a.gold}>✓ Tessera protetta con {provider==='apple'?'Apple':'Google'}</Text>:process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'&&!!supabase?<View style={a.panel}>
+    <Text style={a.heading}>{recover?'Recupera il tuo profilo':'Proteggi il tuo nickname'}</Text>
+    {!recover&&<Text style={a.sub}>Collega la tessera per ritrovare nickname, figurine e progressi su un altro telefono.</Text>}
+    {recover&&<Text style={s.body}>Usa l’account già collegato. Sostituirai il profilo attuale su questo dispositivo e perderai l’accesso ai progressi anonimi. I punti non si sommano.</Text>}
+    <AppleAccess recover={recover} busy={busy} onBusy={work} onError={tell} onSuccess={()=>{edit(false);confirm(false)}}/>
+    {recover?<>
+    <Action disabled={busy} onPress={()=>google(true)}>Continua con Google</Action><Action secondary onPress={()=>confirm(false)}>Annulla</Action></>:<>
+    <Action disabled={busy} onPress={()=>google(false)}>Collega a Google</Action><Action secondary onPress={()=>confirm(true)}>Ho già una tessera · Recupera</Action></>}
+   </View>:<Text style={a.sub}>Profilo anonimo su questo dispositivo. Se cancelli i dati dell’app puoi perdere l’accesso.</Text>}
    {role?.can_manage&&<Action onPress={()=>router.push('/regia')}>Regia Live</Action>}
    {!visible&&role?.can_manage&&<BarAdmin/>}
    {!visible&&!!info?.nickname&&<SharePrint target={pass} name="MolossoLive-Tessera"/>}
@@ -106,13 +115,6 @@ export default function Profilo(){
     {existing&&<Action secondary disabled={busy} onPress={()=>{edit(false);tell('');showProblem('');find('')}}>Annulla</Action>}
    </View>:!info?.nickname?<Action onPress={()=>edit(true)}>Personalizza la tessera</Action>:null}
    <Progress xp={xp} owner={role?.can_manage}/>
-   {linked?<Text style={a.gold}>✓ Tessera collegata a {provider==='apple'?'Apple':'Google'}</Text>:process.env.EXPO_PUBLIC_GOOGLE_LOGIN==='1'&&!!supabase?<View style={a.panel}>
-    {recover&&<Text style={s.body}>Usa l’account già collegato. Sostituirai il profilo attuale su questo dispositivo e perderai l’accesso ai progressi anonimi. I punti non si sommano.</Text>}
-    <AppleAccess recover={recover} busy={busy} onBusy={work} onError={tell} onSuccess={()=>{edit(false);confirm(false)}}/>
-    {recover?<>
-    <Action disabled={busy} onPress={()=>google(true)}>Continua con Google</Action><Action secondary onPress={()=>confirm(false)}>Annulla</Action></>:<>
-    <Action disabled={busy} onPress={()=>google(false)}>Collega a Google</Action><Action secondary onPress={()=>confirm(true)}>Recupera una tessera</Action></>}
-   </View>:<Text style={a.sub}>Profilo anonimo su questo dispositivo. Se cancelli i dati dell’app puoi perdere l’accesso.</Text>}
    <World revision={info?.city??''}/>
   </FormScroll>
   {rules.dialog}

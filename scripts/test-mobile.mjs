@@ -76,7 +76,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
 import base64 from 'base64-js';
 import { createClient } from '@supabase/supabase-js';
-import { remaining, chooseMatch, featuredMatch, frontPage, awaitingKickoff, matchClock, matchIncidents, leagueTable, activeStream, radioStations, radioAudioUrl, zone, youtubeId, finishedGames } from '../lib/matchday.ts';
+import { remaining, chooseMatch, featuredMatch, frontPage, awaitingKickoff, matchClock, matchIncidents, leagueTable, activeStream, matchVideo, radioStations, radioAudioUrl, zone, youtubeId, finishedGames } from '../lib/matchday.ts';
 import { seasonRoster, summarize, personalTotals, validRating, displayRating } from '../lib/ratings.ts';
 import { frameNames, matchStamp, photoMatch } from '../lib/curva.ts';
 import { asProfile, messageError, visibleMessages, presenceCount, cooldownMs, exampleMessages } from '../lib/chat.ts';
@@ -1115,6 +1115,19 @@ test('Regia Live prioritizes the pinned clock, added time and interval over dela
   assert.equal(clock('second',2700),'2° tempo\n45:12');
   assert.equal(clock('second',5400,5),'Recupero +5′\n90+00:12');
   assert.equal(matchClock(game,now),'Intervallo');
+});
+test('Match video respects game, source, freshness and radio slots',()=>{
+ const kickoff='2026-12-20T13:30:00Z',now=Date.parse(kickoff);
+ const game={kickoff,status:'live',home:'Nocerina',away:'Test'};
+ const feed={url:'https://www.youtube.com/watch?v=RtPAo0SSz9Q',title:'Diretta video Nocerina - Test',source:'YouTube · ForzaNocerina',
+  published_at:kickoff,live_checked_at:kickoff,is_live:true};
+ assert.equal(matchVideo([feed],now,game)?.url,feed.url);
+ assert.deepEqual(radioStations([feed],now,game),[]);
+ assert.equal(matchVideo([feed],now,{...game,away:'Diversa'}),undefined);
+ assert.equal(matchVideo([feed],now+370000,game),undefined);
+ assert.equal(matchVideo([feed],now,{...game,status:'finished'}),undefined);
+ assert.equal(matchVideo([feed],now,{...game,desk:{ForzaNocerina:'off'}}),undefined);
+ assert.equal(matchVideo([{...feed,title:'Radiocronaca Nocerina - Test'}],now,game),undefined);
 });
 test('Regia Live allows a verified YouTube ID for each station only within matchday',()=>{
   const kickoff='2026-12-20T13:30:00Z',now=Date.parse(kickoff);
