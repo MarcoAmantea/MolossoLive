@@ -88,9 +88,16 @@ export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:
   const home=isClub(game.home);
   return <Pressable accessibilityRole="button" accessibilityState={live?{expanded}:undefined} onPress={()=>live?onToggle():router.push({pathname:'/partita',params:{id:game.id}})}>
     <LinearGradient style={h.hero} colors={['#78162B','#471320','#110E14']} locations={[0,0.44,0.75]}>
-      {home?<View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Image source={require('../../assets/matchday/san-francesco-sera.jpg')} resizeMode="cover" style={{width:'100%',height:'100%'}}/>
-        <LinearGradient style={StyleSheet.absoluteFill} colors={['#270713C9','#6D081E63','#150A12E6','#0C0B10']} locations={[0,.36,.72,1]}/>
+      {home?<View style={[StyleSheet.absoluteFill,{backgroundColor:'#100E13'}]} pointerEvents="none">
+        {/* Keep the floodlit pitch behind the score as commentary grows. */}
+        <View style={{height:compact?200:242}}>
+          <Image accessible={false} source={require('../../assets/matchday/san-francesco-sera.jpg')}
+            resizeMode="cover" style={{width:'100%',height:'100%'}}/>
+          <LinearGradient style={StyleSheet.absoluteFill} colors={['#47091BD9','#18081442','#180B1488','#100E13']}
+            locations={[0,.36,.59,.92]}/>
+          <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:.5}} end={{x:1,y:.5}}
+            colors={['#21081370','#16061000','#15071363','#16061000','#21081370']}/>
+        </View>
       </View>:<StadiumLights/>}
       <View style={[h.gameContent,compact&&{padding:12,gap:9}]}>
         <View style={h.row}>
@@ -146,7 +153,7 @@ const h=StyleSheet.create({
   muted:{fontSize:13,lineHeight:19,color:'#C8BFC4',flexShrink:1},
   minute:{color:'#FFE093',fontWeight:'900',textAlign:'center',fontSize:14},
   waiting:{color:'#FFE093',fontWeight:'800',fontSize:14,marginTop:8,textAlign:'center'},
-  clock:{flexDirection:'row',alignSelf:'stretch',marginTop:10,paddingVertical:11,borderWidth:1,borderColor:'#FFFFFF17',borderRadius:15,backgroundColor:'#FFFFFF08'},
+  clock:{flexDirection:'row',alignSelf:'stretch',marginTop:10,paddingVertical:11,borderWidth:1,borderColor:'#FFFFFF17',borderRadius:15,backgroundColor:'#231D24'},
   cell:{flex:1,alignItems:'center',gap:2},
   divider:{borderLeftColor:'#FFFFFF20',borderLeftWidth:1},
   digit:{...typography.score,color:'#FFDF92',fontSize:27},

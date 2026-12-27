@@ -1,13 +1,11 @@
 import {GoalShow} from '@/components/live/GoalShow';
 import { ClubProvider } from '@/components/Stadium';
 import { FanProvider } from '@/lib/fan';
-import { FirstVisit } from '@/components/Guide';
+import { Launch } from '@/components/Launch';
 import { ReadingProvider } from '@/components/Reading';
-import {registerVisit} from '@/lib/reviews';
 import 'react-native-reanimated';
 import { useCallback, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import { Welcome } from '@/components/Welcome';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -18,9 +16,9 @@ import { BarPresence } from '@/components/BarPresence';
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
 export default function RootLayout() {
-  const [opening,setOpening]=useState(true);
-  const enter=useCallback(()=>{registerVisit();setOpening(false)},[]);
-  useGoalAlerts();
+  const [fromAlert,setFromAlert]=useState(false);
+  const openAlert=useCallback(()=>setFromAlert(true),[]);
+  useGoalAlerts(openAlert);
   return (
     <KeyboardProvider preload={false}>
       <ReadingProvider><FanProvider><ClubProvider><BarPresence>
@@ -44,7 +42,7 @@ export default function RootLayout() {
           <Stack.Screen name="chat" options={{presentation:'modal',title:'Bar del Molosso'}} />
         </Stack>
         <GoalShow/>
-        {opening?<Welcome finish={enter}/>:<FirstVisit/>}
+        <Launch fromAlert={fromAlert}/>
       </BarPresence></ClubProvider></FanProvider></ReadingProvider>
     </KeyboardProvider>
   );

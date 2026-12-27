@@ -1,6 +1,23 @@
-import {dueFeeds,feedQueue,feeds,minute,scoreFallbackMs} from '../lib/refreshPolicy.ts';
-import {visit,eligible,feedbackUrl,playUrl} from '../lib/experience.ts';
+import {dueFeeds,feedQueue,feeds,minute,scoreFallbackMs,inPlayWindow} from '../lib/refreshPolicy.ts';
+import {visit,eligible,feedbackUrl,playUrl,openingPhase} from '../lib/experience.ts';
 
+test('The welcome is only for a fresh normal start, including upgrades and skipped intros',()=>{
+ assert.equal(openingPhase(false,false,false),'intro');
+ assert.equal(openingPhase(false,false,true),'home');
+ assert.equal(openingPhase(false,true,false),'guide');
+ assert.equal(openingPhase(false,true,true),'home');
+ for(const seen of [false,true])assert.equal(openingPhase(true,seen,false),'direct');
+});
+test('Skip first-run screens before kickoff, during a delay and while live',()=>{
+ const now=Date.parse('2026-12-27T14:00:00Z');
+ const game={status:'scheduled',kickoff:new Date(now).toISOString()};
+ assert.equal(inPlayWindow([game],now-3*minute),false);
+ assert.equal(inPlayWindow([game],now-2*minute),true);
+ assert.equal(inPlayWindow([game],now+3*minute),true);
+ assert.equal(inPlayWindow([game],now+240*minute),false);
+ assert.equal(inPlayWindow([{...game,status:'live'}],now-6*minute),true);
+ assert.equal(inPlayWindow([{...game,status:'finished'}],now),false);
+});
 test('Review eligibility needs three separate days and respects the interval regardless of game score',()=>{
  const first=visit(null,'2026-12-27'), second=visit(first,'2026-12-28');
  const now=Date.parse('2026-12-29');
@@ -595,7 +612,7 @@ const jwt = role => 'header.' + Buffer.from(JSON.stringify({role})).toString('ba
 
 async function setup({url = 'https://test.invalid', key = jwt('anon'), platform = 'android',
   projectId = 'test-project', permission = 'granted', seen = false, device = true, failOnce = false,
-  version=35,canAskAgain=true,answer='granted',initialTopics=['goal']} = {}) {
+  version=35,canAskAgain=true,answer='granted',initialTopics=['goal'],response=null,onOpen} = {}) {
   const calls = [], writes = [], routes = [], handlers = {};
   let enabled = initialTopics.includes('goal');
   let otherTopics=initialTopics.filter(t=>t!=='goal');
@@ -641,7 +658,7 @@ async function setup({url = 'https://test.invalid', key = jwt('anon'), platform 
     },
     addNotificationResponseReceivedListener: listen('tap'),
     addPushTokenListener: listen('rotate'),
-    getLastNotificationResponseAsync: async () => null,
+    getLastNotificationResponseAsync: async () => response,
     clearLastNotificationResponseAsync: async () => {},
   };
   const mocks = {
@@ -681,7 +698,7 @@ async function setup({url = 'https://test.invalid', key = jwt('anon'), platform 
   }
   const main=await load('@/lib/notifications');
   await main.evaluate();
-  main.namespace.useGoalAlerts();
+  main.namespace.useGoalAlerts(onOpen);
   await flush();
   return {calls,writes,routes,handlers,load,push,alerts:main.namespace,client:modules.get('@/lib/supabase').namespace.supabase};
 }
@@ -911,6 +928,17 @@ test('No registration without consent, EAS project or supported device',async()=
     assert.equal(result.calls.includes('permission'),false);
     assert.equal(result.calls.includes('token'),false);
   }
+});
+test('A valid cold start alert bypasses the intro exactly once for match and Bar',async()=>{
+ for(const data of [{matchId:'d-2026-16'},{kind:'chat'},{matchId:'../wrong'}]){
+  let opens=0;
+  const response={notification:{request:{identifier:'launch',content:{data}}}};
+  const {handlers,routes}=await setup({response,onOpen:()=>opens++});
+  handlers.tap(response);
+  const target=data.kind?'/chat':data.matchId;
+  assert.equal(opens,target==='../wrong'?0:1);
+  assert.deepEqual(routes,opens?[target]:[]);
+ }
 });
 test('Retry after failed RPC and route only one valid tap',async()=>{
   const {handlers,writes,routes} = await setup({failOnce:true});

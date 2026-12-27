@@ -91,7 +91,7 @@ export async function saveTopics(selected:Topic[]){
   }
 }
 let last: string | undefined;
-export function useGoalAlerts() {
+export function useGoalAlerts(onOpen?:()=>void) {
   useEffect(() => {
     if (!supabase || Platform.OS === 'web' || !Device.isDevice ||
       Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return;
@@ -197,12 +197,14 @@ export function useGoalAlerts() {
       const id = request?.content.data?.matchId;
       if (!request || disposed || request.identifier === last) return;
       if(request.content.data?.kind==='chat'){
+        onOpen?.();
         const message=request.content.data.messageId;
         if(typeof message==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(message)){
           if(chatFocused)router.setParams({message});
           else router.push({pathname:'/chat',params:{message}});
         }else if(!chatFocused)router.push('/chat');
       }else if(typeof id==='string' && /^[a-z0-9-]{3,80}$/.test(id)){
+        onOpen?.();
         router.push({pathname:'/partita',params:{id}});
       }else return;
       last = request.identifier;
@@ -245,5 +247,5 @@ export function useGoalAlerts() {
     };
     void register();
     return () => { disposed = true; subscription.unsubscribe(); retry = undefined; tap.remove(); refresh.remove(); state.remove(); };
-  }, []);
+  }, [onOpen]);
 }

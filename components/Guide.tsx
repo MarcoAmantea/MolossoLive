@@ -3,10 +3,7 @@ import {AccessibilityInfo,Animated,Image,Modal,PanResponder,Platform,Pressable,S
 import {LinearGradient} from 'expo-linear-gradient';
 import {ArrowRight,ChevronLeft,Radio,Clapperboard,MessagesSquare,Megaphone,Gamepad2} from 'lucide-react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {router,usePathname} from 'expo-router';
-import {guideKey} from '@/lib/experience';
-import {NotificationInvite} from './NotificationInvite';
+import {router} from 'expo-router';
 
 export const stops=[
  {name:'Live',Icon:Radio,image:require('../assets/matchday/san-francesco-sera.jpg'),title:'Il San Francesco,\novunque sei.',hint:'Risultato, cronaca e radiocronaca',body:'Tocca Matchday per seguire le azioni. Quando c’è la diretta, scegli chi ascoltare in “Segui la partita”.'},
@@ -15,19 +12,6 @@ export const stops=[
  {name:'Curva',Icon:Megaphone,image:require('../assets/matchday/san-francesco.jpg'),title:'Fai sentire\nla tua voce.',hint:'Foto Matchday, cori e suoni',body:'Ascolta i cori nel Canzoniere o scegli una cornice in Foto Matchday e condividi lo scatto con gli amici.'},
  {name:'Arena',Icon:Gamepad2,image:require('../assets/images/arena.png'),title:'Tocca a te\nentrare in campo.',hint:'Rigori, pronostici, figurine e quiz',body:'Apri la bustina gratis ogni giorno. Nei duelli ti alterni tra tiro e parata. Per votare i giocatori dopo la gara, apri il menu di Live e scegli Pagelle.'}
 ] as const;
-
-export function FirstVisit(){
- const path=usePathname();
- const [seen,setSeen]=useState<boolean>();
- useEffect(()=>{
-   let active=true;
-   AsyncStorage.getItem(guideKey).then(v=>{if(active)setSeen(v==='1')}).catch(()=>{if(active)setSeen(true)});
-   return ()=>{active=false};
- },[]);
- if(seen===undefined||path!=='/')return null;
- if(seen)return <NotificationInvite/>;
- return <Guide close={()=>{setSeen(true);void AsyncStorage.setItem(guideKey,'1').catch(()=>{})}}/>;
-}
 
 export function Guide({close}:{close:()=>void}){
  const [step,go]=useState(0);

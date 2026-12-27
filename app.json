@@ -3,7 +3,7 @@
     "name": "MolossoLive",
     "slug": "molossolive",
     "scheme": "molossolive",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -30,7 +30,7 @@
     },
     "android": {
       "package": "it.molossolive.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.SYSTEM_ALERT_WINDOW"
@@ -51,9 +51,9 @@
       "./plugins/withAppleWidgets",
       "./plugins/withMolossoWidget",
       ["expo-splash-screen", {
-        "backgroundColor": "#0A0A0A",
-        "image": "./assets/images/crest.png",
-        "imageWidth": 180
+        "backgroundColor": "#300814",
+        "image": "./assets/images/mascot.png",
+        "imageWidth": 152
       }],
       ["expo-notifications", { "icon": "./assets/images/notification.png", "color": "#D91235", "defaultChannel": "gol" }],
       ["expo-image-picker", {

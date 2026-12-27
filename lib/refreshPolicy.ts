@@ -4,12 +4,15 @@ export const feeds=['matches','teams','articles','players'] as const;
 export type Feed=typeof feeds[number];
 export const minute=60000;
 
+export function inPlayWindow(matches:Match[],now:number){
+  return matches.some(g=>g.status==='live'||(g.status==='scheduled'&&
+    now>=Date.parse(g.kickoff)-2*minute&&now<Date.parse(g.kickoff)+240*minute));
+}
+
 // Realtime is primary. A lost event or a silent socket must not leave the
 // scoreboard stuck until the next full refresh.
 export function scoreFallbackMs(matches:Match[],now:number,connected:boolean){
-  const active=matches.some(g=>g.status==='live'||(g.status==='scheduled'&&
-    now>=Date.parse(g.kickoff)-2*minute&&now<Date.parse(g.kickoff)+240*minute));
-  return active?(connected?15000:5000):minute;
+  return inPlayWindow(matches,now)?(connected?15000:5000):minute;
 }
 
 // Change events and pull-to-refresh bypass this policy. Match fallback is never slowed.
