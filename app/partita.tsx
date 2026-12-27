@@ -2,6 +2,7 @@ import {useVisibleEffect} from '@/lib/useVisibleEffect';
 import {Action} from '@/components/arena/Common';
 import {Field,ResultPrint} from '@/components/live/MatchExtras';
 import { useCallback, useMemo, useState } from 'react';
+import {useDesktop} from '@/components/desktop/layout';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -56,8 +57,9 @@ export default function Partita(){
    check();
    return ()=>clearTimeout(timer);
  },[game?.status,game?.kickoff,refreshMatch]));
+ const desktop=useDesktop();
  return <LinearGradient colors={theme.gradients.stadium} style={s.flex}><SafeAreaView style={s.flex}>
-   <ScrollView contentContainerStyle={{width:'100%',maxWidth:540,alignSelf:'center',padding:16,gap:20}}>
+   <ScrollView contentContainerStyle={{width:'100%',maxWidth:desktop?830:540,alignSelf:'center',padding:16,gap:20}}>
     <Pressable onPress={()=>router.canGoBack()?router.back():router.replace('/')} accessibilityRole="button"><Text style={s.label}>‹ MolossoLive</Text></Pressable>
     {game?.status==='finished'&&<Action secondary onPress={()=>router.push({pathname:'/gazzetta',params:{id:game.id}})}>Sfoglia la Gazzetta del Molosso</Action>}
     {game?.status==='finished'&&<Commentary game={game} collapsible/>}

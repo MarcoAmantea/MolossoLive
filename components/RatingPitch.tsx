@@ -1,3 +1,4 @@
+import {useDesktop} from './desktop/layout';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
@@ -58,6 +59,7 @@ function Grass(){
 
 type Props={lineup:Lineup;values:Ballot;open:(player:Player)=>void;disabled:boolean};
 export function RatingPitch({lineup,values,open,disabled}:Props) {
+  const desktop=useDesktop();
   const {width}=useWindowDimensions();
   const compact=width<370;
   const split=width<385 && lineup.subs.length>4;
@@ -67,7 +69,7 @@ export function RatingPitch({lineup,values,open,disabled}:Props) {
     const small=columns>=5 || compact;
     return <Pressable key={player.id} disabled={disabled} onPress={()=>open(player)} accessibilityRole="button"
       accessibilityLabel={(disabled?'':'Vota ')+player.name+(sub?', entrato per '+sub.out.name:'')+(vote?', voto '+displayRating(vote):'')}
-      style={({pressed})=>[p.player,pressed&&{opacity:.72,transform:[{scale:.95}]}]}>
+      style={({pressed})=>[p.player,desktop&&{maxWidth:210},pressed&&{opacity:.72,transform:[{scale:.95}]}]}>
       <View>
         {sub?<Kit size={small?38:46} keeper={player.role==='Portiere'}/>:<Footballer small={small} keeper={player.role==='Portiere'}/>} 
         {vote!=null && <View style={p.vote}><Text style={p.rating}>{displayRating(vote)}</Text></View>}
@@ -80,7 +82,7 @@ export function RatingPitch({lineup,values,open,disabled}:Props) {
     </Pressable>;
   }
   return <View style={{gap:12}}>
-    <View style={[p.pitch,{minHeight:Math.max(compact?348:390,rows.length*82)}]}>
+    <View style={[p.pitch,{minHeight:Math.max(desktop?464:compact?348:390,rows.length*82)}]}>
       <Grass/>
       {rows.map((row,i)=><View key={i} style={p.row}>{row.slice().reverse().map(player=>playerButton(player,row.length))}</View>)}
     </View>

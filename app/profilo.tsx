@@ -20,7 +20,9 @@ import {googleIdentity} from '@/lib/google';
 import {AppleAccess} from '@/components/AppleAccess';
 import {supabase} from '@/lib/supabase';
 import {World,Progress,cities,choices} from '@/components/FanPanels';
+import {useDesktop} from '@/components/desktop/layout';
 export default function Profilo(){
+  const desktop=useDesktop();
  const {info,change,error,linked,provider}=useFan();
  const rules=usePublicationRules();
  const role=useBarRole(info?.player);
@@ -66,7 +68,7 @@ export default function Profilo(){
  function chip(label:string,active:boolean,tap:()=>void,key=label){return <Pressable accessibilityRole="button" accessibilityState={{selected:active}} key={key} onPress={()=>{edit(true);tap()}} style={[a.chip,active&&{backgroundColor:'#A91332'}]}><Text style={s.label}>{label}</Text></Pressable>}
  function google(restore:boolean){edit(false);work(true);tell('');void googleIdentity(restore).catch(()=>tell('Accesso non riuscito. Verifica il collegamento Google.')).finally(()=>{work(false);confirm(false)})}
  return <LinearGradient style={s.flex} colors={['#430E1B','#100F13','#09090A']}><SafeAreaView style={s.flex}>
-  <FormScroll contentContainerStyle={c.page}>
+  <FormScroll contentContainerStyle={[c.page,desktop&&{maxWidth:820,paddingVertical:26}]}>
    <View style={s.row}><Pressable accessibilityRole="button" accessibilityLabel="Indietro" hitSlop={10} onPress={()=>router.canGoBack()?router.back():router.replace('/')}><ChevronLeft color="white"/></Pressable>
     <Text style={[a.heading,s.flex]}>Tessera del tifoso</Text>
    </View>

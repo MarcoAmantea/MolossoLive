@@ -1,3 +1,5 @@
+import {desktopWidth,useDesktop,Columns,Column} from '@/components/desktop/layout';
+import {Rankings,CommunityLink,StatsLink,Fixtures} from '@/components/desktop/Overview';
 import {Studio} from '@/components/media/Studio';
 import {VideoModal} from '@/components/media/VideoModal';
 import type {StudioShow} from '@/lib/matchday';
@@ -47,15 +49,18 @@ export default function Live() {
   const selectStation=(id:string)=>listen(streams.find(item=>item.id===id)?.station??null);
   const playing=streams.find(item=>item.station===listening);
   const alternate=streams.find(item=>item.station!==listening);
-  const clearance=bottom+barHeight+barGap;
+  const desktop=useDesktop();
+  const clearance=desktop?0:bottom+barHeight+barGap;
   useEffect(()=>{
     if(listening && !playing)listen(null);
   },[listening,playing]);
   return <LinearGradient style={s.flex} colors={['#390E19','#130D11',colors.background]} locations={[0,0.28,0.6]}>
     <SafeAreaView style={s.flex} edges={['top','left','right']}>
-      <ScrollView style={s.flex} contentContainerStyle={[l.page,{paddingBottom:playing?18:clearance+26}]}
+      <ScrollView style={s.flex} contentContainerStyle={[l.page,desktop&&{maxWidth:desktopWidth,paddingHorizontal:24,paddingTop:24}, {paddingBottom:playing?18:clearance+26}]}
         refreshControl={supabase?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="white"/>:undefined}>
-        <LiveHeader live={!local&&game?.status==='live'} />
+        <Columns>
+        <Column weight={1.78}>
+        {!desktop&&<LiveHeader live={!local&&game?.status==='live'} />}
         {local&&!calendarLoading&&<Pressable disabled={!supabase||refreshing} onPress={refresh}
           accessibilityRole={supabase?'button':'text'} accessibilityHint={supabase?'Riprova a sincronizzare il calendario':undefined}>
           <Text style={l.note} accessibilityLiveRegion="polite">{calendarNote}</Text>
@@ -78,7 +83,7 @@ export default function Live() {
         {!playing&&(shows.length&&!streams.length&&!video?.url&&!onMatchday(now,game)
           ? <Studio shows={shows} open={watch}/>
           : <RadioCard tv={video} streams={streams} onListen={selectStation}/> )}
-        <View style={s.row}>
+        {!desktop&&<View style={s.row}>
           <Pressable accessibilityRole="button" style={l.tile} onPress={()=>router.push({pathname:'/campionato',params:{vista:'calendario'}})}>
             <View style={s.row}><CalendarDays size={20} color="#FF8799"/><Text style={[s.flex,l.label]}>Calendario</Text></View>
             <View style={s.row}><Text style={[l.hint,s.flex]}>Gare e risultati</Text><ChevronRight size={14} color="#F48694"/></View>
@@ -87,7 +92,7 @@ export default function Live() {
             <View style={s.row}><Trophy size={20} color="#FFD495"/><Text style={[s.flex,l.label]}>Classifica</Text></View>
             <View style={s.row}><Text style={[l.hint,s.flex]}>{rank?rank.position+'ª  ·  '+rank.points+' punti':'Girone'}</Text><ChevronRight size={14} color="#FFD495"/></View>
           </Pressable>
-        </View>
+        </View>}
         {game?.status==='live'&&<>
           {!fallbackKeys.includes('matches')&&<CurvaHeat key={game.id} id={game.id}/>}
           {report&&<Pressable style={l.calendar} accessibilityRole="button" onPress={()=>router.push({pathname:'/partita',params:{id:game.id}})}>
@@ -96,6 +101,14 @@ export default function Live() {
           {report&&<Commentary key={game.id} game={game}/>}
         </>}
         {!!error&&<Pressable onPress={refresh} accessibilityRole="button"><Text style={s.gold}>{error}</Text></Pressable>}
+        {desktop&&<Fixtures focus={game?.id}/>}
+        </Column>
+        {desktop&&<Column>
+          <Rankings/>
+          <StatsLink/>
+          <CommunityLink/>
+        </Column>}
+        </Columns>
       </ScrollView>
       {show&&<VideoModal item={show} onClose={()=>watch(null)}/>}
       {playing && <View style={{paddingBottom:clearance+8}}>

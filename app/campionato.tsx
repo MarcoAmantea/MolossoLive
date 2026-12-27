@@ -1,3 +1,4 @@
+import {Column,Columns,useDesktop} from '@/components/desktop/layout';
 import {useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {router,useLocalSearchParams} from 'expo-router';
@@ -16,16 +17,12 @@ export default function Campionato(){
   const next=data.matches.filter(m=>m.status!=='finished').sort((x,y)=>Date.parse(x.kickoff)-Date.parse(y.kickoff));
   const history=past||!next.length;
   const teams=leagueTable(data.teams);
-  return <TabPage title="Campionato" back compact>
-    <View style={s.row}>{['Calendario','Classifica'].map((label,i)=>
-      <Pressable key={label} accessibilityRole="button" accessibilityState={{selected:table===!!i}} onPress={()=>show(!!i)}
-        style={[s.flex,a.chip,{alignItems:'center',minHeight:44,justifyContent:'center'},table===!!i&&{backgroundColor:'#BC1837'}]}>
-        <Text style={s.label}>{label}</Text>
-      </Pressable>)}</View>
-    {table?<><Pressable accessibilityRole="button" onPress={()=>router.push('/statistiche')} style={[s.row,a.panel]}>
+  const desktop=useDesktop();
+  const ranking=<><Pressable accessibilityRole="button" onPress={()=>router.push('/statistiche')} style={[s.row,a.panel]}>
       <Text style={[s.flex,s.label]}>Marcatori del girone H</Text><Text style={s.gold}>Statistiche ›</Text>
     </Pressable>{teams.length?<League teams={teams}/>:<Text style={s.meta}>Classifica in aggiornamento</Text>}
-      <Text style={s.meta}>Fonte · NocerinaLive.it</Text></>:calendarLoading?<Text style={s.meta}>Aggiorno il calendario…</Text>:<>
+      <Text style={s.meta}>Fonte · NocerinaLive.it</Text></>;
+  const schedule=calendarLoading?<Text style={s.meta}>Aggiorno il calendario…</Text>:<>
       <View style={s.row}>{['Prossime gare','Risultati'].map((name,i)=>
         <Pressable key={name} accessibilityRole="button" accessibilityState={{selected:history===!!i}} disabled={!i&&!next.length}
           style={{padding:10}} onPress={()=>results(!!i)}><Text style={[s.label,history===!!i&&s.gold]}>{name}</Text></Pressable>)}</View>
@@ -39,7 +36,22 @@ export default function Campionato(){
         </View>:<Text style={a.sub}>{game.competition}</Text>}
       </View>)}
       {history&&!played.length&&<Text style={s.meta}>Nessun risultato disponibile.</Text>}
-    </>}
-    {!calendarLoading&&fallbackKeys.includes(table?'teams':'matches')&&<Text style={s.meta}>{table?cached:calendarNote}</Text>}
+    </>;
+  return <TabPage title="Campionato" wide back compact>
+    {!desktop&&<View style={s.row}>{['Calendario','Classifica'].map((label,i)=>
+      <Pressable key={label} accessibilityRole="button" accessibilityState={{selected:table===!!i}} onPress={()=>show(!!i)}
+        style={[s.flex,a.chip,{alignItems:'center',minHeight:44,justifyContent:'center'},table===!!i&&{backgroundColor:'#BC1837'}]}>
+        <Text style={s.label}>{label}</Text>
+      </Pressable>)}</View>}
+    <Columns>
+      {(desktop||table)&&<Column>{ranking}
+        {!calendarLoading&&fallbackKeys.includes('teams')&&<Text style={s.meta}>{cached}</Text>}
+      </Column>}
+      {(desktop||!table)&&<Column>
+        {desktop&&<Text style={s.title}>Calendario</Text>}
+        {schedule}
+        {!calendarLoading&&fallbackKeys.includes('matches')&&<Text style={s.meta}>{calendarNote}</Text>}
+      </Column>}
+    </Columns>
   </TabPage>
 }

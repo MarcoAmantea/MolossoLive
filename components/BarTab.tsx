@@ -8,12 +8,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useBar } from '@/components/BarPresence';
 import { supabase } from '@/lib/supabase';
 
-export function BarTab(){
+export function useUnreadCheck(){
 
   const {info}=useFan();
   const [unread,mark]=useState(false);
   const {active,count}=useBar();
-  useFocusEffect(useCallback(()=>{
+  const check=useCallback(()=>{
     const db=supabase;
     mark(false);
     if(!active||!db||!info)return;
@@ -34,7 +34,13 @@ export function BarTab(){
     }
     void recent().catch(()=>{});
     return ()=>{stopped=true;clearTimeout(timer)};
-  },[active,info]));
+  },[active,info]);
+  return {count,unread,check};
+}
+
+export function BarTab(){
+  const {count,unread,check}=useUnreadCheck();
+  useFocusEffect(check);
   return <View style={c.halo} pointerEvents="none">
     <LinearGradient colors={['#FF5362','#EF1638','#A00625']} style={c.core}>
       <MessagesSquare color="white" size={25} strokeWidth={2.2}/>

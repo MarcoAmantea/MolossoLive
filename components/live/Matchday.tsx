@@ -1,3 +1,4 @@
+import {useDesktop} from '../desktop/layout';
 import {useVisibleEffect} from '@/lib/useVisibleEffect';
 import { MatchClock } from './MatchClock';
 import { CreatorSignature } from './CreatorSignature';
@@ -48,10 +49,10 @@ export function LiveHeader({ live }: { live: boolean }) {
   </View>;
 }
 
-function Team({ name }: { name:string }) {
+function Team({ name,wide }: { name:string;wide:boolean }) {
   return <View style={h.side}>
-    <TeamBadge name={name}/>
-    <Text numberOfLines={2} adjustsFontSizeToFit style={[h.team,{textAlign:'center'}]}>{name}</Text>
+    <TeamBadge name={name} size={wide?100:70}/>
+    <Text numberOfLines={2} adjustsFontSizeToFit style={[h.team,wide&&{fontSize:21},{textAlign:'center'}]}>{name}</Text>
   </View>;
 }
 
@@ -81,8 +82,9 @@ const dateFormat = new Intl.DateTimeFormat('it-IT',{
 export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:()=>void;now:number;expanded:boolean;onToggle:()=>void}) {
   const {width,height}=useWindowDimensions();
   const live=game.status==='live';
+  const wide=useDesktop();
   const scoreSize=(game.home_score??0)>=10||(game.away_score??0)>=10?26:width<360?31:39;
-  const compact=live&&(height<760||width<355);
+  const compact=!wide&&live&&(height<760||width<355);
   const waiting=awaitingKickoff(game,now);
   const scheduled=game.status==='scheduled';
   const home=isClub(game.home);
@@ -90,7 +92,7 @@ export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:
     <LinearGradient style={h.hero} colors={['#78162B','#471320','#110E14']} locations={[0,0.44,0.75]}>
       {home?<View style={[StyleSheet.absoluteFill,{backgroundColor:'#100E13'}]} pointerEvents="none">
         {/* Keep the floodlit pitch behind the score as commentary grows. */}
-        <View style={{height:compact?200:242}}>
+        <View style={{height:wide?320:compact?200:242}}>
           <Image accessible={false} source={require('../../assets/matchday/san-francesco-sera.jpg')}
             resizeMode="cover" style={{width:'100%',height:'100%'}}/>
           <LinearGradient style={StyleSheet.absoluteFill} colors={['#47091BD9','#18081442','#180B1488','#100E13']}
@@ -99,21 +101,21 @@ export function Matchday({game,onZero,now,expanded,onToggle}:{game:Match;onZero:
             colors={['#21081370','#16061000','#15071363','#16061000','#21081370']}/>
         </View>
       </View>:<StadiumLights/>}
-      <View style={[h.gameContent,compact&&{padding:12,gap:9}]}>
+      <View style={[h.gameContent,wide&&{padding:24,gap:17},compact&&{padding:12,gap:9}]}>
         <View style={h.row}>
-          <Text style={[h.heading,compact&&{fontSize:17}]}>MATCHDAY</Text>
+          <Text style={[h.heading,wide&&{fontSize:25},compact&&{fontSize:17}]}>MATCHDAY</Text>
           {live&&<View style={h.badge}><Pulse><View style={h.dot}/></Pulse><Text style={h.badgeText}>LIVE</Text></View>}
           <Text style={[h.league,compact&&{fontSize:11}]} numberOfLines={2} adjustsFontSizeToFit>{game.competition}</Text>
           {!live&&<ChevronRight color="white" size={16}/>}
         </View>
-        <View style={[h.teams,compact&&{minHeight:100,paddingTop:3}]}>
-          <Team name={game.home}/>
-          <View style={h.score}>
-            <Text style={scheduled?h.versus:[h.result,{fontSize:scoreSize}]} adjustsFontSizeToFit numberOfLines={1}
+        <View style={[h.teams,wide&&{minHeight:155},compact&&{minHeight:100,paddingTop:3}]}>
+          <Team wide={wide} name={game.home}/>
+          <View style={[h.score,wide&&{minHeight:112}]}>
+            <Text style={scheduled?[h.versus,wide&&{fontSize:44}]:[h.result,{fontSize:wide?scoreSize+16:scoreSize}]} adjustsFontSizeToFit numberOfLines={1}
               accessibilityLiveRegion="polite">{scheduled?'VS':game.home_score+' – '+game.away_score}</Text>
             {!scheduled&&<MatchClock game={game} style={live?[h.minute,{fontSize:width<360?11:12}]:h.unit}/>}
           </View>
-          <Team name={game.away}/>
+          <Team wide={wide} name={game.away}/>
         </View>
         {!scheduled&&<Scorers game={game}/>}
         <View style={h.bottom}>

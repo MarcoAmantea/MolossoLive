@@ -1,3 +1,4 @@
+import {useDesktop,Column,Columns} from '@/components/desktop/layout';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, BookOpen, AudioLines, ChevronDown, ChevronUp } from 'lucide-react-native';
@@ -16,17 +17,20 @@ const tabs = [
 ];
 
 export default function Curva() {
+  const desktop=useDesktop();
   const [section,setSection] = useState(0);
   const [gallery,show]=useState(false);
   const [crest,setCrest] = useState(false);
-  return <TabPage title="Curva" compact keyboardAware>
-    <View style={c.selector}>
+  return <TabPage wide title="Curva" compact keyboardAware>
+    <Columns><Column weight={.52}>
+    <View style={[c.selector,desktop&&{flexDirection:'column',padding:10,borderRadius:22,gap:6}]}>
       {tabs.map(({label,Icon},i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:section===i}}
-        key={label} accessibilityLabel={label} onPress={()=>setSection(i)} style={[c.pill,section===i && c.active]}>
+        key={label} accessibilityLabel={label} onPress={()=>setSection(i)} style={[c.pill,desktop&&{flex:undefined,flexDirection:'row',paddingHorizontal:18,justifyContent:'flex-start',gap:12,borderRadius:15},section===i && c.active]}>
         <Icon size={18} color={section===i?'white':'#DBCED2'}/>
-        <Text style={[c.label,section===i && {color:'white'}]}>{i===2?'Soundboard':label}</Text>
+        <Text style={[c.label,desktop&&{fontSize:16,lineHeight:22},section===i && {color:'white'}]}>{i===2?'Soundboard':label}</Text>
       </Pressable>)}
     </View>
+    </Column><Column>
     {section===0&&<GallerySwitch open={gallery} toggle={()=>show(!gallery)}/>}
     <MatchdayPhoto visible={section===0&&!gallery}/>
     {section===1 && <Songbook/>}
@@ -39,6 +43,7 @@ export default function Curva() {
       </Pressable>
       {crest && <CrestCard/>}
     </View>}
+    </Column></Columns>
   </TabPage>;
 }
 

@@ -1,3 +1,4 @@
+import {useDesktop,desktopWidth} from '@/components/desktop/layout';
 import {router,useLocalSearchParams} from 'expo-router';
 import {Studio} from '@/components/media/Studio';
 import {showById} from '@/services/club';
@@ -26,10 +27,11 @@ const filters = [
 const outlets = {all:'Tutte le fonti',NocerinaLive:'NocerinaLive',ForzaNocerina:'ForzaNocerina'};
 
 export default function Media() {
+  const desktop=useDesktop();
   const [filter,setFilter] = useState<MediaFilter>('all');
   const [source,setSource]=useState<SourceFilter>('all');
   return <LinearGradient style={s.page} colors={gradients.stadium} locations={[0,0.27,0.56]}>
-    <SafeAreaView style={s.frame} edges={['top','left','right']}>
+    <SafeAreaView style={[s.frame,desktop&&{maxWidth:desktopWidth,paddingHorizontal:9,paddingTop:10}]} edges={['top','left','right']}>
       <Feed key={source+filter} source={source} choose={setSource} filter={filter} select={setFilter}/>
     </SafeAreaView>
   </LinearGradient>;
@@ -40,6 +42,7 @@ function Feed({filter,select,source,choose}:{
   source:SourceFilter;choose:(source:SourceFilter)=>void;
 }) {
   const [choosing,setChoosing]=useState(false);
+  const desktop=useDesktop();
   const {shows}=useClub();
   const live=filter==='news'?[]:shows.filter(s=>source==='all'||s.station===source);
   const {videoId}=useLocalSearchParams<{videoId?:string}>();
@@ -79,11 +82,14 @@ function Feed({filter,select,source,choose}:{
   },[request]);
   const paired=source==='all' && !!items[0] && !!items[1] &&
     publisherName(items[0].source)!==publisherName(items[1].source);
-  const render = useCallback(({item,index}:{item:MediaItem;index:number})=><>
+  const render = useCallback(({item,index}:{item:MediaItem;index:number})=>desktop?
+    <View style={{width:'50%',paddingHorizontal:6,paddingBottom:6}}>
+      <MediaCard item={item} featured onOpen={open}/>
+    </View>:<>
     {paired&&index===0&&<Text style={s.kicker}>Ultime dalle testate</Text>}
     {paired&&index===2&&<Text style={[s.kicker,{marginTop:12,marginBottom:0}]}>Altri aggiornamenti</Text>}
     <MediaCard item={item} featured={paired&&index<2} onOpen={open}/>
-  </>,[open,paired]);
+  </>,[open,paired,desktop]);
 
   return <>
     <View style={s.header}>
@@ -107,7 +113,7 @@ function Feed({filter,select,source,choose}:{
             {source===name&&<Check size={17} color="#FFD68E"/>}
           </Pressable>)}
       </View>}
-      <View style={s.pill} accessibilityRole="tablist">
+      <View style={[s.pill,desktop&&{width:480}]} accessibilityRole="tablist">
         {filters.map(option=>{
           const selected=filter===option.id;
           return <Pressable key={option.id} accessibilityRole="tab" accessibilityState={{selected}}
@@ -123,12 +129,12 @@ function Feed({filter,select,source,choose}:{
       </View>}
       {openError && <Text accessibilityRole="alert" style={s.warning}>Contenuto non disponibile. Riprova tra poco.</Text>}
     </View>
-    <FlatList ListHeaderComponent={<>
+    <FlatList key={desktop?'grid':'list'} numColumns={desktop?2:1} ListHeaderComponent={<>
       {!!live.length&&<View style={{marginBottom:12}}><Studio shows={live} open={open}/></View>}
       <Universe/>
     </>} style={s.page} data={live.length?items.filter(item=>!live.some(show=>item.videoId===show.videoId)):items} renderItem={render} keyExtractor={item=>item.url}
       initialNumToRender={5} maxToRenderPerBatch={6} windowSize={7}
-      contentContainerStyle={[s.list,{paddingBottom:bottom+barHeight+barGap+26}]}
+      contentContainerStyle={[s.list,{paddingBottom:desktop?36:bottom+barHeight+barGap+26}]}
       showsVerticalScrollIndicator={false} alwaysBounceVertical
       refreshControl={<RefreshControl refreshing={loading==='pull'} onRefresh={refresh}
         colors={[colors.primary]} tintColor="white" progressBackgroundColor="#231E24"/>}

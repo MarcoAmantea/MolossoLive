@@ -1,3 +1,4 @@
+import {useDesktop} from '@/components/desktop/layout';
 import {useClub} from '@/components/Stadium';
 import {BarTab} from '@/components/BarTab';
 import {PlatformPressable} from '@react-navigation/elements';
@@ -33,6 +34,7 @@ function Glass() {
 }
 
 export default function TabLayout() {
+  const desktop=useDesktop();
   const inStudio=useClub().shows.length>0;
   const { bottom, left, right } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -49,7 +51,7 @@ export default function TabLayout() {
       <Tabs initialRouteName="index" backBehavior="history" safeAreaInsets={{ bottom: 0 }}
         screenOptions={{
           headerShown: false, tabBarHideOnKeyboard: true, tabBarLabelPosition: 'below-icon',
-          tabBarStyle: [styles.bar, { marginHorizontal: margin, bottom: bottom + barGap }],
+          tabBarStyle: desktop?{display:'none'}:[styles.bar, { marginHorizontal: margin, bottom: bottom + barGap }],
           tabBarBackground: Glass,
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: '#C4BDC1',
@@ -66,7 +68,7 @@ export default function TabLayout() {
               onLongPress={e=>{props.onLongPress?.(e);tip(stops[i]!.hint)}}
               onPress={e=>{tip('');props.onPress?.(e)}}
               {...(Platform.OS==='web'?{onHoverIn:()=>tip(stops[i]!.hint),onHoverOut:()=>tip('')}: {})}/>,
-            tabBarIcon: ({ focused, color }) => name==='bar'?<BarTab/>:(
+            tabBarIcon: ({ focused, color }) => name==='bar'?desktop?null:<BarTab/>:(
               <View style={[styles.icon, focused && styles.selected]}>
                 <Icon color={color} size={21} strokeWidth={focused ? 2.5 : 1.8} />
                 {name==='media'&&inStudio&&<View style={styles.dot}/>}

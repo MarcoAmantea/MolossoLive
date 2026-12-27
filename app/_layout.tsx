@@ -1,3 +1,5 @@
+import {DesktopHeader} from '@/components/desktop/Header';
+import {useDesktop} from '@/components/desktop/layout';
 import {GoalShow} from '@/components/live/GoalShow';
 import { ClubProvider } from '@/components/Stadium';
 import { FanProvider } from '@/lib/fan';
@@ -16,6 +18,7 @@ import { BarPresence } from '@/components/BarPresence';
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
 export default function RootLayout() {
+  const desktop=useDesktop();
   const [fromAlert,setFromAlert]=useState(false);
   const openAlert=useCallback(()=>setFromAlert(true),[]);
   useGoalAlerts(openAlert);
@@ -23,6 +26,7 @@ export default function RootLayout() {
     <KeyboardProvider preload={false}>
       <ReadingProvider><FanProvider><ClubProvider><BarPresence>
         <StatusBar style="light" />
+        {desktop&&<DesktopHeader/>}
         <Stack screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
@@ -39,7 +43,7 @@ export default function RootLayout() {
           <Stack.Screen name="profilo" />
           <Stack.Screen name="regia" />
           <Stack.Screen name="impostazioni" options={{presentation:'modal',title:'Impostazioni e notifiche'}} />
-          <Stack.Screen name="chat" options={{presentation:'modal',title:'Bar del Molosso'}} />
+          <Stack.Screen name="chat" options={{presentation:desktop?'card':'modal',title:'Bar del Molosso'}} />
         </Stack>
         <GoalShow/>
         <Launch fromAlert={fromAlert}/>

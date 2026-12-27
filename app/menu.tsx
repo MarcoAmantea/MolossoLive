@@ -52,7 +52,7 @@ export default function Menu(){
     </Pressable>;
   }
   const size=Math.min(width*.92,390);
-  return <View style={{flex:1,alignItems:'flex-end',backgroundColor:'#07050BC2'}}>
+  return <View style={{flex:1,alignItems:'flex-end',overflow:'hidden',backgroundColor:'#07050BC2'}}>
     <Pressable accessibilityLabel="Chiudi menu" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close}/>
     <Animated.View style={{width:size,flex:1,backgroundColor:'#120F14',transform:[{translateX:Animated.multiply(slide,size)}]}}>
       <FormScroll contentContainerStyle={{paddingBottom:bottom+28}}>

@@ -1,3 +1,4 @@
+import {useDesktop,Columns,Column} from '../desktop/layout';
 import {Daily,DailyLink} from './Daily';
 import {useFan} from '@/lib/fan';
 import { useState,useRef,useCallback,type ReactNode } from 'react';
@@ -64,11 +65,13 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
     tell('');open(next);if(!next||next==='daily')void change();
     if(next==='pick'||next==='album'||next==='rigori')void run('state',undefined,online!==undefined);
   }
+  const desktop=useDesktop();
   const invites=data?.duels.filter(d=>d.incoming&&!d.accepted).length??0;
   const remote=game==='pick'||game==='album'||game==='rigori';
   const props=data?{data,busy,run}:null;
-  return <TabPage title="Arena Rossonera" compact titleSize={Math.min(36,Math.floor((width-94)/8.1))}>
-    <Pressable onPress={()=>launch('rigori')} accessibilityRole="button" accessibilityLabel="Gioca ai rigori" style={[c.hero,narrow&&{height:196,padding:13}]}>
+  return <TabPage wide title="Arena Rossonera" compact titleSize={Math.min(36,Math.floor((width-94)/8.1))}>
+    <Columns><Column weight={1.5}>
+    <Pressable onPress={()=>launch('rigori')} accessibilityRole="button" accessibilityLabel="Gioca ai rigori" style={[c.hero,desktop&&{height:320,padding:24},narrow&&{height:196,padding:13}]}>
       <Image source={require('../../assets/images/arena.png')} style={c.image} resizeMode="cover"/>
       <LinearGradient style={StyleSheet.absoluteFill} colors={['#2008139C','#59101B09','#0E0A14F7']} locations={[0,.42,1]}/>
       <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:.5}} end={{x:1,y:.3}} colors={['#180914DB','#330A1300']}/>
@@ -77,8 +80,8 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
         <Text style={c.stat}>{invites?invites===1?'1 sfida':invites+' sfide':data&&online?data.shots.length+' / 5 tiri':'Allenamento'}</Text>
       </View>
       <View style={s.flex}/>
-      <View style={{position:'absolute',bottom:narrow?36:20,right:narrow?8:15,transform:[{rotate:'-19deg'}]}}><Ball size={narrow?83:111}/></View>
-      <Text style={[c.heroTitle,narrow&&{fontSize:38}]}>RIGORI</Text>
+      <View style={{position:'absolute',bottom:narrow?36:20,right:narrow?8:15,transform:[{rotate:'-19deg'}]}}><Ball size={desktop?166:narrow?83:111}/></View>
+      <Text style={[c.heroTitle,desktop&&{fontSize:66},narrow&&{fontSize:38}]}>RIGORI</Text>
       <View style={[s.row,c.cta,narrow&&{paddingHorizontal:10}]}><Text style={s.label}>{data?.shots.length===5?'Vedi la serie':'Scendi in campo'}</Text><ArrowRight size={17} color="white"/></View>
     </Pressable>
     <View style={{flexDirection:'row',gap:12}}>
@@ -103,6 +106,7 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
         </LinearGradient>
       </Pressable>
     </View>
+    </Column><Column>
     <DailyLink open={()=>launch('daily')}/>
     {(['quiz','history'] as const).map((id,i)=>{
       const Icon=i?Landmark:Trophy;
@@ -115,9 +119,10 @@ export function Arena({quiz,history}:{quiz:ReactNode;history:ReactNode}){
       {busy?<ActivityIndicator color={gold} size="small"/>:<RefreshCw size={14} color={gold}/>}
       <Text style={a.sub}>{online&&data?data.name+(data.badge?' · '+data.badge:''):online===false?'Offline · Tocca per riconnetterti':'Connessione…'}</Text>
     </Pressable>
+    </Column></Columns>
     {game&&<Modal visible animationType="slide" onRequestClose={()=>launch()}>
       <LinearGradient style={s.flex} colors={['#3E101C','#110F13','#100F12']} locations={[0,.35,1]}>
-        <SafeAreaView style={c.page}>
+        <SafeAreaView style={[c.page,desktop&&{maxWidth:game==='album'?850:730}]}>
           <View style={s.row}>
             <Pressable accessibilityRole="button" accessibilityLabel="Torna all’Arena" style={a.chip} onPress={()=>launch()}><ChevronLeft color="white" size={22}/></Pressable>
             <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[a.heading,s.flex]}>{narrow&&game==='rigori'?'Rigori':titles[game]}</Text>

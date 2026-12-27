@@ -1,3 +1,4 @@
+import {useDesktop} from '../desktop/layout';
 import { memo, useState } from 'react';
 import {Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import {ReadingText} from '@/components/Reading';
@@ -43,6 +44,7 @@ const shortDate=new Intl.DateTimeFormat('it-IT',{
 export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
   item: MediaItem; onOpen: (item: MediaItem) => void; featured:boolean;
 }) {
+  const desktop=useDesktop();
   const video = item.videoId;
   const publisher=publisherName(item.source);
   const forza=publisher==='ForzaNocerina';
@@ -61,7 +63,7 @@ export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
       else {await navigator.clipboard.writeText(url);tell('Link copiato')}
     }catch(error){if(!(error instanceof Error&&error.name==='AbortError'))tell(url)}
   }
-  return <View style={[c.card,featured&&c.featured]}>
+  return <View style={[c.card,featured&&c.featured,desktop&&{flex:1,minHeight:116,paddingHorizontal:18,paddingVertical:18}]}>
     <Pressable onPress={()=>onOpen(item)} accessibilityRole={video?'button':'link'}
     accessibilityLabel={(video?'Riproduci '+label:'Leggi articolo')+'. '+item.title+'. '+publisher+', '+published(item.published_at)}
     style={({pressed})=>[{gap:8},pressed&&c.pressed]}>
@@ -72,7 +74,7 @@ export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
     </View>
     <View style={c.row}>
       <View style={c.text}>
-        <ReadingText numberOfLines={video?3:4} style={c.title}>{item.title}</ReadingText>
+        <ReadingText numberOfLines={video?3:4} style={[c.title,desktop&&{fontSize:18,lineHeight:24}]}>{item.title}</ReadingText>
         {!!video&&label!=='Video'&&<Text style={[c.category,live&&c.live]}>{label}</Text>}
       </View>
       {video?<Cover key={video} videoId={video}/>:<ChevronRight color="#A99CA5" size={17}/>}

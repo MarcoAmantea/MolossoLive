@@ -1,3 +1,4 @@
+import {useDesktop} from '@/components/desktop/layout';
 import {PrivacyLinks} from '@/components/Community';
 import {CommunitySettings} from '@/components/CommunitySettings';
 import {ReadingText} from '@/components/Reading';
@@ -29,6 +30,7 @@ const chat = ['chat','Messaggi del Bar',MessagesSquare,'#FF8C9C'] as const;
 
 export default function Settings(){
   const state = useSyncExternalStore(watchAlertStatus,getAlertStatus,getAlertStatus);
+  const desktop=useDesktop();
   const values = useSyncExternalStore(watchAlertStatus,getTopics,getTopics);
   const problem = useSyncExternalStore(watchAlertStatus,getAlertProblem,getAlertProblem);
   const {info,change} = useFan();
@@ -87,7 +89,7 @@ export default function Settings(){
 
   return <LinearGradient style={s.flex} colors={gradients.stadium}>
     <SafeAreaView style={s.flex}>
-      <FormScroll contentContainerStyle={c.page}>
+      <FormScroll contentContainerStyle={[c.page,desktop&&{maxWidth:820,paddingVertical:26}]}>
         <View style={s.row}>
           <Pressable accessibilityRole="button" accessibilityLabel="Indietro" style={c.back}
             onPress={()=>router.canGoBack()?router.back():router.replace('/')}><ChevronLeft color="white"/></Pressable>
