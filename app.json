@@ -3,7 +3,7 @@
     "name": "MolossoLive",
     "slug": "molossolive",
     "scheme": "molossolive",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -30,7 +30,7 @@
     },
     "android": {
       "package": "it.molossolive.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.SYSTEM_ALERT_WINDOW"

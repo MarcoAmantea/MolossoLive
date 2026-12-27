@@ -26,6 +26,7 @@ import {a,Action} from '@/components/arena/Common';
 import { arena } from '@/services/arena';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, useWindowDimensions, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {ReadingText} from '@/components/Reading';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardFrame } from '@/components/KeyboardFrame';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -126,7 +127,7 @@ function Bubble({item,mine,owner,parent,person,reply,menu,react,mentioned,showCa
       {!!item.reply_id&&<Pressable disabled={!parent} accessibilityLabel="Vai al messaggio originale" accessibilityRole="button" onPress={()=>parent&&onJump(parent.id)} style={c.quote}><Text numberOfLines={2} style={a.sub}>{parent?parent.nickname+'  ·  '+parent.message:'Messaggio non disponibile'}</Text></Pressable>}
       {stickers[sticker]?<Sticker i={sticker}/>:item.bar_kind==='voice'&&playing?<Voice key={item.id} id={item.id} busy={false} send={async()=>{}}/>:item.bar_kind==='voice'?
       <Pressable onPress={listen} style={[s.row,{paddingVertical:8}]} accessibilityRole="button" accessibilityLabel="Ascolta vocale"><Play color="#FFE2A3" size={18}/><Text style={s.label}>{item.message}</Text></Pressable>:
-      <Text style={[c.message,item.bar_kind==='gift'&&{color:'#FFE09E',fontWeight:'900'}]}>{item.message}</Text>}
+      <ReadingText style={[c.message,item.bar_kind==='gift'&&{color:'#FFE09E',fontWeight:'900'}]}>{item.message}</ReadingText>}
       <View style={[s.row,{justifyContent:'flex-end',gap:7,flexWrap:'wrap'}]}>
        {Object.entries(item.reactions??{}).map(([v,n])=><Pressable key={v} onPress={()=>react(v)} hitSlop={4}><Text style={c.badge}>{v} {n}</Text></Pressable>)}
        {saved&&<Bookmark color="#FFE0A1" fill="#FFE0A1" size={13}/>}

@@ -1,4 +1,6 @@
 import {useEffect} from 'react';
+import {useReviewAfterGame} from '@/lib/reviews';
+import {ReadingText} from '@/components/Reading';
 import {todayRome,useFan} from '@/lib/fan';
 import { useReducer, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +16,7 @@ function Quiz() {
   const [round,dispatch] = useReducer(quizReducer,undefined,newQuiz);
   const {index,choice,score}=round;
   const question = questionAt(round);
+  useReviewAfterGame(!question);
   const {change}=useFan();
   useEffect(()=>{if(!question)void change('complete',{task:'quiz',day:todayRome()})},[!!question,change]);
   const answered = choice!==null;
@@ -29,7 +32,7 @@ function Quiz() {
         <Text style={[s.label,s.gold]}>{score} / {questions.length}</Text>
       </View>
       <View style={c.progress}>{questions.map((_,i)=><View key={i} style={[c.segment,i<index && c.past,i===index && c.current]}/>)}</View>
-      <Text accessibilityLiveRegion="polite" style={c.prompt}>{question.prompt}</Text>
+      <ReadingText accessibilityLiveRegion="polite" style={c.prompt}>{question.prompt}</ReadingText>
       {question.choices.map((label,i)=>{
         const correct = answered && i===question.answer;
         const wrong = choice===i && !correct;
@@ -37,14 +40,14 @@ function Quiz() {
           accessibilityRole="button" disabled={answered} accessibilityState={{selected:choice===i,disabled:answered}}
           style={({pressed})=>[s.row,c.option,pressed && c.pressed,correct && c.correct,wrong && c.wrong]}>
           <Text style={c.letter}>{'ABCD'[i]}</Text>
-          <Text style={[s.flex,s.label]}>{label}</Text>
+          <ReadingText style={[s.flex,s.label]}>{label}</ReadingText>
           {correct && <Check size={19} color="#70F3A9"/>}
           {wrong && <X size={19} color="#FF8894"/>}
         </Pressable>;
       })}
       {answered && <View style={{gap:10}}>
         <Text style={[s.label,s.gold]} accessibilityLiveRegion="polite">{choice===question.answer?'Risposta esatta!':'La risposta è '+question.choices[question.answer]+'.'}</Text>
-        <Text style={s.body}>{question.fact}</Text>
+        <ReadingText style={s.body}>{question.fact}</ReadingText>
         <Pressable accessibilityRole="link" style={s.row} onPress={()=>{
           void Browser.openBrowserAsync(question.source).catch(()=>setFailed(true));
         }}>
@@ -88,7 +91,7 @@ function Chapter({event,reverse}:{event:typeof milestones[number];reverse:boolea
       </View>
     </Pressable>
     {expanded && <View style={[s.card,c.detail]}>
-      <Text style={s.body}>{event.text}</Text>
+      <ReadingText style={s.body}>{event.text}</ReadingText>
       <Pressable accessibilityRole="link" style={s.row} onPress={()=>{
         setFailed(false);
         void Browser.openBrowserAsync(event.source).catch(()=>setFailed(true));

@@ -8,6 +8,7 @@ import { arena } from '@/services/arena';
 import { a,Action,gold,Ranking,type ArenaProps } from './Common';
 import { s } from '../Stadium';
 import { Pitch } from './Pitch';
+import {useReviewAfterGame} from '@/lib/reviews';
 
 const tracks=[require('../../assets/cori/ovunque-ti-seguirem.mp3'),require('../../assets/audio/tamburo.wav'),require('../../assets/audio/boato-gol.wav')];
 function useCrowd(enabled:boolean){
@@ -52,6 +53,8 @@ export function Penalties({data,busy,run,record}:Props){
   useEffect(()=>{alive.current=true;return ()=>{alive.current=false;clearTimeout(reset.current);t.stopAnimation()}},[t]);
   const shots=training?free:data.shots;
   const ended=!training&&shots.length>=5;
+  const playedHere=useRef(false);
+  useReviewAfterGame(ended&&playedHere.current&&page===0);
   const pending=data?.duels.filter(d=>d.incoming&&!d.accepted).length??0;
   function point(e:GestureResponderEvent){
     const {locationX,locationY}=e.nativeEvent;
@@ -76,7 +79,7 @@ export function Penalties({data,busy,run,record}:Props){
         }
         show({goal:'GOOOL!',save:'PARATO!',out:'FUORI!'}[shot.outcome]);
         if(training)setFree([...shots.slice(-4),shot]);
-        else record(data.day,shots.length+1,shot);
+        else {playedHere.current=true;record(data.day,shots.length+1,shot)}
         reset.current=setTimeout(()=>{
           t.setValue(0);setBall(undefined);show('');lock.current=false;wait(false);
         },1100);

@@ -1,6 +1,9 @@
 import {PrivacyLinks} from '@/components/Community';
+import {CommunitySettings} from '@/components/CommunitySettings';
+import {ReadingText} from '@/components/Reading';
+import {FormScroll} from '@/components/KeyboardFrame';
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -28,7 +31,7 @@ export default function Settings(){
   const values = useSyncExternalStore(watchAlertStatus,getTopics,getTopics);
   const problem = useSyncExternalStore(watchAlertStatus,getAlertProblem,getAlertProblem);
   const {info,change} = useFan();
-  const [saving,setSaving] = useState<Topic | 'mute'>();
+  const [saving,setSaving] = useState<Topic | 'mute'|'preset'>();
   const [error,warn] = useState('');
   const lock = useRef(false);
   const muted = Date.parse(info?.muted_until ?? '') > Date.now();
@@ -50,7 +53,7 @@ export default function Settings(){
     } catch { warn('Apri le impostazioni del telefono e scegli MolossoLive.'); }
   }
 
-  async function toggle(topic:Topic | 'mute',enabled:boolean){
+  async function toggle(topic:Topic | 'mute'|'preset',enabled:boolean){
     if (!values || lock.current) return;
     lock.current = true;
     setSaving(topic);
@@ -58,6 +61,9 @@ export default function Settings(){
     try {
       if (topic === 'mute') {
         if (!await change('mute',{hours:0})) throw Error();
+      } else if(topic==='preset'){
+        const keep=values.filter(t=>t==='chat');
+        await saveTopics([...keep,...(enabled?match.map(([key])=>key):['goal' as const])]);
       } else {
         const updated = enabled ? [...values,topic] : values.filter(v=>v!==topic);
         await saveTopics(updated);
@@ -71,7 +77,7 @@ export default function Settings(){
     const checked = !!values?.includes(key);
     return <View style={c.row} key={key}>
       <Icon size={19} color={tint} fill={key==='yellow'||key==='red'?tint:'transparent'}/>
-      <Text style={[s.flex,s.label]}>{label}</Text>
+      <ReadingText style={[s.flex,s.label]}>{label}</ReadingText>
       {saving===key&&<ActivityIndicator size="small" color="#FFCE80"/>}
       <Switch {...(Platform.OS==='web'?{activeThumbColor:'white'}:{})} accessibilityLabel={label} value={checked} disabled={!!saving}
         trackColor={{true:'#CB1939',false:'#52454D'}} thumbColor="white" onValueChange={v=>void toggle(key,v)}/>
@@ -80,7 +86,7 @@ export default function Settings(){
 
   return <LinearGradient style={s.flex} colors={gradients.stadium}>
     <SafeAreaView style={s.flex}>
-      <ScrollView contentContainerStyle={c.page}>
+      <FormScroll contentContainerStyle={c.page}>
         <View style={s.row}>
           <Pressable accessibilityRole="button" accessibilityLabel="Indietro" style={c.back}
             onPress={()=>router.canGoBack()?router.back():router.replace('/')}><ChevronLeft color="white"/></Pressable>
@@ -112,6 +118,16 @@ export default function Settings(){
               <Text style={[c.heading,s.flex]} accessibilityRole="header">Partita</Text>
               <Text style={c.caption}>{match.filter(([key])=>values.includes(key)).length} di {match.length} attivi</Text>
             </View>
+            <View style={s.row}>
+              {['Solo gol','Tutta la partita'].map((name,i)=>{
+                const active=match.every(([k])=>values.includes(k)===(i===1||k==='goal'));
+                return <Pressable key={name} accessibilityRole="button" disabled={!!saving} accessibilityState={{selected:active}}
+                 style={[c.unmute,s.flex,{paddingHorizontal:6},active&&{backgroundColor:'#BC1736'}]}
+                 onPress={()=>{if(!active)void toggle('preset',i===1)}}>
+                  <Text style={[s.label,{textAlign:'center'}]}>{name}</Text>
+                </Pressable>
+              })}
+            </View>
             <View style={c.list}>{match.map(option)}</View>
           </View>
           <View style={c.group}>
@@ -142,6 +158,9 @@ export default function Settings(){
           </Pressable>}
         </View>
         <View style={c.group}>
+          <CommunitySettings/>
+        </View>
+        <View style={c.group}>
           <Text style={c.heading} accessibilityRole="header">Privacy e account</Text>
           <View style={c.list}><PrivacyLinks/></View>
         </View>
@@ -150,7 +169,7 @@ export default function Settings(){
           <Bell size={17} color="#FFD495"/><Text style={[s.label,s.flex]}>Impostazioni del telefono</Text>
           <ChevronRight size={18} color="#FFD495"/>
         </Pressable>}
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView>
   </LinearGradient>;
 }

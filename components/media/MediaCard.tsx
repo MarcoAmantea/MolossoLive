@@ -1,8 +1,9 @@
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import {ReadingText} from '@/components/Reading';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronRight, Play } from 'lucide-react-native';
+import { ChevronRight, Play, Share2 } from 'lucide-react-native';
 import { gradients } from '@/constants/theme';
 import { covers, published, publisherName, type MediaItem } from '@/lib/media';
 import { activeStream } from '@/lib/matchday';
@@ -50,9 +51,20 @@ export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
     /integrale/i.test(item.title)?'Partita integrale':
     /puntata/i.test(item.title)?'Trasmissione':
     /post[ -]partita/i.test(item.title)?'Dopo gara':'Video');
-  return <Pressable onPress={()=>onOpen(item)} accessibilityRole={video?'button':'link'}
+  const [notice,tell]=useState('');
+  async function share(){
+    const url=video?'https://www.youtube.com/watch?v='+video:item.url;
+    tell('');
+    try{
+      if(Platform.OS!=='web')await Share.share({title:item.title,message:item.title+'\n'+url});
+      else if(navigator.share)await navigator.share({title:item.title,url});
+      else {await navigator.clipboard.writeText(url);tell('Link copiato')}
+    }catch(error){if(!(error instanceof Error&&error.name==='AbortError'))tell(url)}
+  }
+  return <View style={[c.card,featured&&c.featured]}>
+    <Pressable onPress={()=>onOpen(item)} accessibilityRole={video?'button':'link'}
     accessibilityLabel={(video?'Riproduci '+label:'Leggi articolo')+'. '+item.title+'. '+publisher+', '+published(item.published_at)}
-    style={({pressed})=>[c.card,featured&&c.featured,pressed&&c.pressed]}>
+    style={({pressed})=>[{gap:8},pressed&&c.pressed]}>
     <View style={c.top}>
       <View style={[c.dot,forza&&c.goldDot]}/>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[c.publisher,forza&&c.gold]}>{publisher}</Text>
@@ -60,19 +72,24 @@ export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
     </View>
     <View style={c.row}>
       <View style={c.text}>
-        <Text numberOfLines={video?3:4} style={c.title}>{item.title}</Text>
+        <ReadingText numberOfLines={video?3:4} style={c.title}>{item.title}</ReadingText>
         {!!video&&label!=='Video'&&<Text style={[c.category,live&&c.live]}>{label}</Text>}
       </View>
       {video?<Cover key={video} videoId={video}/>:<ChevronRight color="#A99CA5" size={17}/>}
     </View>
-  </Pressable>;
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Condividi '+item.title} onPress={share}
+     style={[c.share,{right:featured?5:0}]}><Share2 color="#F6CF98" size={17}/></Pressable>
+    {!!notice&&<Text selectable accessibilityLiveRegion="polite" style={c.gold}>{notice}</Text>}
+  </View>;
 });
 
 const c=StyleSheet.create({
   card:{paddingHorizontal:6,paddingVertical:14,gap:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:'#FFFFFF29'},
   featured:{borderRadius:18,borderWidth:1,borderBottomWidth:1,backgroundColor:'#22191F',paddingHorizontal:14,marginBottom:8},
   pressed:{opacity:.75,backgroundColor:'#381C25'},
-  top:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},
+  top:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap',paddingRight:36,minHeight:22},
+  share:{position:'absolute',top:3,width:44,height:44,alignItems:'center',justifyContent:'center'},
   row:{flexDirection:'row',alignItems:'center',gap:10},
   text:{flex:1,minWidth:0,gap:4},
   dot:{width:7,height:7,borderRadius:4,backgroundColor:'#FF536A'},

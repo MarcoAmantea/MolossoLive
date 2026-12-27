@@ -1,4 +1,8 @@
 import {BarTab} from '@/components/BarTab';
+import {PlatformPressable} from '@react-navigation/elements';
+import {useRef,useState,useEffect} from 'react';
+import {Text,Platform} from 'react-native';
+import {stops} from '@/components/Guide';
 import { Tabs, router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -30,8 +34,16 @@ function Glass() {
 export default function TabLayout() {
   const { bottom, left, right } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [hint,show]=useState('');
+  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  function tip(value:string){
+    clearTimeout(timer.current);show(value);
+    if(value)timer.current=setTimeout(()=>show(''),3800);
+  }
   const margin = Math.max(width < 360 ? 8 : 16, (width - 520) / 2, left, right);
   return (
+    <>
       <Tabs initialRouteName="index" backBehavior="history" safeAreaInsets={{ bottom: 0 }}
         screenOptions={{
           headerShown: false, tabBarHideOnKeyboard: true, tabBarLabelPosition: 'below-icon',
@@ -43,11 +55,15 @@ export default function TabLayout() {
           tabBarItemStyle: styles.item,
           sceneStyle: { backgroundColor: colors.background },
         }}>
-        {sections.map(({ name, title, Icon }) => (
+        {sections.map(({ name, title, Icon },i) => (
           <Tabs.Screen key={name} name={name} listeners={name==='bar'?{
             tabPress:event=>{event.preventDefault();router.push('/chat')},
           }:undefined} options={{
             title, tabBarAccessibilityLabel: name==='bar'?'Bar del Molosso, chat live':title,
+            tabBarButton:props=><PlatformPressable {...props} accessibilityHint={stops[i]!.hint}
+              onLongPress={e=>{props.onLongPress?.(e);tip(stops[i]!.hint)}}
+              onPress={e=>{tip('');props.onPress?.(e)}}
+              {...(Platform.OS==='web'?{onHoverIn:()=>tip(stops[i]!.hint),onHoverOut:()=>tip('')}: {})}/>,
             tabBarIcon: ({ focused, color }) => name==='bar'?<BarTab/>:(
               <View style={[styles.icon, focused && styles.selected]}>
                 <Icon color={color} size={21} strokeWidth={focused ? 2.5 : 1.8} />
@@ -56,6 +72,10 @@ export default function TabLayout() {
           }} />
         ))}
       </Tabs>
+      {!!hint&&<View pointerEvents="none" style={{position:'absolute',bottom:bottom+barHeight+barGap+8,alignSelf:'center',maxWidth:'92%',borderRadius:18,backgroundColor:'#FDEAD3',paddingVertical:10,paddingHorizontal:18}}>
+        <Text accessibilityLiveRegion="polite" style={{color:'#22121B',textAlign:'center',fontWeight:'700'}}>{hint}</Text>
+      </View>}
+    </>
   );
 }
 

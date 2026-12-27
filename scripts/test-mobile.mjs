@@ -1,4 +1,26 @@
 import {dueFeeds,feedQueue,feeds,minute,scoreFallbackMs} from '../lib/refreshPolicy.ts';
+import {visit,eligible,feedbackUrl,playUrl} from '../lib/experience.ts';
+
+test('Review eligibility needs three separate days and respects the interval regardless of game score',()=>{
+ const first=visit(null,'2026-12-27'), second=visit(first,'2026-12-28');
+ const now=Date.parse('2026-12-29');
+ assert.equal(visit(first,first.last),first);
+ assert.equal(eligible(second,now),false);
+ const third=visit(second,'2026-12-29');
+ assert.equal(eligible(third,now),true);
+ const next=visit({...third,asked:now},'2027-01-02');
+ assert.equal(eligible(next,now+119*86400000),false);
+ assert.equal(eligible(next,now+120*86400000),true);
+ assert.equal(new URL(playUrl).searchParams.get('id'),'it.molossolive.app');
+});
+test('Feedback opens an addressed draft and never puts entered text in mail headers',()=>{
+ const message='Caffè & bar? #1\n&cc=another@example.org';
+ const url=new URL(feedbackUrl('Idea',message));
+ assert.equal(url.protocol,'mailto:');
+ assert.equal(url.pathname,'marcoamantea18@gmail.com');
+ assert.equal(url.searchParams.get('body'),message);
+ assert.equal(url.searchParams.has('cc'),false);
+});
 
 test('Score fallback speeds up near kickoff, recovers a dead socket and stops after FT',()=>{
   const kickoff='2027-01-06T13:30:00Z', now=Date.parse(kickoff);

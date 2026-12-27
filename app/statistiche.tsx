@@ -8,6 +8,7 @@ import {s,date} from '@/components/Stadium';
 import {TeamBadge} from '@/components/TeamBadge';
 import {useSeason} from '@/lib/useSeason';
 import {normalized} from '@/lib/seasonStats';
+import {ReadingText} from '@/components/Reading';
 
 const tabs=['Marcatori','Assist','Presenze','Voti'];
 const titles=['Marcatori del girone H','Assist documentati','Presenze in campionato','Media voto dei tifosi'];
@@ -78,13 +79,13 @@ export default function Statistics(){
        <Text style={[c.rank,top&&{color:gold}]}>{r.position}</Text>
        {tab===0&&<View style={{width:28,alignItems:'center'}}><TeamBadge name={r.team} size={28}/></View>}
        <View style={[s.flex,{gap:3}]}>
-        <Text style={[c.name,top&&{color:gold}]}>{r.name}</Text>
-        <Text style={c.mini}>{r.detail}</Text>
+        <ReadingText style={[c.name,top&&{color:gold}]}>{r.name}</ReadingText>
+        <ReadingText style={c.mini}>{r.detail}</ReadingText>
         {r.links?.map((link,i)=><Pressable key={i} accessibilityRole="link" style={s.row} onPress={()=>void Browser.openBrowserAsync(link.url).catch(()=>{})}>
          <Text style={[s.flex,c.mini,{color:gold,lineHeight:24}]}>{link.label} ↗</Text>
         </Pressable>)}
        </View>
-       <Text style={[c.value,top&&{color:gold},tab===3&&{fontSize:17}]}>{tab===3?r.value.toFixed(2).replace('.',','):r.value}</Text>
+       <ReadingText style={[c.value,top&&{color:gold},tab===3&&{fontSize:17}]}>{tab===3?r.value.toFixed(2).replace('.',','):r.value}</ReadingText>
       </LinearGradient>
     })}
    </View>}
