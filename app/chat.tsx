@@ -341,7 +341,7 @@ export default function Chat() {
       <Image source={require('../assets/matchday/san-francesco-sera.jpg')} style={{position:'absolute',top:0,left:0,width:'100%',height:'100%',opacity:.36}}/>
       <LinearGradient pointerEvents="none" style={StyleSheet.absoluteFill} colors={game?['#25040FC9','#14091244','#110D13C2']:['#1A0A14DA','#100C1566','#0B0B11CF']}/>
       <View style={[s.flex,desktop&&{width:'100%',maxWidth:desktopWidth,alignSelf:'center',padding:24,flexDirection:'row',gap:24}]}>
-      <KeyboardFrame style={[c.page,desktop&&{maxWidth:undefined,flex:1.78,alignSelf:'stretch',borderWidth:1,borderColor:'#FFFFFF24',borderRadius:22,overflow:'hidden',backgroundColor:'#100A10A8'}]} safe={bottom}>
+      <KeyboardFrame style={desktop?{flex:1.78,minWidth:0,alignSelf:'stretch',borderWidth:1,borderColor:'#FFFFFF24',borderRadius:22,overflow:'hidden',backgroundColor:'#100A10A8'}:c.page} safe={bottom}>
        <View style={{flex:1,minHeight:0,overflow:'hidden'}}>
         <LinearGradient colors={['#391021','#1A111C','#160F17']} start={{x:0,y:0}} end={{x:1,y:1}} style={[c.header,small&&{paddingHorizontal:5,gap:2}]}>
           <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Torna a Live" style={c.icon}><ChevronLeft color="white"/></Pressable>
