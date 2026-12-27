@@ -56,13 +56,13 @@ export function Listen({uri,voice=false,auto=false}:{uri:string;voice?:boolean;a
    <Text style={a.gold}>{rate}×</Text>
  </Pressable>}</View>{error&&<Text style={a.gold}>Audio non disponibile.</Text>}</>
 }
-export function Voice({id,send,busy}:{id?:string;send:(value:string,seconds:number)=>Promise<void>;busy:boolean}){
+export function Voice({id,send,busy,review}:{id?:string;review?:(id:string)=>Promise<{audio:string}>;send:(value:string,seconds:number)=>Promise<void>;busy:boolean}){
  const started=useRef(0);
  const rec=useRef<Audio.Recording|null>(null),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),alive=useRef(true);
  const file=useRef<string|null>(null),lock=useRef(false),[uri,set]=useState(''),[msg,tell]=useState(''),[seconds,tick]=useState(0),[recording,show]=useState(false);
  useEffect(()=>{
    alive.current=true;
-   if(id)void bar<{audio:string}>('listen',{id}).then(async v=>{
+   if(id)void (review?review(id):bar<{audio:string}>('listen',{id})).then(async v=>{
     if(!alive.current)return;
     if(Platform.OS==='web'){set('data:audio/mp4;base64,'+v.audio);return}
     const path=FS.cacheDirectory+'bar-'+Date.now()+'.m4a';
@@ -108,7 +108,7 @@ export function Voice({id,send,busy}:{id?:string;send:(value:string,seconds:numb
    await send(content,seconds);
   }catch{tell('Registrazione non disponibile.')}
  }
- if(id)return uri?<Listen uri={uri} voice auto/>:<Text style={a.sub}>{msg||'Apro il vocale…'}</Text>;
+ if(id)return uri?<Listen uri={uri} voice auto={!review}/>:<Text style={a.sub}>{msg||'Apro il vocale…'}</Text>;
  if(Platform.OS==='web')return <Text style={a.sub}>Qui puoi ascoltare i vocali. Per registrarli usa l’app per iPhone o Android.</Text>;
  return <>
   <Text style={a.sub}>Fino a 20 secondi · 5 vocali in 24 ore. Solo dopo l’invio il Bar potrà ascoltarti per 48 ore. Evita dati privati e voci di altre persone.</Text>

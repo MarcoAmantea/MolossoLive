@@ -940,6 +940,14 @@ test('A valid cold start alert bypasses the intro exactly once for match and Bar
   assert.deepEqual(routes,opens?[target]:[]);
  }
 });
+test('Moderation taps allow only known sections and open once',async()=>{
+ const {routes,handlers}=await setup({});
+ for(const section of ['../malformed','reports','reports'])
+   handlers.tap({notification:{request:{identifier:'same',content:{data:{kind:'moderation',section}}}}});
+ assert.equal(routes.length,1);
+ assert.equal(routes[0].pathname,'/amministratore');
+ assert.equal(routes[0].params.section,'reports');
+});
 test('Studio notification opens the exact Media video once and rejects invalid links',async()=>{
  const {routes,handlers}=await setup({});
  for(const videoId of ['../malformed','abcdefghij1','abcdefghij1'])

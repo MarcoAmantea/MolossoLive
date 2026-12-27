@@ -7,6 +7,12 @@ import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { goalAlerts, registerToken, notificationTopics } from '@/services/club';
 
+const moderationListeners=new Set<()=>void>();
+export function watchModeration(listener:()=>void){
+  moderationListeners.add(listener);
+  return ()=>{moderationListeners.delete(listener)};
+}
+
 type Invitation = 'permission' | 'settings' | 'goals' | null;
 let invitation: Invitation = null;
 let visitingSettings = false;
@@ -99,6 +105,7 @@ export function useGoalAlerts(onOpen?:()=>void) {
     if (typeof projectId !== 'string' || !projectId.trim()) return;
     const N = require('expo-notifications') as typeof import('expo-notifications');
     N.setNotificationHandler({ handleNotification: async note => {
+      if(note.request.content.data?.kind==='moderation')for(const listener of moderationListeners)listener();
       const notify=!(chatFocused && AppState.currentState==='active' && note.request.content.data?.kind==='chat');
       return {shouldShowBanner:notify,shouldShowList:notify,shouldPlaySound:notify,shouldSetBadge:false};
     } });
@@ -205,6 +212,11 @@ export function useGoalAlerts(onOpen?:()=>void) {
           if(chatFocused)router.setParams({message});
           else router.push({pathname:'/chat',params:{message}});
         }else if(!chatFocused)router.push('/chat');
+      }else if(request.content.data?.kind==='moderation'){
+        const section=request.content.data.section;
+        if(section!=='songs'&&section!=='photos'&&section!=='reports')return;
+        onOpen?.();
+        router.push({pathname:'/amministratore',params:{section}});
       }else if(request.content.data?.kind==='studio'){
         const videoId=request.content.data.videoId;
         if(typeof videoId!=='string'||!/^[-\w]{11}$/.test(videoId))return;

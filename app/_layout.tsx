@@ -42,6 +42,7 @@ export default function RootLayout() {
           <Stack.Screen name="gazzetta" />
           <Stack.Screen name="profilo" />
           <Stack.Screen name="regia" />
+          <Stack.Screen name="amministratore" />
           <Stack.Screen name="impostazioni" options={{presentation:'modal',title:'Impostazioni e notifiche'}} />
           <Stack.Screen name="chat" options={{presentation:desktop?'card':'modal',title:'Bar del Molosso'}} />
         </Stack>

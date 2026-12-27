@@ -1,4 +1,5 @@
 import {ChartNoAxesCombined} from 'lucide-react-native';
+import {total,useInbox} from '@/services/ownerInbox';
 import {PrivacyLinks} from '@/components/Community';
 import {useEffect,useRef,useState} from 'react';
 import {Animated,Image,Platform,Pressable,Share,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -22,6 +23,23 @@ function Row({icon:Icon,label,open=false}:{icon:LucideIcon;label:string;open?:bo
     <ChevronRight color="#C4ACB5" size={16} style={open?{transform:[{rotate:'90deg'}]}:undefined}/>
   </View>;
 }
+function InboxEntry(){
+  const {box}=useInbox('');
+  const count=box?total(box):undefined;
+  return <Pressable accessibilityRole="button" onPress={()=>router.push('/amministratore')}>
+    <LinearGradient colors={['#562537','#271921']} start={{x:0,y:0}} end={{x:1,y:1}}
+      style={{flexDirection:'row',alignItems:'center',padding:14,gap:10,borderRadius:18,borderWidth:1,borderColor:'#9B6944'}}>
+      <ShieldCheck color={gold} size={25}/>
+      <View style={{flex:1,gap:4}}>
+        <Text style={{color:'#FFE1A8',fontWeight:'900',fontSize:16}}>Area amministratore</Text>
+        <Text style={{color:'#EDCED3',fontSize:12}}>Cori · Foto · Segnalazioni</Text>
+      </View>
+      {count!==undefined&&<Text accessibilityLabel={count+' da gestire'} style={{minWidth:27,padding:5,textAlign:'center',backgroundColor:count?'#C61C3F':'#45313B',borderRadius:15,color:'white',fontWeight:'900'}}>{count}</Text>}
+      <ChevronRight color={gold} size={16}/>
+    </LinearGradient>
+  </Pressable>;
+}
+
 export default function Menu(){
   const {width}=useWindowDimensions(), {top,bottom}=useSafeAreaInsets();
   const {info}=useFan(),role=useBarRole(info?.player);
@@ -72,6 +90,7 @@ export default function Menu(){
           </LinearGradient>
         </View>
         <View style={{paddingHorizontal:16,gap:12}}>
+          {role?.can_manage&&role.owner===info?.player&&<InboxEntry/>}
           <View style={[c.group,{backgroundColor:'#391522',borderColor:'#87344B'}]}>
             {role?.can_manage&&entry(Radio,'Regia Live',()=>router.push('/regia'))}
             {entry(Pencil,'Modifica profilo',()=>router.push({pathname:'/profilo',params:{modify:'1'}}))}
