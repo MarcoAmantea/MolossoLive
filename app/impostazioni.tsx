@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Bell, ChevronLeft, ChevronRight, Flag, Goal, MessagesSquare, Timer, RectangleVertical } from 'lucide-react-native';
+import { Tv, Bell, ChevronLeft, ChevronRight, Flag, Goal, MessagesSquare, Timer, RectangleVertical } from 'lucide-react-native';
 import { gradients, surfaces } from '@/constants/theme';
 import { changeAlerts, openNotificationSettings, getAlertStatus, watchAlertStatus,
   getAlertProblem, getTopics, saveTopics, type Topic } from '@/lib/notifications';
@@ -24,6 +24,7 @@ const match = [
   ['end','Fine partita',Flag,'#DDCED7'],
   ['bulletin','Avvisi straordinari della regia',Bell,'#FFD375'],
 ] as const;
+const studio = ['studio','Trasmissioni in diretta',Tv,'#FFCE80'] as const;
 const chat = ['chat','Messaggi del Bar',MessagesSquare,'#FF8C9C'] as const;
 
 export default function Settings(){
@@ -39,7 +40,7 @@ export default function Settings(){
   const unavailable = state === 'unavailable';
   const denied = state === 'denied';
   const action = denied ? 'Apri impostazioni del telefono' : state === 'error' ? 'Riprova' : 'Attiva notifiche';
-  const description = unavailable ? 'Gli avvisi di partita e chat sono disponibili nell’app installata sul telefono.'
+  const description = unavailable ? 'Gli avvisi di partita, chat e trasmissioni sono disponibili nell’app installata sul telefono.'
     : denied ? 'Consenti le notifiche di MolossoLive nelle impostazioni del telefono.'
     : state === 'error' ? problem || 'Impossibile aggiornare le notifiche. Riprova.'
     : busy ? 'Verifica del telefono in corso…'
@@ -62,7 +63,7 @@ export default function Settings(){
       if (topic === 'mute') {
         if (!await change('mute',{hours:0})) throw Error();
       } else if(topic==='preset'){
-        const keep=values.filter(t=>t==='chat');
+        const keep=values.filter(t=>t==='chat'||t==='studio');
         await saveTopics([...keep,...(enabled?match.map(([key])=>key):['goal' as const])]);
       } else {
         const updated = enabled ? [...values,topic] : values.filter(v=>v!==topic);
@@ -73,7 +74,7 @@ export default function Settings(){
     } finally { lock.current = false; setSaving(undefined); }
   }
 
-  function option([key,label,Icon,tint]: typeof match[number] | typeof chat){
+  function option([key,label,Icon,tint]: typeof match[number] | typeof chat | typeof studio){
     const checked = !!values?.includes(key);
     return <View style={c.row} key={key}>
       <Icon size={19} color={tint} fill={key==='yellow'||key==='red'?tint:'transparent'}/>
@@ -131,8 +132,8 @@ export default function Settings(){
             <View style={c.list}>{match.map(option)}</View>
           </View>
           <View style={c.group}>
-            <Text style={c.heading} accessibilityRole="header">Chat live</Text>
-            <View style={c.list}>{option(chat)}</View>
+            <Text style={c.heading} accessibilityRole="header">Bar e Media</Text>
+            <View style={c.list}>{option(chat)}{option(studio)}</View>
             {muted && <View style={[c.list,c.notice]}>
               <Text style={s.body}>{info?.muted_until?.startsWith('9999')?'Il Bar è silenziato.':
                 'Bar silenziato fino alle '+new Date(info!.muted_until!).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'.'}</Text>

@@ -1,3 +1,6 @@
+import {Studio} from '@/components/media/Studio';
+import {VideoModal} from '@/components/media/VideoModal';
+import type {StudioShow} from '@/lib/matchday';
 import {useVisibleEffect} from '@/lib/useVisibleEffect';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -18,7 +21,8 @@ import { supabase } from '@/lib/supabase';
 
 export default function Live() {
   const { bottom } = useSafeAreaInsets();
-  const {data,local,calendarLoading,calendarNote,fallbackKeys,error,update,refreshMatch} = useClub();
+  const [show,watch]=useState<StudioShow|null>(null);
+  const {data,shows,local,calendarLoading,calendarNote,fallbackKeys,error,update,refreshMatch} = useClub();
   const [now,setNow] = useState(Date.now);
   const [listening,listen] = useState<Station|null>(null);
   const [report,setReport]=useState(true);
@@ -71,7 +75,9 @@ export default function Live() {
             <Newspaper size={17} color="#FFD495"/><Text style={l.label}>Gazzetta</Text>
           </Pressable>
         </View>}
-        {!playing&&<RadioCard tv={video} streams={streams} onListen={selectStation}/>}
+        {!playing&&(shows.length&&!streams.length&&!video?.url&&!onMatchday(now,game)
+          ? <Studio shows={shows} open={watch}/>
+          : <RadioCard tv={video} streams={streams} onListen={selectStation}/> )}
         <View style={s.row}>
           <Pressable accessibilityRole="button" style={l.tile} onPress={()=>router.push({pathname:'/campionato',params:{vista:'calendario'}})}>
             <View style={s.row}><CalendarDays size={20} color="#FF8799"/><Text style={[s.flex,l.label]}>Calendario</Text></View>
@@ -91,6 +97,7 @@ export default function Live() {
         </>}
         {!!error&&<Pressable onPress={refresh} accessibilityRole="button"><Text style={s.gold}>{error}</Text></Pressable>}
       </ScrollView>
+      {show&&<VideoModal item={show} onClose={()=>watch(null)}/>}
       {playing && <View style={{paddingBottom:clearance+8}}>
         <RadioDock key={playing.id} stream={playing} alternate={alternate} onListen={selectStation} close={()=>listen(null)}/>
       </View>}

@@ -13,7 +13,8 @@ const initial: Feed = { entries: [], more: false, local: false, stale: false };
 
 // One instance per filter. A manual refresh supersedes a pending page or background refresh.
 export function useMediaFeed(filter: MediaFilter, source:SourceFilter="all") {
-  const { data } = useClub();
+  const { data, shows } = useClub();
+  const onAir=shows.map(s=>s.videoId).join(',');
   const [feed, setFeed] = useState(supabase ? initial : fallback);
   const [loading, setLoading] = useState<RequestKind | null>(supabase ? 'auto' : null);
   const [failedPage, setFailedPage] = useState(false);
@@ -83,7 +84,7 @@ export function useMediaFeed(filter: MediaFilter, source:SourceFilter="all") {
   }, [request]));
 
   // The shared provider already subscribes to news_videos and handles resume and polling.
-  useEffect(() => { void request('auto'); }, [data.date, request]);
+  useEffect(() => { void request('auto'); }, [data.date, onAir, request]);
   const items = useMemo(() => prepareMedia([...feed.entries,...(feed.extra??[])], filter, source), [feed.entries, feed.extra, filter, source]);
   return { items, loading, failedPage, request, more: feed.more, local: feed.local, stale: feed.stale };
 }

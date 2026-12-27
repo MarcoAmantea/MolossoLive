@@ -1,3 +1,4 @@
+import {useClub} from '@/components/Stadium';
 import {BarTab} from '@/components/BarTab';
 import {PlatformPressable} from '@react-navigation/elements';
 import {useRef,useState,useEffect} from 'react';
@@ -32,6 +33,7 @@ function Glass() {
 }
 
 export default function TabLayout() {
+  const inStudio=useClub().shows.length>0;
   const { bottom, left, right } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [hint,show]=useState('');
@@ -59,7 +61,7 @@ export default function TabLayout() {
           <Tabs.Screen key={name} name={name} listeners={name==='bar'?{
             tabPress:event=>{event.preventDefault();router.push('/chat')},
           }:undefined} options={{
-            title, tabBarAccessibilityLabel: name==='bar'?'Bar del Molosso, chat live':title,
+            title, tabBarAccessibilityLabel: name==='bar'?'Bar del Molosso, chat live':name==='media'&&inStudio?'Media, trasmissione in diretta':title,
             tabBarButton:props=><PlatformPressable {...props} accessibilityHint={stops[i]!.hint}
               onLongPress={e=>{props.onLongPress?.(e);tip(stops[i]!.hint)}}
               onPress={e=>{tip('');props.onPress?.(e)}}
@@ -67,6 +69,7 @@ export default function TabLayout() {
             tabBarIcon: ({ focused, color }) => name==='bar'?<BarTab/>:(
               <View style={[styles.icon, focused && styles.selected]}>
                 <Icon color={color} size={21} strokeWidth={focused ? 2.5 : 1.8} />
+                {name==='media'&&inStudio&&<View style={styles.dot}/>}
               </View>
             ),
           }} />
@@ -92,5 +95,6 @@ const styles = StyleSheet.create({
   item: { paddingVertical: 2 },
   label: { fontWeight: '700', fontSize: 11, lineHeight: 16 },
   icon: { width: 42, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
+  dot:{position:'absolute',right:1,top:0,width:10,height:10,borderRadius:5,backgroundColor:'#FF304B',borderWidth:1.5,borderColor:'#FFE7DA'},
   selected: { backgroundColor: colors.primary },
 });

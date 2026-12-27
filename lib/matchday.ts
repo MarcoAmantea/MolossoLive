@@ -195,6 +195,20 @@ export function onMatchday(now:number,game?:Match){
   return Number.isFinite(kickoff)&&italianDay.format(kickoff)===italianDay.format(now)&&
     now>=kickoff-90*60000&&now<kickoff+4*3600000;
 }
+export type StudioShow = Article & {videoId:string; station:Station; expires:number};
+export function studioShows(items:Article[],games:Match[],now:number):StudioShow[] {
+  if(!items.some(a=>a.studio_checked_at) || games.some(g=>g.status==='live'||onMatchday(now,g)))return [];
+  const shows:StudioShow[]=[];
+  for(const a of items){
+    if(!a.studio_checked_at||a.is_live||!a.title?.trim()||a.kind==='diretta')continue;
+    const station=stationFor(a.source),videoId=youtubeId(a.url),checked=Date.parse(a.studio_checked_at);
+    if(!station||!videoId||!Number.isFinite(checked)||checked>now+60000||now>=checked+360000)continue;
+    if(!shows.some(s=>s.station===station||s.videoId===videoId))
+      shows.push({...a,station,videoId,expires:checked+360000});
+  }
+  return shows.sort((a,b)=>a.station.localeCompare(b.station));
+}
+
 export function matchVideo(items:Article[],now:number,game?:Match){
   if(!game||!onMatchday(now,game))return;
   const opponent=isClub(game.home)?game.away:game.home;

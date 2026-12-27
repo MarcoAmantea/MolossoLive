@@ -70,7 +70,7 @@ export async function changeAlerts() {
   } catch { if (revision === accountRevision) publish('error'); }
 }
 
-export const topics=['goal','yellow','red','start','end','chat','bulletin'] as const;
+export const topics=['goal','yellow','red','start','end','chat','bulletin','studio'] as const;
 export type Topic=typeof topics[number];
 let chatFocused=false;
 export function setChatFocused(value:boolean){chatFocused=value}
@@ -141,6 +141,8 @@ export function useGoalAlerts(onOpen?:()=>void) {
             lightColor:'#FFB644',vibrationPattern:[0,180]});
           await N.setNotificationChannelAsync('bar',{name:'Bar del Molosso',importance:N.AndroidImportance.HIGH,sound:'default',
             lightColor:'#E52145',vibrationPattern:[0,70,80,70]});
+          await N.setNotificationChannelAsync('studio',{name:'Trasmissioni in diretta',importance:N.AndroidImportance.DEFAULT,
+            sound:'default',lightColor:'#FF3655'});
         }
         let permissions = await N.getPermissionsAsync();
         if (stale()) return;
@@ -203,6 +205,11 @@ export function useGoalAlerts(onOpen?:()=>void) {
           if(chatFocused)router.setParams({message});
           else router.push({pathname:'/chat',params:{message}});
         }else if(!chatFocused)router.push('/chat');
+      }else if(request.content.data?.kind==='studio'){
+        const videoId=request.content.data.videoId;
+        if(typeof videoId!=='string'||!/^[-\w]{11}$/.test(videoId))return;
+        onOpen?.();
+        router.push({pathname:'/media',params:{videoId}});
       }else if(typeof id==='string' && /^[a-z0-9-]{3,80}$/.test(id)){
         onOpen?.();
         router.push({pathname:'/partita',params:{id}});

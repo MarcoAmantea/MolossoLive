@@ -93,7 +93,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
 import base64 from 'base64-js';
 import { createClient } from '@supabase/supabase-js';
-import { remaining, chooseMatch, featuredMatch, frontPage, awaitingKickoff, matchClock, matchIncidents, leagueTable, activeStream, matchVideo, radioStations, radioAudioUrl, zone, youtubeId, finishedGames } from '../lib/matchday.ts';
+import { remaining, chooseMatch, featuredMatch, frontPage, awaitingKickoff, matchClock, matchIncidents, leagueTable, activeStream, studioShows, matchVideo, radioStations, radioAudioUrl, zone, youtubeId, finishedGames } from '../lib/matchday.ts';
 import { seasonRoster, summarize, personalTotals, validRating, displayRating } from '../lib/ratings.ts';
 import { frameNames, matchStamp, photoMatch } from '../lib/curva.ts';
 import { asProfile, messageError, visibleMessages, presenceCount, cooldownMs, exampleMessages } from '../lib/chat.ts';
@@ -785,7 +785,7 @@ test('Pull refresh wins against late responses, preserves data on error and canc
   const fixtures={
     'react':hooks,
     'expo-router':{useFocusEffect:fn=>{blur=fn()}},
-    '@/components/Stadium':{useClub:()=>({data:{date:offline.date}})},
+    '@/components/Stadium':{useClub:()=>({data:{date:offline.date},shows:[]})},
     '@/constants/offline.json':{default:offline},
     '@/lib/media':{prepareMedia:utils.namespace.prepareMedia},
     '@/lib/supabase':{supabase:{}},
@@ -837,10 +837,10 @@ test('No network with missing, malformed or privileged configuration',async()=>{
 test('Android channel, permission and one authenticated register_device RPC',async()=>{
   const {calls,writes,handlers,alerts} = await setup({permission:'undetermined'});
   assert.equal(alerts.getAlertStatus(),'invite');
-  assert.deepEqual(calls,['gol','partita','bar']);
+  assert.deepEqual(calls,['gol','partita','bar','studio']);
   await alerts.changeAlerts();
   assert.equal(alerts.getAlertStatus(),'on');
-  assert.deepEqual(calls,['gol','partita','bar','gol','partita','bar','permission','token','register_device']);
+  assert.deepEqual(calls,['gol','partita','bar','studio','gol','partita','bar','studio','permission','token','register_device']);
   assert.deepEqual(writes,[['ExpoPushToken[initialToken]','android']]);
   handlers.state('active');
   await flush();
@@ -939,6 +939,25 @@ test('A valid cold start alert bypasses the intro exactly once for match and Bar
   assert.equal(opens,target==='../wrong'?0:1);
   assert.deepEqual(routes,opens?[target]:[]);
  }
+});
+test('Studio notification opens the exact Media video once and rejects invalid links',async()=>{
+ const {routes,handlers}=await setup({});
+ for(const videoId of ['../malformed','abcdefghij1','abcdefghij1'])
+   handlers.tap({notification:{request:{identifier:'same',content:{data:{kind:'studio',videoId}}}}});
+ assert.equal(routes.length,1);
+ assert.equal(routes[0].pathname,'/media');
+ assert.equal(routes[0].params.videoId,'abcdefghij1');
+});
+test('Studio shows expire, deduplicate and yield to both match radios',()=>{
+ const now=Date.now(), date=new Date(now).toISOString();
+ const item={studio_checked_at:date,source:'YouTube · ForzaNocerina',title:'Salotto',kind:'video',published_at:date,url:'https://www.youtube.com/watch?v=abcdefghij1'};
+ const items=[item,item,{...item,source:'YouTube · Nocerina Live',url:item.url.replace('1','2')}];
+ assert.equal(studioShows(items,[],now).length,2);
+ assert.equal(studioShows(items,[],now+360000).length,0);
+ const game={status:'scheduled',kickoff:date};
+ assert.equal(studioShows(items,[game],now).length,0);
+ assert.equal(radioStations(items,now,game).length,0);
+ assert.equal(studioShows([{...item,is_live:true}],[],now).length,0);
 });
 test('Retry after failed RPC and route only one valid tap',async()=>{
   const {handlers,writes,routes} = await setup({failOnce:true});

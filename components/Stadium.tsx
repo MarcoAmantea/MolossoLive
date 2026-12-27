@@ -3,13 +3,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bounded, readCalendar, validCalendar } from '@/lib/calendarCache';
 import {syncWidget,syncStandings} from '@/lib/widget';
 import { TeamBadge } from './TeamBadge';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { theme } from '@/constants/theme';
 import offline from '@/constants/offline.json';
 import { supabase } from '@/lib/supabase';
 import { fixtures, standings, liveStreams, players, type Match, type Player, type Team, type Article } from '@/services/club';
-import { leagueTable } from '@/lib/matchday';
+import { leagueTable, studioShows, type StudioShow } from '@/lib/matchday';
 
 const { colors, typography, spacing, surfaces } = theme;
 export const s = StyleSheet.create({
@@ -47,7 +47,7 @@ type ClubData = { date: string; matches: Match[]; teams: Team[]; articles: Artic
 const fallback: ClubData={ ...offline, articles: [], matches:offline.matches as Match[] };
 const cacheKey='molossolive.calendar.v1.'+(process.env.EXPO_PUBLIC_SUPABASE_URL||'demo');
 const ClubContext = createContext<{
-  data: ClubData; local: boolean; calendarLoading:boolean; calendarNote:string; error: string; update: () => Promise<void>; refreshMatch:()=>Promise<void>; fallbackKeys: string[];
+  data: ClubData; shows:StudioShow[]; local: boolean; calendarLoading:boolean; calendarNote:string; error: string; update: () => Promise<void>; refreshMatch:()=>Promise<void>; fallbackKeys: string[];
 } | null>(null);
 
 export function useClub() {
@@ -203,5 +203,19 @@ export function ClubProvider({ children }: PropsWithChildren) {
    return ()=>{alive=false;stop();sub.remove()};
  },[update]);
  const error=failed.length?'Alcuni dati sono offline. Tocca per riprovare.':'';
- return <ClubContext.Provider value={{data,local:fallbackKeys.includes('matches'),calendarLoading,calendarNote,error,update,refreshMatch,fallbackKeys}}>{children}</ClubContext.Provider>;
+ // Only arm a local expiry while a show is confirmed. No additional feed or polling.
+ const [revision,recheck]=useState(0);
+ const unavailable=fallbackKeys.includes('articles')||fallbackKeys.includes('matches');
+ const shows=useMemo(()=>unavailable?[]:studioShows(data.articles,data.matches,Date.now()),
+   [data.articles,data.matches,unavailable,revision]);
+ useEffect(()=>{
+   if(!shows.length)return;
+   const now=Date.now();
+   const starts=data.matches.filter(g=>g.status==='scheduled').map(g=>Date.parse(g.kickoff)-90*60000).filter(t=>t>now);
+   const expires=Math.min(...shows.map(s=>s.expires),...starts);
+   const timer=setTimeout(()=>recheck(n=>n+1),Math.max(1,expires-now+1));
+   const listener=AppState.addEventListener('change',state=>{if(state==='active')recheck(n=>n+1)});
+   return ()=>{clearTimeout(timer);listener.remove()};
+ },[shows,data.matches]);
+ return <ClubContext.Provider value={{data,shows,local:fallbackKeys.includes('matches'),calendarLoading,calendarNote,error,update,refreshMatch,fallbackKeys}}>{children}</ClubContext.Provider>;
 }

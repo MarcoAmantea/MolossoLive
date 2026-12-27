@@ -29,7 +29,7 @@ export type Team = {
 export type Player = { id: string; name: string; role: string; season: number; departed_on?:string|null };
 export type Article = {
   title: string; source: string; kind: string; published_at: string; url: string;
-  is_live?: boolean | null; live_checked_at?: string | null;
+  is_live?: boolean | null; live_checked_at?: string | null; studio_checked_at?: string | null;
 };
 async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
   const { data, error } = await query;
@@ -40,8 +40,23 @@ export const fixtures = () => rows<Match>(client().from('matches').select('*').o
 export const matchById = async (id: string) => (await rows<Match>(client().from('matches').select('*').eq('id',id)))[0];
 export const standings = () => rows<Team>(client().from('standings').select('*').order('season',{ascending:false}).order('position'));
 export const players = () => rows<Player>(client().from('players').select('*').or('active.eq.true,departed_on.not.is.null').order('season',{ascending:false}).order('name'));
-export const liveStreams = () => rows<Article>(client().from('news_videos').select('*')
-  .eq('is_live',true).order('live_checked_at',{ascending:false}));
+export async function liveStreams() {
+  const active = () => client().from('news_videos').select('*');
+  try {
+    return await rows<Article>(active().or('is_live.eq.true,studio_checked_at.not.is.null')
+      .order('live_checked_at',{ascending:false}));
+  } catch (e) {
+    // Older databases still support radio.
+    if ((e as {code?:string})?.code !== '42703') throw e;
+    return rows<Article>(active().eq('is_live',true).order('live_checked_at',{ascending:false}));
+  }
+}
+export async function showById(id:string) {
+  if(!/^[\w-]{11}$/.test(id))return;
+  const [article]=await rows<Article>(client().from('news_videos').select('*')
+    .eq('url','https://www.youtube.com/watch?v='+id).limit(1));
+  if(article) return {...article,videoId:id};
+}
 
 export type MediaFilter = 'all' | 'video' | 'news';
 export const publishers = {

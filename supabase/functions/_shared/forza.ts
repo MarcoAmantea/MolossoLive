@@ -45,10 +45,32 @@ export function matchBroadcast(title: string, opponent?: string) {
   };
   return [team, ...(names[team] ?? [])].some((n) => label.includes(n));
 }
-function item(id: unknown, title: unknown, opponent?: string) {
+type Mode = "match" | "studio";
+// Only classify after verifying a live badge from the exact channel.
+function studioBroadcast(title: string) {
+  if (
+    title.trim().length < 2 ||
+    /radio[\s-]*cronac|telecronac|cronaca audio|diretta (?:audio|studio stadio)|\b(?:replica|highlights|integrale|sintesi)\b/i
+      .test(title)
+  ) return false;
+  return /opinioni|dibattito|trasmissione|puntata|approfondimento|salotto|talk show|commenti|analisi|conferenza|intervista|calciomercato|(?:post|pre)[- ]?(?:gara|partita|match)|sala stampa/i
+    .test(title) ||
+    (!matchBroadcast(title) &&
+      !/diretta (?:tv|video)|partita in diretta/i.test(title));
+}
+
+function item(
+  id: unknown,
+  title: unknown,
+  opponent: string | undefined,
+  mode: Mode,
+) {
   if (
     typeof id !== "string" || !/^[\w-]{11}$/.test(id) ||
-    typeof title !== "string" || !matchBroadcast(title, opponent)
+    typeof title !== "string" ||
+    !(mode === "studio"
+      ? studioBroadcast(title)
+      : matchBroadcast(title, opponent))
   ) return null;
   return {
     url: "https://www.youtube.com/watch?v=" + id,
@@ -56,7 +78,12 @@ function item(id: unknown, title: unknown, opponent?: string) {
   };
 }
 
-export function readChannel(body: string, channel: Channel, opponent?: string) {
+export function readChannel(
+  body: string,
+  channel: Channel,
+  opponent?: string,
+  mode: Mode = "match",
+) {
   const player = body.match(
     /(?:var\s+)?ytInitialPlayerResponse\s*=\s*(\{.+?\});\s*(?:<\/script>|var\s)/s,
   );
@@ -71,7 +98,7 @@ export function readChannel(body: string, channel: Channel, opponent?: string) {
       live?.endTimestamp || live?.isLiveNow === false ||
       !(v.isLive === true || live?.isLiveNow === true)
     ) return null;
-    return item(v.videoId, v.title, opponent);
+    return item(v.videoId, v.title, opponent, mode);
   }
   const raw = body.match(
     /(?:var\s+)?ytInitialData\s*=\s*(\{.+?\});\s*<\/script>/s,
@@ -108,6 +135,7 @@ export function readChannel(body: string, channel: Channel, opponent?: string) {
         lockup?.contentId ?? video?.videoId,
         title,
         opponent,
+        mode,
       );
       if (broadcast) return broadcast;
     }
@@ -122,6 +150,7 @@ export async function fetchChannel(
   channel: Channel,
   http: (url: string, init?: RequestInit) => Promise<Response>,
   opponent?: string,
+  mode: Mode = "match",
 ) {
   const base = "https://www.youtube.com/channel/" + channel;
   for (const suffix of ["/streams", "/live"]) {
@@ -136,7 +165,7 @@ export async function fetchChannel(
       ) throw Error("Channel unavailable");
       const html = await response.text();
       if (html.length > 4_000_000) throw Error("Channel size");
-      return readChannel(html, channel, opponent);
+      return readChannel(html, channel, opponent, mode);
     } catch {
       /* Try the live player if the public channel list could not be read. */
     }

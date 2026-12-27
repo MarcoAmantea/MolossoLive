@@ -1,11 +1,14 @@
-import { useCallback, useRef, useState } from 'react';
+import {router,useLocalSearchParams} from 'expo-router';
+import {Studio} from '@/components/media/Studio';
+import {showById} from '@/services/club';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check, ChevronDown, RefreshCw, WifiOff } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { colors, gradients, typography } from '@/constants/theme';
-import { date } from '@/components/Stadium';
+import { date, useClub } from '@/components/Stadium';
 import offline from '@/constants/offline.json';
 import { barGap, barHeight } from '@/components/TabPage';
 import {Universe} from '@/components/media/Universe';
@@ -37,10 +40,24 @@ function Feed({filter,select,source,choose}:{
   source:SourceFilter;choose:(source:SourceFilter)=>void;
 }) {
   const [choosing,setChoosing]=useState(false);
+  const {shows}=useClub();
+  const live=filter==='news'?[]:shows.filter(s=>source==='all'||s.station===source);
+  const {videoId}=useLocalSearchParams<{videoId?:string}>();
   const {bottom} = useSafeAreaInsets();
   const {items,loading,request,more,failedPage,local,stale} = useMediaFeed(filter,source);
   const [video,setVideo] = useState<MediaItem | null>(null);
   const [openError,setOpenError] = useState(false);
+  useEffect(()=>{
+    if(typeof videoId!=='string'||!videoId)return;
+    let cancelled=false;
+    void showById(videoId).then(item=>{
+      if(cancelled)return;
+      if(item)setVideo(item);else setOpenError(true);
+    }).catch(()=>{if(!cancelled)setOpenError(true)}).finally(()=>{
+      if(!cancelled)router.setParams({videoId:undefined});
+    });
+    return ()=>{cancelled=true};
+  },[videoId]);
   const opening = useRef(false);
   const open = useCallback(async (item: MediaItem) => {
     setOpenError(false);
@@ -104,9 +121,12 @@ function Feed({filter,select,source,choose}:{
         <WifiOff size={13} color="#CCBDC6"/>
         <Text style={s.note}>{local?'Copia offline · '+date(offline.mediaDate):'Aggiornamento non riuscito. Mostro gli ultimi dati ricevuti.'}</Text>
       </View>}
-      {openError && <Text accessibilityRole="alert" style={s.warning}>Non riesco ad aprire l’articolo. Tocca la notizia per riprovare.</Text>}
+      {openError && <Text accessibilityRole="alert" style={s.warning}>Contenuto non disponibile. Riprova tra poco.</Text>}
     </View>
-    <FlatList ListHeaderComponent={Universe} style={s.page} data={items} renderItem={render} keyExtractor={item=>item.url}
+    <FlatList ListHeaderComponent={<>
+      {!!live.length&&<View style={{marginBottom:12}}><Studio shows={live} open={open}/></View>}
+      <Universe/>
+    </>} style={s.page} data={live.length?items.filter(item=>!live.some(show=>item.videoId===show.videoId)):items} renderItem={render} keyExtractor={item=>item.url}
       initialNumToRender={5} maxToRenderPerBatch={6} windowSize={7}
       contentContainerStyle={[s.list,{paddingBottom:bottom+barHeight+barGap+26}]}
       showsVerticalScrollIndicator={false} alwaysBounceVertical
@@ -115,14 +135,14 @@ function Feed({filter,select,source,choose}:{
       onEndReachedThreshold={0.65} onEndReached={()=>{
         if (more && !loading && !failedPage) void request('next');
       }}
-      ListEmptyComponent={loading ? <ActivityIndicator color={colors.gold} style={s.empty}/> :
+      ListEmptyComponent={live.length?null:loading ? <ActivityIndicator color={colors.gold} style={s.empty}/> :
         <Text style={[s.note,s.empty]}>Nessun contenuto in questa sezione.</Text>}
       ListFooterComponent={loading==='next' ? <ActivityIndicator color="white" style={s.empty}/> :
         failedPage ? <Pressable onPress={()=>request('next')} accessibilityRole="button" style={s.empty}>
           <Text style={s.warning}>Riprova a caricare altri contenuti</Text>
         </Pressable> : null}
     />
-    {video && <VideoModal item={video} onClose={()=>setVideo(null)}/>}
+    {video && <VideoModal key={video.videoId} item={video} onClose={()=>setVideo(null)}/>}
   </>;
 }
 
