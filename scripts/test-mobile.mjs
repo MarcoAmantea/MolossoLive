@@ -733,6 +733,39 @@ test('Media filters distinguish YouTube videos from RSS highlights and deduplica
   assert.match(covers(video[0].videoId)[1],/sddefault\.jpg$/);
 });
 
+test('Article reader targets the article landmark and confines navigation to that story',async()=>{
+  const {load}=await setup({device:false});
+  const mod=await load('@/lib/media');await mod.evaluate();
+  const {articleTarget,sameArticle,savedStories}=mod.namespace;
+  const story='https://www.nocerinalive.it/intervista/';
+  const other='https://forzanocerina.it/intervista/';
+  assert.equal(articleTarget(story),story+'#primary');
+  assert.equal(articleTarget(other),other+'#content');
+  assert.ok(sameArticle(story,story+'#primary'));
+  assert.ok(sameArticle(story,'https://nocerinalive.it/intervista'));
+  for(const u of ['https://nocerinalive.it.bad.test/a','javascript:alert(1)','http://nocerinalive.it','https://foo@forzanocerina.it','intent://a']){
+    assert.equal(articleTarget(u),null);assert.ok(!sameArticle(story,u));
+  }
+  assert.ok(!sameArticle(story,other));assert.ok(!sameArticle(story,story+'altro'));
+  assert.ok(!sameArticle(story,story+'?dest=other'));
+  const good={title:'Articolo',published_at:'2026-12-30',url:story,source:'fake',html:'not stored'};
+  const valid=savedStories(JSON.stringify([good,null,good,{...good,url:'file:///test'}]));
+  assert.equal(valid.length,1);assert.equal(valid[0].source,'NocerinaLive');assert.equal(valid[0].html,undefined);
+  assert.equal(savedStories('{').length,0);
+  assert.equal(savedStories(JSON.stringify(Array.from({length:110},(_,i)=>({...good,url:story+i})))).length,100);
+});
+test('Doppia voce pairs distinct publishers on related topics and never matches by club alone',async()=>{
+  const {load}=await setup({device:false});
+  const mod=await load('@/lib/media');await mod.evaluate();
+  const {doubleVoices}=mod.namespace;
+  const first={url:'https://nocerinalive.it/a',title:'Nocerina, Zeman convoca Vitelli per Nardò',published_at:'2026-12-10',videoId:null};
+  const second={...first,url:'https://www.forzanocerina.it/b',title:'Nardo – Nocerina, Vitelli tra i convocati di Zeman'};
+  const map=doubleVoices([first,second]);
+  assert.equal(map.get(first.url),second);assert.equal(map.get(second.url),first);
+  for(const different of [{...second,published_at:'2026-12-13'},{...second,videoId:'video'},{...second,title:'Nocerina, la partita di Nardò'},{...second,url:'https://www.nocerinalive.it/b'}])
+    assert.equal(doubleVoices([first,different]).size,0);
+});
+
 test('Supabase media pages read the archive beyond 60 items with stable ordering and server filters',async()=>{
   const {load,client}=await setup({device:false});
   const records=Array.from({length:73},(_,i)=>({...offline.articles[0],url:'https://www.nocerinalive.it/story-'+i+'/'}));

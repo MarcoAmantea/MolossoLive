@@ -4,7 +4,7 @@ import {Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import {ReadingText} from '@/components/Reading';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronRight, Play, Share2 } from 'lucide-react-native';
+import { Bookmark, ChevronRight, ExternalLink, Play, Share2 } from 'lucide-react-native';
 import { gradients } from '@/constants/theme';
 import { covers, published, publisherName, type MediaItem } from '@/lib/media';
 import { activeStream } from '@/lib/matchday';
@@ -41,7 +41,8 @@ const shortDate=new Intl.DateTimeFormat('it-IT',{
   timeZone:'Europe/Rome',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
 });
 
-export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
+export const MediaCard = memo(function MediaCard({item, onOpen, featured, marked, toggle}: {
+  marked:boolean;toggle:(item:MediaItem)=>void;
   item: MediaItem; onOpen: (item: MediaItem) => void; featured:boolean;
 }) {
   const desktop=useDesktop();
@@ -64,10 +65,10 @@ export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
     }catch(error){if(!(error instanceof Error&&error.name==='AbortError'))tell(url)}
   }
   return <View style={[c.card,featured&&c.featured,desktop&&{flex:1,minHeight:116,paddingHorizontal:18,paddingVertical:18}]}>
-    <Pressable onPress={()=>onOpen(item)} accessibilityRole={video?'button':'link'}
+    <Pressable onPress={()=>onOpen(item)} accessibilityRole={video||Platform.OS!=='web'?'button':'link'}
     accessibilityLabel={(video?'Riproduci '+label:'Leggi articolo')+'. '+item.title+'. '+publisher+', '+published(item.published_at)}
     style={({pressed})=>[{gap:8},pressed&&c.pressed]}>
-    <View style={c.top}>
+    <View style={[c.top,!video&&{paddingRight:80}]}>
       <View style={[c.dot,forza&&c.goldDot]}/>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[c.publisher,forza&&c.gold]}>{publisher}</Text>
       <Text style={c.time}>{shortDate.format(new Date(item.published_at))}</Text>
@@ -77,9 +78,14 @@ export const MediaCard = memo(function MediaCard({item, onOpen, featured}: {
         <ReadingText numberOfLines={video?3:4} style={[c.title,desktop&&{fontSize:18,lineHeight:24}]}>{item.title}</ReadingText>
         {!!video&&label!=='Video'&&<Text style={[c.category,live&&c.live]}>{label}</Text>}
       </View>
-      {video?<Cover key={video} videoId={video}/>:<ChevronRight color="#A99CA5" size={17}/>}
+      {video?<Cover key={video} videoId={video}/>:Platform.OS==='web'?<ExternalLink color="#A99CA5" size={16}/>:<ChevronRight color="#A99CA5" size={17}/>}
     </View>
     </Pressable>
+    {!video&&<Pressable accessibilityRole="button" accessibilityState={{selected:marked}}
+      accessibilityLabel={(marked?'Rimuovi dai salvati ':'Salva articolo ')+item.title} onPress={()=>toggle(item)}
+      style={[c.share,{right:featured?49:44}]}>
+      <Bookmark size={18} color={marked?'#FFD78B':'#D7C6CA'} fill={marked?'#FFD78B':'transparent'}/>
+    </Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel={'Condividi '+item.title} onPress={share}
      style={[c.share,{right:featured?5:0}]}><Share2 color="#F6CF98" size={17}/></Pressable>
     {!!notice&&<Text selectable accessibilityLiveRegion="polite" style={c.gold}>{notice}</Text>}
